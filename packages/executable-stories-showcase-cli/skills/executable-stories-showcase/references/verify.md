@@ -7,7 +7,10 @@ npx executable-stories-showcase shoot src/scenarios --base-url http://localhost:
 ```
 
 For each scenario `shoot` opens the link in strict mode, waits for `ready`, saves `<name>.png`, and
-checks for unmocked requests, uncaught exceptions and `console.error` calls. `--only a,b` limits
+checks for unmocked requests, uncaught exceptions and `console.error` calls. A scenario without
+`ready` waits until the page settles: no visible spinner or `aria-busy`, no data request in flight,
+nothing moving. After 10 seconds it shoots anyway and lists what it waited on as `unsettled`;
+`--no-settle` skips the wait. `--only a,b` limits
 the run; `--json` prints the report for scripts.
 
 ## Which states a change touches

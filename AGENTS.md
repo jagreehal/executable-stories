@@ -43,6 +43,7 @@ packages/
   executable-stories-showcase-cli/   # Showcase CLI: shoot, affected, coverage, publish, record, validate, doctor, MCP; ships its own skills
   executable-stories-showcase-react/ # useScenarioState for React/Preact
   executable-stories-remotion/   # Remotion compositions from a run's storyboard and showcase recordings
+  executable-stories-backdrops/  # Background images for framed videos (optional peer of the formatters)
   eslint-config/                 # Shared ESLint config
   eslint-plugin-*-executable-stories/ # Per-framework ESLint plugins
 

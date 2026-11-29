@@ -928,6 +928,15 @@ function recordAttention(page: Page, meta: StoryMeta, testInfo: TestInfo): void 
       },
     )
     .catch(() => {});
+  // Typing, for the video's key sounds: one entry per key press, or one per fill with its length.
+  const keys: NonNullable<typeof recording.keys> = [];
+  recording.keys = keys;
+  page
+    .exposeBinding('__executableStoriesKey', (_source, key: 'key' | 'space' | 'enter', count?: number) => {
+      keys.push({ at: Date.now(), key, ...(count && count > 1 ? { count } : {}) });
+      if (activeTestInfo === testInfo) syncAnnotationToTest();
+    })
+    .catch(() => {});
   // Runs in every frame; each reports in its own coordinates and Node maps them to the page.
   const install = () => {
     // Runs in the page; typed by hand because this package has no DOM lib.
@@ -937,6 +946,7 @@ function recordAttention(page: Page, meta: StoryMeta, testInfo: TestInfo): void 
     const page = globalThis as unknown as {
       addEventListener(type: string, fn: (e: Pointer) => void, capture: boolean): void;
       __executableStoriesAttention?: (kind: string, x: number, y: number, cover?: number, touch?: boolean) => void;
+      __executableStoriesKey?: (key: string, count?: number) => void;
       matchMedia?(query: string): { matches: boolean };
       __executableStoriesAttentionOn?: boolean;
       innerWidth: number;
@@ -967,6 +977,23 @@ function recordAttention(page: Page, meta: StoryMeta, testInfo: TestInfo): void 
       true,
     );
     page.addEventListener('pointerup', () => setTimeout(() => (pressed = null)), true);
+    // A real key press (press, pressSequentially) sends keydown; fill() inserts its text with an
+    // input event and no keydown, so an insert with no key just before it is a fill.
+    let keyAt = -Infinity;
+    type Typed = { key?: string; repeat?: boolean; inputType?: string; data?: string | null; timeStamp: number; target?: { value?: unknown } | null };
+    const on = page.addEventListener as unknown as (type: string, fn: (e: Typed) => void, capture: boolean) => void;
+    on('keydown', (e) => {
+      keyAt = e.timeStamp;
+      if (e.repeat || !e.key || ['Shift', 'Control', 'Alt', 'Meta', 'CapsLock'].includes(e.key)) return;
+      page.__executableStoriesKey?.(e.key === 'Enter' ? 'enter' : e.key === ' ' ? 'space' : 'key');
+    }, true);
+    on('input', (e) => {
+      if (e.timeStamp - keyAt < 50 || !e.inputType?.startsWith('insert')) return;
+      // Chromium's insertText (what fill() uses) can leave `data` empty; the field then holds the text.
+      const value = e.target?.value;
+      const count = e.data?.length || (typeof value === 'string' ? value.length : 0);
+      if (count > 0) page.__executableStoriesKey?.('key', count);
+    }, true);
     page.addEventListener(
       'focusin',
       (e) => {

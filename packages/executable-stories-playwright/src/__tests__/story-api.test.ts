@@ -513,6 +513,24 @@ test.describe("step with inline docs", () => {
     expect(recording!.attention[0].cover).toBeCloseTo((100 * 20) / (width * height), 6);
   });
 
+  test("featureVideo notes each key typed, and a fill as one entry with its length", async ({ page }, testInfo) => {
+    story.init({ page }, testInfo, { featureVideo: true });
+    await page.goto("data:text/html," + encodeURIComponent(`<!doctype html><input>`));
+    // The binding is exposed without blocking init; under load it can land after the page opens.
+    await page.waitForFunction(() => "__executableStoriesKey" in globalThis);
+    await page.locator("input").fill("Lena");
+    await page.locator("input").pressSequentially("a b");
+    await page.locator("input").press("Shift+Enter");
+    await expect.poll(() => getStoryMeta(testInfo)?.recording?.keys?.length).toBe(5);
+    expect(getStoryMeta(testInfo)!.recording!.keys!.map(({ key, count }) => (count ? { key, count } : { key }))).toEqual([
+      { key: "key", count: 4 },
+      { key: "key" },
+      { key: "space" },
+      { key: "key" },
+      { key: "enter" },
+    ]);
+  });
+
   test("featureVideo notes where a popup's focused item lands, not where it was parked", async ({ page }, testInfo) => {
     story.init({ page }, testInfo, { featureVideo: true });
     // Like a Radix menu: focused while parked above the page, positioned a frame later.

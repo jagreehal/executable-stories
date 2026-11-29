@@ -139,6 +139,15 @@ export interface AttentionPoint {
   touch?: boolean;
 }
 
+/** A key typed while recording, for a video's typing sounds. */
+export interface KeyPress {
+  /** Epoch ms */
+  at: number;
+  key: "key" | "space" | "enter";
+  /** Characters a fill put in at once; absent for a single key press */
+  count?: number;
+}
+
 /** What a screen recording needs to line up with its scenario. */
 export interface StoryRecording {
   /** When recording began (epoch ms) */
@@ -146,6 +155,8 @@ export interface StoryRecording {
   /** Page size in CSS pixels at the start; a point's own `viewport` wins */
   viewport?: { width: number; height: number };
   attention: AttentionPoint[];
+  /** Keys typed while recording: one per key press, or one per fill with how many characters it put in */
+  keys?: KeyPress[];
   /** Each address the page showed, from when it showed it (epoch ms): navigations and client-side route changes */
   pages?: { at: number; url: string }[];
 }

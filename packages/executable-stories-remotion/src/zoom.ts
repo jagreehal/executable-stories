@@ -24,6 +24,10 @@ export type VideoManifest = {
   steps?: ManifestStep[];
   /** Each address the page showed, ms into the video. Only `executable-stories video` writes it. */
   pages?: { t: number; url: string }[];
+  /** Each key typed, ms into the video; `count` is how many characters a fill put in at once. */
+  keys?: { t: number; key: 'key' | 'space' | 'enter'; count?: number }[];
+  /** The video has a sound track (`executable-stories video --sound` or `--narrate`): play it. */
+  audio?: boolean;
 };
 
 /** The address showing at `ms`, without its scheme, or undefined before the first. */

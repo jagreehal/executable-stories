@@ -46,6 +46,7 @@ If a test is skipped, failed, or todo, the docs reflect that.
 | [executable-stories-showcase-cli](./packages/executable-stories-showcase-cli) | Showcase CLI: shoot, record, validate, MCP, skills | `npm i -D executable-stories-showcase-cli` |
 | [executable-stories-showcase-react](./packages/executable-stories-showcase-react) | Showcase hook for React / Preact state | `npm i executable-stories-showcase-react` |
 | [executable-stories-remotion](./packages/executable-stories-remotion) | Remotion videos from a run's storyboard and showcase recordings | `npm i executable-stories-remotion` |
+| [executable-stories-backdrops](./packages/executable-stories-backdrops) | Backgrounds for framed videos (`--frame-background <name>`) | `npm i -D executable-stories-backdrops` |
 | [eslint-plugin-executable-stories-vitest](./packages/eslint-plugin-executable-stories-vitest) | ESLint plugin (Vitest) | `npm i -D eslint-plugin-executable-stories-vitest` |
 | [eslint-plugin-executable-stories-jest](./packages/eslint-plugin-executable-stories-jest) | ESLint plugin (Jest)   | `npm i -D eslint-plugin-executable-stories-jest` |
 | [eslint-plugin-executable-stories-playwright](./packages/eslint-plugin-executable-stories-playwright) | ESLint plugin (Playwright) | `npm i -D eslint-plugin-executable-stories-playwright` |
