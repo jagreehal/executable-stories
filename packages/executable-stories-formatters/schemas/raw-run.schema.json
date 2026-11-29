@@ -1162,6 +1162,37 @@
             "additionalProperties": false
           },
           "description": "Clicks, and fields taking focus (fill, typing), in the page."
+        },
+        "keys": {
+          "type": "array",
+          "description": "Keys typed while recording, for typing sounds.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "number",
+                "minimum": 0,
+                "description": "Epoch ms."
+              },
+              "key": {
+                "enum": [
+                  "key",
+                  "space",
+                  "enter"
+                ]
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "Characters a fill put in at once."
+              }
+            },
+            "required": [
+              "at",
+              "key"
+            ],
+            "additionalProperties": false
+          }
         }
       },
       "required": [

@@ -103,7 +103,7 @@ export function encodeVideo(options: Parameters<typeof ffmpegArgs>[0]) {
       'FFMPEG_MISSING',
       `record needs ffmpeg for ${options.format}${
         options.format === 'webm' ? ' with --element, --fps or --width' : ''
-      }: set FFMPEG_PATH, or put ffmpeg on PATH`,
+      }: set FFMPEG_PATH, put ffmpeg on PATH, or npm i -D @ffmpeg-installer/ffmpeg`,
     );
   }
 

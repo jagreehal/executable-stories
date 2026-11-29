@@ -1,0 +1,31 @@
+{
+  "name": "executable-stories-backdrops",
+  "version": "0.0.0",
+  "description": "Backgrounds for executable-stories videos: 22 1920×1080 images that `executable-stories video --frame-background <name>` and the Remotion `backdrop` prop take.",
+  "author": "Jag Reehal <jag@jagreehal.com>",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jagreehal/executable-stories.git",
+    "directory": "packages/executable-stories-backdrops"
+  },
+  "homepage": "https://github.com/jagreehal/executable-stories#readme",
+  "keywords": [
+    "executable-stories",
+    "video",
+    "backdrop",
+    "background"
+  ],
+  "type": "module",
+  "exports": {
+    "./package.json": "./package.json",
+    "./images/*": "./images/*"
+  },
+  "files": [
+    "images",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
+}

@@ -11,6 +11,8 @@
 
 import * as fs from 'node:fs';
 import { execFile } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
 import * as path from 'node:path';
 import { parseArgs } from 'node:util';
 import { canonicalizeRun } from 'executable-stories-core/converters/acl/canonicalize';
@@ -38,6 +40,7 @@ import type {
 } from 'executable-stories-core/types/test-result';
 import { assertionState } from 'executable-stories-core/utils/assertive-steps';
 import { aggregateReports } from './aggregate-reports';
+import { sounds } from './generated/sounds';
 import { runApiCoverage } from './api-coverage';
 import { writeArtifactsReadme } from './artifacts-readme';
 import { buildCheck, renderCheck } from './check';
@@ -79,6 +82,7 @@ import {
 import { listScenarios } from './list-scenarios';
 import { ffmpegPath } from 'executable-stories-core/utils/ffmpeg-path';
 import { writeVideos } from './video';
+import { elevenLabs } from './voice';
 import { sendNotifications } from './notifiers/send-notifications';
 import type {
   GenericWebhookNotifierOptions,
@@ -202,7 +206,12 @@ SUBCOMMANDS
                      --idle-speed <n> changes the factor, 1 keeps real time.
                      --frame also writes <name>.framed.mp4 for videos that skip Remotion (help-centre GIFs, READMEs):
                      a ring on each click (a fingertip for taps), a browser title bar with the page's address, and a
-                     padded background (--frame-background "#rrggbb" or "#rrggbb,#rrggbb" for a gradient).
+                     padded background (--frame-background "#rrggbb", "#rrggbb,#rrggbb" for a gradient, a backdrop
+                     such as dusk-corners or sky from executable-stories-backdrops, or a .jpg/.png/.webp).
+                     --sound adds a click on every click and a key on every key typed.
+                     --narrate speaks each step with ElevenLabs (ELEVENLABS_API_KEY; --voice <id&gt;, --voice-model <id&gt;)
+                     and holds each step on screen until its line is said. Spoken lines are cached in video/.voice-cache.
+                     --contact-sheet writes <name&gt;.sheet.jpg: 24 frames of the video on one image.
                      --json prints what it wrote.
   check              Backpressure summary: compress passing, expand failing (GWT + error + covers); non-zero exit on failures
   check-explainers   Audit explainer docs (explain-change skill) against a run: stale when a cited scenario changed/renamed/vanished (exit 5)
@@ -510,6 +519,14 @@ interface CliArgs {
   /** video: also write a framed copy (click rings, title bar, background). */
   frame: boolean;
   frameBackground?: string;
+  /** video: click and key sounds. */
+  sound: boolean;
+  /** video: speak each step and hold it until its line is said. */
+  narrate: boolean;
+  voice?: string;
+  voiceModel?: string;
+  /** video: also write a contact sheet. */
+  contactSheet: boolean;
   /** Emit compact JSON for agent-facing artifacts (story-report, scenario-index, behavior-manifest, list --json). */
   minify: boolean;
   listFormat: 'text' | 'json' | 'csv' | 'markdown-table' | 'feature-map';
@@ -625,6 +642,11 @@ const CLI_OPTIONS = {
   frame: { type: 'boolean', default: false },
   'frame-background': { type: 'string' },
   frames: { type: 'boolean', default: false },
+  sound: { type: 'boolean', default: false },
+  narrate: { type: 'boolean', default: false },
+  voice: { type: 'string' },
+  'voice-model': { type: 'string' },
+  'contact-sheet': { type: 'boolean', default: false },
   minify: { type: 'boolean', default: false },
   'list-format': { type: 'string', default: 'text' },
   'check-format': { type: 'string', default: 'text' },
@@ -1294,6 +1316,11 @@ async function parseCliArgs(
     frame: values.frame as boolean,
     frameBackground: values['frame-background'] as string | undefined,
     frames: values.frames as boolean,
+    sound: values.sound as boolean,
+    narrate: values.narrate as boolean,
+    voice: values.voice as string | undefined,
+    voiceModel: values['voice-model'] as string | undefined,
+    contactSheet: values['contact-sheet'] as boolean,
     minify: values['minify'] as boolean,
     listFormat: values['list-format'] as string as
       | 'text'
@@ -2132,15 +2159,39 @@ function warnStaleRun(args: CliArgs): void {
   if (stale) console.error(`Warning: ${stale.detail}. ${stale.fix}`);
 }
 
+/** The embedded --sound WAVs, written to a temporary folder: the bun binary ships no assets folder. */
+function writeSounds(): string {
+  const dir = fs.mkdtempSync(path.join(tmpdir(), 'executable-stories-sounds-'));
+  for (const [name, base64] of Object.entries(sounds)) fs.writeFileSync(path.join(dir, name), Buffer.from(base64, 'base64'));
+  return dir;
+}
+
+/** The named backdrops' folder, when the optional executable-stories-backdrops package is installed. */
+function backdropsDir(): string | undefined {
+  try {
+    return path.join(path.dirname(createRequire(import.meta.url).resolve('executable-stories-backdrops/package.json')), 'images');
+  } catch {
+    return undefined;
+  }
+}
+
 async function runVideo(ctx: CliContext): Promise<void> {
   const { args } = ctx;
   warnStaleRun(args);
   const run = applySelection(await readRunInput(args), args);
+  const outputDir = path.join(args.outputDir, 'video');
+  const apiKey = process.env.ELEVENLABS_API_KEY;
+  if (args.narrate && !apiKey) {
+    console.error('Error: --narrate needs ELEVENLABS_API_KEY.');
+    process.exit(EXIT_USAGE);
+  }
+  const soundsDir = args.sound ? writeSounds() : undefined;
+  if (soundsDir) process.once('exit', () => fs.rmSync(soundsDir, { recursive: true, force: true }));
   try {
     const { written, skipped, warnings } = await writeVideos(
       {
         testCases: run.testCases,
-        outputDir: path.join(args.outputDir, 'video'),
+        outputDir,
         trimLeadIn: !args.noTrim,
         fromStep: args.fromStep,
         frames: args.frames,
@@ -2148,8 +2199,23 @@ async function runVideo(ctx: CliContext): Promise<void> {
         idleSpeed: args.idleSpeed,
         frame: args.frame || args.frameBackground !== undefined,
         frameBackground: args.frameBackground,
+        sound: args.sound,
+        narrate: args.narrate,
+        contactSheet: args.contactSheet,
+        ...(soundsDir ? { soundsDir } : {}),
+        backdropsDir: backdropsDir(),
       },
       {
+        ...(args.narrate && apiKey
+          ? {
+              speak: elevenLabs({
+                apiKey,
+                cacheDir: path.join(outputDir, '.voice-cache'),
+                ...(args.voice ? { voice: args.voice } : {}),
+                ...(args.voiceModel ? { model: args.voiceModel } : {}),
+              }),
+            }
+          : {}),
         ffmpeg: (ffArgs) =>
           new Promise((resolve, reject) =>
             // Frame stats run to a few MB on a long recording.
@@ -2168,6 +2234,8 @@ async function runVideo(ctx: CliContext): Promise<void> {
         const idle = w.idleSavedMs > 0 ? `, idle ${(w.idleSavedMs / 1000).toFixed(1)}s sped up` : '';
         console.log(`${w.video}  (trimmed ${(w.trimmedMs / 1000).toFixed(1)}s${idle})  ${w.scenario}`);
         if (w.framed) console.log(`  framed: ${w.framed}`);
+        if (w.contactSheet) console.log(`  contact sheet: ${w.contactSheet}`);
+        if (w.narration) console.log(`  narrated ${w.narration.lines} line(s), steps held ${(w.narration.heldMs / 1000).toFixed(1)}s for them`);
         if (w.frames) console.log(`  ${w.frames.length} step still(s) in ${path.join(path.dirname(w.video), path.basename(w.video, '.mp4'))}`);
         for (const o of w.overruns) {
           console.log(`  narration overrun: "${o.step}" takes ~${(o.needMs / 1000).toFixed(1)}s to say, on screen ${(o.haveMs / 1000).toFixed(1)}s`);
@@ -2181,7 +2249,7 @@ async function runVideo(ctx: CliContext): Promise<void> {
     const msg = err instanceof Error ? err.message : String(err);
     console.error(
       (err as NodeJS.ErrnoException).code === 'ENOENT'
-        ? 'video needs ffmpeg: set FFMPEG_PATH, or put ffmpeg on PATH.'
+        ? 'video needs ffmpeg: set FFMPEG_PATH, put ffmpeg on PATH, or npm i -D @ffmpeg-installer/ffmpeg.'
         : `video failed: ${msg}`,
     );
     process.exit(EXIT_GENERATION);
@@ -3976,6 +4044,9 @@ function createDefaultCliArgs(): CliArgs {
     noTrim: false,
     fromStep: undefined,
     frames: false,
+    sound: false,
+    narrate: false,
+    contactSheet: false,
     frame: false,
     minify: false,
     listFormat: 'text',

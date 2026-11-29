@@ -127,6 +127,10 @@ When the manifest has `pages` (the addresses `executable-stories video` notes fr
 <Composition id='Contact' component={StoryRecordingVideo} defaultProps={{ clip, cursor: true }} ... />
 ```
 
+`highlight="magnify"` on `StoryRecordingVideo`, `RecordingVideo`, `RecordingScene` and `RecordingPlayer` replaces the camera zoom with a lens: the clicked control lifts out, larger, over the dimmed page, on the same timing as the zoom. `magnifyAt(clicks, ms, size)` exposes it. `backdrop` on `RecordingVideo` and `StoryRecordingVideo` puts an image behind the card; `executable-stories-backdrops` has 22 in its `images` folder.
+
+A clip whose manifest says `audio: true` (`executable-stories video --sound` or `--narrate`) plays its sound track; other clips stay muted.
+
 `executable-stories video` warns when a step's line takes longer to say (about 170 words a minute) than the step is on screen, so a voiceover would talk over the next step. Slow that step down in the test, or shorten its text.
 
 Names are `scenarioSlug(title)` from `executable-stories-core`: "Lena's contact" becomes `lenas-contact`. To show a table the test attached with `story.table()`, read it from the StoryReport with `docsOf(getScenario(report, title)!.scenario, 'table')`.

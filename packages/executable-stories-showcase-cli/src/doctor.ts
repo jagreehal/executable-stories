@@ -232,7 +232,7 @@ function setupChecks(cwd: string): Check[] {
         status: 'warn',
         code: 'FFMPEG_MISSING',
         detail: 'Not found: record can only save uncropped WebM',
-        fix: 'Set FFMPEG_PATH, or put ffmpeg on PATH',
+        fix: 'Set FFMPEG_PATH, put ffmpeg on PATH, or npm i -D @ffmpeg-installer/ffmpeg',
       }
       : { name: 'ffmpeg', status: 'ok', detail: 'Found, for record' },
     existsSync(join(cwd, '.agents/skills/executable-stories-showcase'))

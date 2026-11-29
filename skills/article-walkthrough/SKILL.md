@@ -91,14 +91,18 @@ executable-stories video reports/raw-run.json --output-dir reports --frames
 
 Only a passing scenario gets a video. Read `reports/video/<scenario>/step-NN.jpg` for each
 step: it must show what the step's sentence says. Read `step-NN-click.jpg`: the ring must sit
-on the control the article names. Fix the scenario, not the still.
+on the control the article names. Fix the scenario, not the still. Add `--contact-sheet` and
+read `reports/video/<scenario>.sheet.jpg` first: 24 frames on one image show a frozen screen
+or a wrong page before you open each still.
 
 ## 3. Render
 
 - **Video for the article body:** `executable-stories video reports/raw-run.json --frame` writes `<scenario>.framed.mp4` beside the plain one: a ring on each click, a browser title bar with the address, and a padded background. Use the framed copy for the article. A slot's MP4
   replaces the image: a `<video>` in Markdown, a link in Help Scout and Confluence. For a picture
   that plays inline there, convert the MP4 with [gifski](https://gif.ski) and point the slot at
-  the GIF.
+  the GIF. `--frame-background` takes a backdrop by name from `executable-stories-backdrops` (`sky`, `dusk-corners`,
+  `glacier-wave`...) or the help centre's own image; pick one whose colour the app does not use.
+  Help-centre clips usually play muted, so leave `--sound` off; a GIF has no sound at all.
 - **Video with the article beside it:** `<ArticleVideo>` from `executable-stories-remotion`
   (see its README). Steps already in the article's wording need no `quotes`. Remotion has its
   own licence terms for companies; check them before adding it.

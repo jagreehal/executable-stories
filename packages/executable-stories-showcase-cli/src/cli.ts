@@ -35,7 +35,9 @@ const HELP = `Usage: executable-stories-showcase <command> <scenarios-dir> [opti
   validate   Check every scenario parses, resolves and passes --rules
   list       Print scenarios with links (--base-url) for people and agents; --json for machines
   shoot      Open each scenario in Chromium, wait for its ready selector, screenshot it,
-             and report requests it didn't mock. --base-url (required), --out, --only a,b, --no-strict,
+             and report requests it didn't mock. A scenario with no ready selector waits until the page
+             settles (no spinners, data requests or movement; up to 10s, then lists what it waited on
+             as \`unsettled\`); --no-settle skips that wait. --base-url (required), --out, --only a,b, --no-strict,
              --element <selector> to capture one element instead of the full page.
              Each failed scenario gets <out>/<name>.md: what failed and how to fix it.
              --compare <dir> diffs each shot against an earlier run's PNGs and writes
@@ -56,7 +58,7 @@ const HELP = `Usage: executable-stories-showcase <command> <scenarios-dir> [opti
              --fps n (GIF default 12), --width px to downscale, --hold ms on the last frame (default 800).
              --cursor arrow (default), dot or a path to an .svg file; --cursor-color any CSS color (default #ff3d71).
              Writes <name>.video.json next to each video: size, length, description and clicks.
-             mp4, gif, --element, --fps and --width use the bundled ffmpeg; FFMPEG_PATH overrides it
+             mp4, gif, --element, --fps and --width need ffmpeg: FFMPEG_PATH, @ffmpeg-installer/ffmpeg, or PATH
   suggest    Ask Claude which UI states lack scenarios and draft them into --out (default <dir>/proposed).
              --src dir[,dir] (required), --schema file, --max n, --model (default $EXECUTABLE_STORIES_SHOWCASE_MODEL or claude-opus-5-5).
              Needs ANTHROPIC_API_KEY or \`ant auth login\`; ANTHROPIC_BASE_URL points it at a compatible proxy.
@@ -84,6 +86,7 @@ const { positionals, values } = parseArgs({
     only: { type: 'string' },
     'no-strict': { type: 'boolean' },
     'no-panel': { type: 'boolean' },
+    'no-settle': { type: 'boolean' },
     viewport: { type: 'string' },
     scale: { type: 'string' },
     'color-scheme': { type: 'string' },
@@ -469,6 +472,7 @@ For agents that need a pointer, add to AGENTS.md (or CLAUDE.md):
 
       const { inspectScenario, failurePage } = await import('./inspect.js');
       const { compareImages } = await import('./compare.js');
+      const { watch } = await import('./settle.js');
       const before = values.compare;
       const browser = await launchChromium();
       const report = [];
@@ -479,11 +483,22 @@ For agents that need a pointer, add to AGENTS.md (or CLAUDE.md):
         const page = await context.newPage();
         page.setDefaultTimeout(10_000);
 
+        // No ready selector: watch the load itself. watch() registers its listeners and init script, so it
+        // goes before navigation, and mark() there makes the load's own requests count.
+        const settler = !scenario.ready && !values['no-settle'] ? watch(page) : undefined;
+        await settler?.mark();
+
         // Uncaught exceptions and console errors fail the run too.
         const result = await inspectScenario(page, scenario, {
           link: scenarioLink(baseURL, scenario),
           strict: !values['no-strict'],
           panel: !values['no-panel'],
+          // A page that never settles still gets its shot; the report says what it was waiting on.
+          settle: settler && (async () => {
+            const settled = await settler.settled();
+
+            return settled.settled ? undefined : settled.waitingOn;
+          }),
         });
 
         const screenshot = join(out, `${s.name}.png`);
@@ -559,6 +574,8 @@ For agents that need a pointer, add to AGENTS.md (or CLAUDE.md):
             : '';
 
           console.log(`${r.ok ? '✓' : '✗'} ${r.name.padEnd(32)} ${r.screenshot}${change}`);
+
+          if (r.unsettled) console.log(`    ! shot before it settled, still waiting on: ${r.unsettled.join(', ')}`);
 
           if (r.ok) continue;
           console.log(`    ${r.codes.join(', ')}${r.error ? `: ${r.error}` : ''}`);

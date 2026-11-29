@@ -25,8 +25,11 @@ run that nothing verified, next to a real one that already has the frames.
 | Narration script | the step's `text` |
 | Screen recording | Playwright `story.init({ page }, testInfo, { featureVideo: true })` promotes the `.webm` with no per-test call (needs `video: "on"` in the Playwright config) |
 | MP4, trimmed, with step times | `executable-stories video reports/raw-run.json` → `reports/video/<scenario>.mp4` + `.video.json` (clicks, focused fields, `steps[].t`). `--from-step when` leaves sign-in and setup off camera. Still stretches past 1.5s play 8x (`--idle-speed 1` keeps real time); `pages[]` gives Remotion a title bar with the address, and taps on a touch device get a fingertip instead of an arrow. `--frame` writes a framed copy (click rings, title bar, background) for videos that skip Remotion |
+| Click and key sounds | `video --sound` mixes a click on every click and a key on every key typed into the MP4 (a fill plays as a short burst). Remotion plays that track; it no longer mutes the clip once the manifest says `audio: true` |
+| Narration in time with the picture | `video --narrate` speaks each step with ElevenLabs (`ELEVENLABS_API_KEY`, `--voice <id>`) and holds the step's last frame until its line is said, so the voice never talks over the next step. Lines are cached in `video/.voice-cache`; a re-run pays only for changed steps |
+| The whole video on one image | `video --contact-sheet` → `<scenario>.sheet.jpg`, 24 frames in a 4×6 grid |
 | A check that the video shows what each step claims | `video --frames` → `reports/video/<scenario>/step-NN.jpg` (each step as it ends) and `step-NN-click.jpg` (its click, ringed) |
-| Steps too short to narrate | `video` warns per step ("narration overrun") before you pay for any TTS |
+| Steps too short to narrate | `video` warns per step ("narration overrun") before you pay for any TTS. With `--narrate` there is nothing to warn about: the step is held instead |
 | Step captions over the recording | `StoryRecordingVideo` in `executable-stories-remotion`, from that manifest |
 | Attaching the file | `story.video({ path, caption, poster })` |
 | Shipping the file | `--asset-mode copy` bundles referenced local media into `assets/` beside the report and rewrites the paths (`html`, `markdown`, `astro-markdown`) |
@@ -91,6 +94,11 @@ can tell it apart from the sentences that do. If the demo needs a claim the suit
 make, either write the scenario or leave the claim out.
 
 ## 3. Generate the audio
+
+For a Playwright recording, `executable-stories video --narrate` does this step and the next:
+it speaks each step's line, holds the step on screen until the line ends, and mixes the
+voice into the MP4. Polish the step text in the test, not in a script beside it, so the next
+run says the same thing. The rest of this section is for storyboards made of screenshots.
 
 Zero-key defaults, one file per frame:
 
@@ -198,6 +206,29 @@ render.** `step-NN.jpg` is the step's last frame: a Then must show its outcome t
 video proves nothing. `step-NN-click.jpg` rings the click: the ring must sit on the control
 the step names. Pass `cursor: true` for a pointer, since Playwright draws none (leave it off
 for showcase recordings, which draw their own).
+
+## Directing
+
+The run decides what happens on screen. These choices decide how it reads.
+
+- **Line length.** A voice says about 2.6 words a second. A step that reads
+  "When Lena submits the form" takes two seconds; a step on screen for half a second gets
+  held for the rest under `--narrate`, which reads as a pause. Short, plain step text keeps
+  the video moving.
+- **Zoom or magnify.** `highlight="magnify"` on `StoryRecordingVideo` or `RecordingVideo`
+  lifts the clicked control out under a lens over the dimmed page, so the viewer keeps the
+  whole page in view. Prefer it for short clips where each click matters. A flow with a click
+  every second magnifies everything and points at nothing: keep the zoom, or start later
+  with `--from-step`.
+- **Sound.** Turn on `--sound` for a demo someone will watch with audio. Leave it off for a
+  loop that plays muted on a docs page or turns into a GIF, where it only adds bytes.
+- **Backdrop.** `--frame-background` and the Remotion `backdrop` prop take one of the 22 images
+  in `executable-stories-backdrops` (`npm i -D executable-stories-backdrops`; `dusk-corners`,
+  `sky`, `glacier-wave`...) or your own file. Pick one whose colour the
+  app does not use, so the window stands out from it; a dark app sits better on a light
+  backdrop and the other way round.
+- **Check before you send.** Read the contact sheet first: one image shows a frozen screen, a
+  wrong page or a video that ends early. Then read the per-step stills for the claims.
 
 ## 5. Bundle and open
 

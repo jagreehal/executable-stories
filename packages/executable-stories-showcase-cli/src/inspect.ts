@@ -16,6 +16,8 @@ export interface Inspection {
   error: string | null;
   /** Set when the ready selector didn't show: what it matched and what would. */
   ready: (ReadyReport & { selector: string; }) | null;
+  /** What the page was still doing when the settle wait gave up. */
+  unsettled?: string[];
 }
 
 const firstLine = (err: Error | string) => (err instanceof Error ? err.message : err).split('\n')[0] ?? '';
@@ -46,7 +48,18 @@ export function watchErrors(page: Page) {
 export async function inspectScenario(
   page: Page,
   scenario: Scenario,
-  { link, strict = true, panel = true }: { link: string; strict?: boolean; panel?: boolean; },
+  {
+    link,
+    strict = true,
+    panel = true,
+    settle,
+  }: {
+    link: string;
+    strict?: boolean;
+    panel?: boolean;
+    /** Waits for the page once it opens; returns what it was still waiting on, if it gave up. */
+    settle?: () => Promise<string[] | undefined>;
+  },
 ): Promise<Inspection> {
   const errors = watchErrors(page);
   const codes: ErrorCode[] = [];
@@ -70,6 +83,8 @@ export async function inspectScenario(
     }
   }
 
+  // Before the outcome below, so errors and unmocked requests during the wait still count.
+  const unsettled = settle && !error ? await settle() : undefined;
   const unhandled = await unhandledRequests(page).catch(() => []);
 
   if (unhandled.length) codes.push('UNMOCKED_REQUEST');
@@ -78,7 +93,17 @@ export async function inspectScenario(
 
   if (errors.consoleErrors.length) codes.push('CONSOLE_ERROR');
 
-  return { name: scenario.name, ok: !codes.length, codes, link, unhandled, ...errors, error, ready };
+  return {
+    name: scenario.name,
+    ok: !codes.length,
+    codes,
+    link,
+    unhandled,
+    ...errors,
+    error,
+    ready,
+    ...(unsettled ? { unsettled } : {}),
+  };
 }
 
 interface DraftEntry {

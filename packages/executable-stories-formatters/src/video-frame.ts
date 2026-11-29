@@ -38,6 +38,26 @@ export function parseBackground(spec: string): { from: string; to?: string } | u
   return parts.length === 2 ? { from: norm(parts[0]!), to: norm(parts[1]!) } : { from: norm(parts[0]!) };
 }
 
+/** The named backdrops, from the jpgs in `dir`. */
+export function listBackdrops(dir: string | undefined): string[] {
+  if (!dir || !fs.existsSync(dir)) return [];
+  return fs.readdirSync(dir).filter((f) => f.endsWith(".jpg")).map((f) => f.slice(0, -4)).sort();
+}
+
+/** A background spec as a colour (or gradient), or an image: a named backdrop, or a file. */
+export function resolveBackground(
+  spec: string,
+  backdropsDir: string | undefined,
+): { colour: { from: string; to?: string } } | { image: string } | undefined {
+  const colour = parseBackground(spec);
+  if (colour) return { colour };
+  if (/^[a-z-]+$/.test(spec) && backdropsDir) {
+    const named = path.join(backdropsDir, `${spec}.jpg`);
+    return fs.existsSync(named) ? { image: named } : undefined;
+  }
+  return /\.(jpe?g|png|webp)$/i.test(spec) && fs.existsSync(spec) ? { image: path.resolve(spec) } : undefined;
+}
+
 const even = (n: number) => Math.max(2, Math.round(n / 2) * 2);
 const sec = (ms: number) => (Math.max(0, ms) / 1000).toFixed(3);
 
@@ -94,16 +114,26 @@ export function frameLayout(manifest: Pick<VideoManifest, "width" | "height">): 
 
 /**
  * ffmpeg arguments that render the background once, as a PNG the frame pass loops: a solid
- * colour, or a diagonal gradient drawn with `geq`, which every ffmpeg build has.
+ * colour, a diagonal gradient drawn with `geq` (which every ffmpeg build has), or an image
+ * scaled to cover the frame and cropped to it.
  */
 export function backgroundArgs(
   manifest: Pick<VideoManifest, "width" | "height">,
   background: string,
   out: string,
+  backdropsDir?: string,
 ): string[] {
-  const bg = parseBackground(background);
-  if (!bg) throw new Error(`frame background must be "#rrggbb" or "#rrggbb,#rrggbb", got "${background}"`);
+  const resolved = resolveBackground(background, backdropsDir);
+  if (!resolved) throw new Error(`frame background must be "#rrggbb", "#rrggbb,#rrggbb", a backdrop or an image, got "${background}"`);
   const { width, height } = frameLayout(manifest);
+  if ("image" in resolved) {
+    return [
+      "-y", "-loglevel", "error", "-i", resolved.image,
+      "-vf", `scale=${width}:${height}:force_original_aspect_ratio=increase,crop=${width}:${height}`,
+      "-frames:v", "1", out,
+    ];
+  }
+  const bg = resolved.colour;
   const rgb = (hex: string) => [2, 4, 6].map((i) => parseInt(hex.slice(i, i + 2), 16));
   let source = `color=c=${bg.from}:s=${width}x${height}`;
   if (bg.to) {

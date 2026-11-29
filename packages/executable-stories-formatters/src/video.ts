@@ -3,7 +3,8 @@
  * scenario that Playwright recorded (`story.init(..., { featureVideo: true })`),
  * with the blank page load cut off the start, and a `<name>.video.json` manifest
  * beside it that executable-stories-remotion reads: size, length, each click and
- * focused field, and when each step began.
+ * focused field, each key typed, and when each step began. Optionally with click and key
+ * sounds, narration that holds each step until its line is said, and a contact sheet.
  */
 
 import * as fs from "node:fs";
@@ -16,9 +17,13 @@ import {
   DEFAULT_FRAME_BACKGROUND,
   findFont,
   frameFilter,
+  listBackdrops,
   parseBackground,
+  resolveBackground,
   writeUrlFiles,
 } from "./video-frame";
+import { contactSheetArgs, mixArgs, soundCues, type AudioCue } from "./video-audio";
+import type { SpeakLine, SpokenLine } from "./voice";
 
 export interface VideoArgs {
   testCases: TestCaseResult[];
@@ -45,8 +50,21 @@ export interface VideoArgs {
    * the page's address, and a padded background. For videos that never go through Remotion.
    */
   frame?: boolean;
-  /** `--frame` background: "#rrggbb", or "#rrggbb,#rrggbb" for a gradient. */
+  /**
+   * `--frame` background: "#rrggbb", "#rrggbb,#rrggbb" for a gradient, a backdrop from
+   * executable-stories-backdrops by name ("dusk-corners"), or a .jpg, .png or .webp file.
+   */
   frameBackground?: string;
+  /** A click on every click and a key on every key typed, mixed into the MP4. */
+  sound?: boolean;
+  /** Speak each step's line with `deps.speak`, and hold the step on screen until it is said. */
+  narrate?: boolean;
+  /** Also write `<name>.sheet.jpg`: 24 frames of the video on one image, for an agent to check. */
+  contactSheet?: boolean;
+  /** The folder with the `--sound` WAVs (click-1.wav, key-1.wav...). */
+  soundsDir?: string;
+  /** The named backdrops' folder, `images/` in executable-stories-backdrops; unset when it isn't installed. */
+  backdropsDir?: string;
   /** A font for the title bar's address; found on the machine when not given. */
   fontFile?: string;
 }
@@ -54,6 +72,8 @@ export interface VideoArgs {
 export interface VideoDeps {
   /** Runs ffmpeg; resolves with its output, rejects when it fails or is missing. */
   ffmpeg(args: string[]): Promise<{ stdout: string; stderr: string }>;
+  /** Speaks a line for `narrate`: `elevenLabs()` from ./voice, or anything that writes an audio file. */
+  speak?: SpeakLine;
 }
 
 /** `<name>.video.json`: the shape executable-stories-remotion's `VideoManifest` reads. */
@@ -70,6 +90,10 @@ export interface VideoManifest {
   steps: { t: number; keyword: string; text: string }[];
   /** Each address the page showed, from when it showed it: ms into the video. The first is at 0. */
   pages?: { t: number; url: string }[];
+  /** Each key typed: ms into the video. `count` is how many characters a fill put in at once. */
+  keys?: { t: number; key: "key" | "space" | "enter"; count?: number }[];
+  /** The MP4 has a sound track (`--sound`, `--narrate`); a player should not mute it. */
+  audio?: boolean;
 }
 
 /** A step whose line, said aloud, runs past the next step (or the end of the video). */
@@ -100,6 +124,10 @@ export interface VideoResult {
     framed?: string;
     overruns: StepOverrun[];
     frames?: StepFrame[];
+    /** With `narrate`: how many lines were spoken, and how long steps were held for them. */
+    narration?: { lines: number; heldMs: number };
+    /** `<name>.sheet.jpg`, with `contactSheet`. */
+    contactSheet?: string;
   }[];
   /** Scenarios left out, with why: not passing, or not recorded. */
   skipped: { scenario: string; reason: string }[];
@@ -184,14 +212,52 @@ export function idleSegments(
   return segments;
 }
 
-/** Where `ms` of the cut video lands once its segments play at their speeds. */
-export function remapTime(segments: Segment[], ms: number): number {
+/** The frame at `at` (ms of the cut video) held still for `ms`, so a step stays until its line is said. */
+export interface Hold {
+  at: number;
+  ms: number;
+}
+
+/**
+ * Where `ms` of the cut video lands once its segments play at their speeds and its holds are
+ * added. A point at a hold's own time lands after it: the footage moves on once the hold ends.
+ */
+export function remapTime(segments: Segment[], ms: number, holds: Hold[] = []): number {
   let out = 0;
   for (const s of segments) {
     if (ms <= s.from) break;
     out += (Math.min(ms, s.to) - s.from) / s.speed;
   }
+  for (const h of holds) if (h.at <= ms) out += h.ms;
   return Math.round(out);
+}
+
+/**
+ * Holds that keep each step on screen until its line is said, plus a short gap. A step's hold
+ * goes at its end, where the next step begins (the video's end for the last), so its own action
+ * plays first. `steps` are ms of the cut video, in order; `lineMs` is each line's length.
+ */
+export function narrationHolds(
+  steps: number[],
+  lineMs: number[],
+  segments: Segment[],
+  durationMs: number,
+  gapMs = 300,
+): (Hold & { step: number })[] {
+  return steps.flatMap((t, step) => {
+    const end = Math.max(t, steps[step + 1] ?? durationMs);
+    const have = remapTime(segments, end) - remapTime(segments, t);
+    const ms = (lineMs[step] ?? 0) + gapMs - have;
+    return ms > 0 ? [{ at: end, ms, step }] : [];
+  });
+}
+
+/**
+ * When each step begins once the holds are in. Steps that share a time (the ones before the cut
+ * all start at 0) begin one after another, each after the holds of the steps before it.
+ */
+export function heldStepTimes(steps: number[], segments: Segment[], holds: (Hold & { step: number })[]): number[] {
+  return steps.map((t, k) => remapTime(segments, t, holds.filter((h) => h.step < k)));
 }
 
 /** The recording a scenario carries, as a file path; inline (small) recordings are written to `tmp`. */
@@ -279,6 +345,13 @@ export function videoManifest(
             .filter((s) => s.startedAtMs !== undefined)
             .map((s) => ({ t: Math.max(0, at(s.startedAtMs!)), keyword: s.keyword, text: s.text })),
     ...(origin !== undefined && recording?.pages?.length ? { pages: pagesAt(recording.pages, at, durationMs) } : {}),
+    ...(origin !== undefined && recording?.keys?.length
+      ? {
+          keys: recording.keys
+            .map((k) => ({ t: at(k.at), key: k.key, ...(k.count ? { count: k.count } : {}) }))
+            .filter((k) => k.t >= 0 && k.t <= durationMs),
+        }
+      : {}),
   };
 }
 
@@ -385,13 +458,25 @@ export async function writeVideos(args: VideoArgs, deps: VideoDeps): Promise<Vid
     idleSpeed = 8,
     frame = false,
     frameBackground,
+    sound = false,
+    narrate = false,
+    contactSheet = false,
+    soundsDir,
+    backdropsDir,
   } = args;
+  if (narrate && !deps.speak) throw new Error("narrate needs a voice: deps.speak");
+  if (sound && !soundsDir) throw new Error("sound needs soundsDir, the folder with the sounds");
   const result: VideoResult = { written: [], skipped: [] };
   // The address needs drawtext (libfreetype) and a font; without either, the bar still frames.
   let fontFile: string | undefined;
   if (frame) {
-    if (frameBackground !== undefined && !parseBackground(frameBackground)) {
-      throw new Error(`--frame-background must be "#rrggbb" or "#rrggbb,#rrggbb", got "${frameBackground}"`);
+    if (frameBackground !== undefined && /^[a-z-]+$/.test(frameBackground) && !parseBackground(frameBackground) && !backdropsDir) {
+      throw new Error(`--frame-background "${frameBackground}" is a named backdrop: npm i -D executable-stories-backdrops`);
+    }
+    if (frameBackground !== undefined && !resolveBackground(frameBackground, backdropsDir)) {
+      throw new Error(
+        `--frame-background must be "#rrggbb", "#rrggbb,#rrggbb", a backdrop (${listBackdrops(backdropsDir).join(", ")}) or an image file, got "${frameBackground}"`,
+      );
     }
     const filters = await deps.ffmpeg(["-hide_banner", "-filters"]).catch(() => ({ stdout: "", stderr: "" }));
     const hasDrawtext = /\bdrawtext\b/.test(filters.stdout + filters.stderr);
@@ -450,7 +535,13 @@ export async function writeVideos(args: VideoArgs, deps: VideoDeps): Promise<Vid
         to: f.end * 1000 - trimmedMs,
       }));
       const segments = idleSegments(still, cutDurationMs, { speed: idleSpeed });
-      const durationMs = remapTime(segments, cutDurationMs);
+      // The steps this video shows, in ms of the cut video.
+      const shownSteps = uncut.steps.slice(from ?? 0);
+      const stepsAt = shownSteps.map((s) => Math.max(0, s.t - cutMs));
+      const lines: SpokenLine[] = [];
+      if (narrate) for (const s of shownSteps) lines.push(await deps.speak!(`${s.keyword} ${s.text}`));
+      const holds = narrate ? narrationHolds(stepsAt, lines.map((l) => l.durationMs), segments, cutDurationMs) : [];
+      const durationMs = remapTime(segments, cutDurationMs, holds);
 
       let name = scenarioSlug(scenario);
       for (let n = 2; used.has(name); n++) name = `${scenarioSlug(scenario)}-${n}`;
@@ -462,12 +553,12 @@ export async function writeVideos(args: VideoArgs, deps: VideoDeps): Promise<Vid
       await deps.ffmpeg(
         // Only a single real-time segment can skip the graph: a recording that is all one still
         // stretch is a single segment too, and it must still play at its speed.
-        segments.length === 1 && segments[0]!.speed === 1
+        segments.length === 1 && segments[0]!.speed === 1 && holds.length === 0
           ? [
               "-y", "-loglevel", "error", "-i", input, "-ss", (trimmedMs / 1000).toFixed(3), "-an",
               "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2", ...encode,
             ]
-          : ["-y", "-loglevel", "error", "-i", input, "-an", "-filter_complex", speedFilter(segments, trimmedMs), "-map", "[out]", ...encode],
+          : ["-y", "-loglevel", "error", "-i", input, "-an", "-filter_complex", speedFilter(segments, trimmedMs, holds), "-map", "[out]", ...encode],
       );
       const manifest = path.join(outputDir, `${name}.video.json`);
       const written = videoManifest(tc, {
@@ -475,27 +566,48 @@ export async function writeVideos(args: VideoArgs, deps: VideoDeps): Promise<Vid
         size,
         durationMs,
         trimmedMs,
-        remap: (ms) => remapTime(segments, ms),
+        remap: (ms) => remapTime(segments, ms, holds),
       });
       if (from !== undefined) written.steps = written.steps.slice(from);
+      if (narrate) {
+        const times = heldStepTimes(stepsAt, segments, holds);
+        written.steps = written.steps.map((s, k) => ({ ...s, t: times[k] ?? s.t }));
+      }
+
+      const cues: AudioCue[] = sound ? soundCues(written, soundsDir!, narrate ? 0.6 : 1) : [];
+      lines.forEach((line, k) => cues.push({ file: line.file, t: written.steps[k]?.t ?? 0, volume: 1 }));
+      if (cues.length > 0) {
+        const mixed = path.join(tmp, "mixed.mp4");
+        await deps.ffmpeg(mixArgs({ video, cues, out: mixed, durationMs }));
+        fs.copyFileSync(mixed, video);
+        written.audio = true;
+      }
       fs.writeFileSync(manifest, `${JSON.stringify(written, null, 2)}\n`);
+      const heldMs = holds.reduce((n, h) => n + h.ms, 0);
       const entry: VideoResult["written"][number] = {
         scenario,
         video,
         manifest,
         trimmedMs,
-        idleSavedMs: Math.round(cutDurationMs - durationMs),
-        overruns: stepOverruns(written),
+        idleSavedMs: Math.round(cutDurationMs - (durationMs - heldMs)),
+        // Narration holds each step until its line is said, so only an unspoken video can overrun.
+        overruns: narrate ? [] : stepOverruns(written),
+        ...(narrate ? { narration: { lines: lines.length, heldMs } } : {}),
       };
       if (frame) {
         entry.framed = path.join(outputDir, `${name}.framed.mp4`);
         const backdrop = path.join(tmp, "background.png");
-        await deps.ffmpeg(backgroundArgs(written, frameBackground ?? DEFAULT_FRAME_BACKGROUND, backdrop));
+        await deps.ffmpeg(backgroundArgs(written, frameBackground ?? DEFAULT_FRAME_BACKGROUND, backdrop, backdropsDir));
         await deps.ffmpeg([
           "-y", "-loglevel", "error", "-i", video, "-loop", "1", "-i", backdrop, "-filter_complex",
           frameFilter(written, fontFile ? { fontFile, urlFiles: writeUrlFiles(written, tmp) } : {}),
-          "-map", "[out]", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "20", "-movflags", "+faststart", entry.framed,
+          "-map", "[out]", ...(written.audio ? ["-map", "0:a", "-c:a", "copy"] : []),
+          "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "20", "-movflags", "+faststart", entry.framed,
         ]);
+      }
+      if (contactSheet) {
+        entry.contactSheet = path.join(outputDir, `${name}.sheet.jpg`);
+        await deps.ffmpeg(contactSheetArgs(video, durationMs, entry.contactSheet));
       }
       if (withFrames) {
         const dir = path.join(outputDir, name);
@@ -516,13 +628,38 @@ export async function writeVideos(args: VideoArgs, deps: VideoDeps): Promise<Vid
 
 /**
  * One ffmpeg graph that plays each segment of the input, from `offsetMs`, at its speed and
- * joins them. Trim is frame-exact, so the joins land where the manifest says they do.
+ * joins them, holding the frame at each hold. Trim is frame-exact, so the joins land where the
+ * manifest says they do.
  */
-export function speedFilter(segments: Segment[], offsetMs: number): string {
+export function speedFilter(segments: Segment[], offsetMs: number, holds: Hold[] = []): string {
   const sec = (ms: number) => ((ms + offsetMs) / 1000).toFixed(3);
-  const parts = segments.map(
-    (s, i) => `[0:v]trim=start=${sec(s.from)}:end=${sec(s.to)},setpts=(PTS-STARTPTS)/${s.speed}[s${i}]`,
-  );
-  const inputs = segments.map((_, i) => `[s${i}]`).join("");
-  return `${parts.join(";")};${inputs}concat=n=${segments.length}:v=1:a=0,scale=trunc(iw/2)*2:trunc(ih/2)*2[out]`;
+  // Split segments at holds inside them, so each hold falls where a piece ends.
+  const pieces = segments.flatMap((s) => {
+    const cuts = [...new Set(holds.map((h) => h.at).filter((at) => at > s.from && at < s.to))].sort((a, b) => a - b);
+    const edges = [s.from, ...cuts, s.to];
+    return edges.slice(1).map((to, i) => ({ from: edges[i]!, to, speed: s.speed }));
+  });
+  const first = pieces[0]?.from ?? 0;
+  // A hold before the first piece (steps that ran before the cut) holds its first frame.
+  const held = (at: number) => holds.filter((h) => (at === first ? h.at <= first : h.at === at)).reduce((n, h) => n + h.ms, 0);
+  // Each hold is its own stream: one frame, looped for its length at 30fps with timestamps set outright.
+  // It shows the screen as its piece left it, the last frame before its point, since the frame at the
+  // point belongs to the next step. Right after a cut no such frame may exist, so the first frame of the
+  // range (eq(n,0)) stays in as a fallback. The leading hold has nothing before it and takes the first frame.
+  const frame = (at: number) =>
+    at > first
+      ? `trim=start=${sec(Math.max(first, at - 1000))}:end=${sec(at + 1000)},select='lt(t,${sec(at)})+eq(n,0)',reverse,trim=end_frame=1`
+      : `trim=start=${sec(first)},trim=end_frame=1`;
+  const hold = (label: string, at: number, ms: number) =>
+    `[0:v]${frame(at)},` +
+    `loop=loop=${Math.max(1, Math.round((ms * 30) / 1000)) - 1}:size=1:start=0,setpts=N/30/TB[${label}]`;
+  const parts: string[] = [];
+  const labels: string[] = [];
+  const add = (label: string, part: string) => (parts.push(part), labels.push(`[${label}]`));
+  if (held(first) > 0) add("h0", hold("h0", first, held(first)));
+  pieces.forEach((s, i) => {
+    add(`s${i}`, `[0:v]trim=start=${sec(s.from)}:end=${sec(s.to)},setpts=(PTS-STARTPTS)/${s.speed}[s${i}]`);
+    if (held(s.to) > 0) add(`h${i + 1}`, hold(`h${i + 1}`, s.to, held(s.to)));
+  });
+  return `${parts.join(";")};${labels.join("")}concat=n=${labels.length}:v=1:a=0,scale=trunc(iw/2)*2:trunc(ih/2)*2[out]`;
 }

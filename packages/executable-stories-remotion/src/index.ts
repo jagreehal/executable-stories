@@ -1,5 +1,6 @@
 export {
   captionAt,
+  type Highlight,
   captionGroups,
   loadClips,
   type RecordingClip,
@@ -29,4 +30,5 @@ export {
 } from './ArticleVideo.js';
 export { StoryVideo } from './StoryVideo.js';
 export { cursorAt, touchAt } from './cursor.js';
+export { magnifyAt } from './magnify.js';
 export { type Click, clipFrames, type ManifestStep, pageAt, type VideoManifest, zoomAt } from './zoom.js';

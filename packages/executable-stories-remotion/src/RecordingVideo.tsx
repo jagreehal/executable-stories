@@ -10,10 +10,17 @@ import {
   useVideoConfig,
 } from 'remotion';
 import { cursorAt, touchAt } from './cursor.js';
+import { magnifyAt } from './magnify.js';
 import { accent, background, font, ink, muted, TitleCard } from './theme.js';
 import { clipFrames, type ManifestStep, pageAt, zoomAt, type VideoManifest } from './zoom.js';
 
 /** A recording to play: its manifest, where the video loads from, and an optional caption. */
+/**
+ * How a click is pointed out: `zoom` moves the camera toward it; `magnify` lifts it out under a
+ * lens over the dimmed rest, so the viewer keeps the whole page in view.
+ */
+export type Highlight = 'zoom' | 'magnify';
+
 export type RecordingClip = VideoManifest & {
   src: string;
   /** Shown under the clip; defaults to the scenario's description, then its name. */
@@ -30,17 +37,27 @@ export type RecordingVideoProps = {
   cursor?: boolean;
   /** A browser title bar showing the page's address, when the manifest has `pages`. Default true. */
   chrome?: boolean;
+  /** Zoom the camera to each click (the default), or magnify it under a lens. */
+  highlight?: Highlight;
+  /** An image behind the cards, as a URL or a `staticFile()` path, instead of the theme's colour. */
+  backdrop?: string;
 };
 
 const TITLE_SECONDS = 1.5;
 
+/** The composition's background: the theme's colour, or an image covering it. */
+const backdropStyle = (backdrop?: string): CSSProperties =>
+  backdrop
+    ? { backgroundColor: background, backgroundImage: `url("${backdrop}")`, backgroundSize: 'cover', backgroundPosition: 'center' }
+    : { backgroundColor: background };
+
 /** Showcase recordings in sequence, each as a captioned card whose camera zooms to every click. */
-export function RecordingVideo({ title, clips, zoom, cursor, chrome }: RecordingVideoProps) {
+export function RecordingVideo({ title, clips, zoom, cursor, chrome, highlight, backdrop }: RecordingVideoProps) {
   const { fps } = useVideoConfig();
 
   return (
     <AbsoluteFill
-      style={{ backgroundColor: background, color: ink, fontFamily: font }}
+      style={{ ...backdropStyle(backdrop), color: ink, fontFamily: font }}
     >
       <Series>
         {title && (
@@ -57,7 +74,7 @@ export function RecordingVideo({ title, clips, zoom, cursor, chrome }: Recording
             durationInFrames={clipFrames(clip, fps)}
             name={clip.name}
           >
-            <RecordingScene clip={clip} zoom={zoom} cursor={cursor} chrome={chrome} />
+            <RecordingScene clip={clip} zoom={zoom} cursor={cursor} chrome={chrome} highlight={highlight} />
           </Series.Sequence>
         ))}
       </Series>
@@ -73,17 +90,19 @@ export function RecordingPlayer({
   clip,
   zoom,
   cursor,
+  highlight = 'zoom',
   style,
 }: {
   clip: RecordingClip;
   zoom?: number;
   cursor?: boolean;
+  highlight?: Highlight;
   style?: CSSProperties;
 }) {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const ms = (frame / fps) * 1000;
-  const camera = zoomAt(clip.clicks, ms, zoom);
+  const camera = highlight === 'zoom' ? zoomAt(clip.clicks, ms, zoom) : { scale: 1, x: 0, y: 0 };
 
   return (
     <div style={{ overflow: 'hidden', ...style }}>
@@ -96,10 +115,54 @@ export function RecordingPlayer({
           transformOrigin: `${(camera.x / clip.width) * 100}% ${(camera.y / clip.height) * 100}%`,
         }}
       >
-        <Video src={clip.src} muted style={{ width: '100%', height: '100%' }} />
+        {/* The MP4 carries sound only when `executable-stories video --sound` or `--narrate` mixed it in. */}
+        <Video src={clip.src} muted={!clip.audio} style={{ width: '100%', height: '100%' }} />
+        {highlight === 'magnify' && <Lens clip={clip} ms={ms} zoom={zoom} />}
         {cursor && (clip.clicks.some((c) => c.touch) ? <Fingertip clip={clip} ms={ms} /> : <Pointer clip={clip} ms={ms} />)}
       </div>
     </div>
+  );
+}
+
+/** The dimmed picture with a lens lifted over the click, showing it larger (`magnifyAt`). */
+function Lens({ clip, ms, zoom }: { clip: RecordingClip; ms: number; zoom?: number }) {
+  const lens = magnifyAt(clip.clicks, ms, clip, zoom);
+  if (lens.strength <= 0) return null;
+  const pct = (v: number, of: number) => `${(v / of) * 100}%`;
+
+  return (
+    <>
+      <div style={{ position: 'absolute', inset: 0, background: `rgba(0,0,0,${0.35 * lens.strength})` }} />
+      <div
+        style={{
+          position: 'absolute',
+          left: pct(lens.x, clip.width),
+          top: pct(lens.y, clip.height),
+          width: pct(lens.width, clip.width),
+          height: pct(lens.height, clip.height),
+          overflow: 'hidden',
+          borderRadius: 12,
+          border: '2px solid #fff',
+          boxShadow: '0 18px 50px rgba(0,0,0,.45)',
+          opacity: lens.strength,
+          transform: `scale(${0.94 + 0.06 * lens.strength})`,
+        }}
+      >
+        <div
+          style={{
+            position: 'absolute',
+            left: pct(-lens.x, lens.width),
+            top: pct(-lens.y, lens.height),
+            width: pct(clip.width, lens.width),
+            height: pct(clip.height, lens.height),
+            transform: `scale(${lens.scale})`,
+            transformOrigin: `${pct(lens.focus.x, clip.width)} ${pct(lens.focus.y, clip.height)}`,
+          }}
+        >
+          <Video src={clip.src} muted style={{ width: '100%', height: '100%' }} />
+        </div>
+      </div>
+    </>
   );
 }
 
@@ -168,12 +231,14 @@ function RecordingCard({
   zoom,
   cursor,
   chrome = true,
+  highlight,
   below = 0.08,
 }: {
   clip: RecordingClip;
   zoom?: number;
   cursor?: boolean;
   chrome?: boolean;
+  highlight?: Highlight;
   /** Room under the card, as a share of the height. */
   below?: number;
 }) {
@@ -200,6 +265,7 @@ function RecordingCard({
         clip={clip}
         zoom={zoom}
         cursor={cursor}
+        highlight={highlight}
         style={{ width: cardWidth, height: clip.height * fit }}
       />
     </div>
@@ -260,6 +326,7 @@ export function RecordingScene({
   zoom,
   cursor,
   chrome,
+  highlight,
   caption = clip.caption ?? clip.description ?? clip.name,
 }: {
   clip: RecordingClip;
@@ -267,6 +334,7 @@ export function RecordingScene({
   cursor?: boolean;
   /** A browser title bar showing the page's address, when the manifest has `pages`. Default true. */
   chrome?: boolean;
+  highlight?: Highlight;
   caption?: string | null;
 }) {
   const frame = useCurrentFrame();
@@ -274,7 +342,7 @@ export function RecordingScene({
 
   return (
     <AbsoluteFill style={{ alignItems: 'center', justifyContent: 'center' }}>
-      <RecordingCard clip={clip} zoom={zoom} cursor={cursor} chrome={chrome} below={caption === null ? 0 : 0.08} />
+      <RecordingCard clip={clip} zoom={zoom} cursor={cursor} chrome={chrome} highlight={highlight} below={caption === null ? 0 : 0.08} />
       {caption !== null && (
         <p
           style={{
@@ -340,6 +408,8 @@ export function StoryRecordingVideo({
   zoom,
   cursor,
   chrome,
+  highlight,
+  backdrop,
 }: {
   clip: RecordingClip;
   zoom?: number;
@@ -347,6 +417,10 @@ export function StoryRecordingVideo({
   cursor?: boolean;
   /** A browser title bar showing the page's address, when the manifest has `pages`. Default true. */
   chrome?: boolean;
+  /** Zoom the camera to each click (the default), or magnify it under a lens. */
+  highlight?: Highlight;
+  /** An image behind the card, as a URL or a `staticFile()` path, instead of the theme's colour. */
+  backdrop?: string;
 }) {
   const frame = useCurrentFrame();
   const { fps, height } = useVideoConfig();
@@ -363,7 +437,7 @@ export function StoryRecordingVideo({
   return (
     <AbsoluteFill
       style={{
-        backgroundColor: background,
+        ...backdropStyle(backdrop),
         color: ink,
         fontFamily: font,
         alignItems: 'center',
@@ -375,6 +449,7 @@ export function StoryRecordingVideo({
         zoom={zoom}
         cursor={cursor}
         chrome={chrome}
+        highlight={highlight}
         below={lines ? 0.08 + (lines * fontSize * 1.3) / height : 0}
       />
       {first && (
