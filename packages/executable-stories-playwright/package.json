@@ -1,6 +1,6 @@
 {
   "name": "executable-stories-playwright",
-  "version": "9.0.1",
+  "version": "9.1.0",
   "license": "Apache-2.0",
   "description": "BDD-style executable stories for Playwright Test with documentation generation",
   "type": "module",

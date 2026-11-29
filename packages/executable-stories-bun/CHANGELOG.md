@@ -1,5 +1,12 @@
 # executable-stories-bun
 
+## 0.2.3
+
+### Patch Changes
+
+- Updated dependencies [48af143]
+  - executable-stories-core@0.33.0
+
 ## 0.2.2
 
 ### Patch Changes
