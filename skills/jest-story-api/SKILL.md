@@ -3,6 +3,9 @@ name: jest-story-api
 description: >
   Use when writing BDD story tests in Jest with executable-stories-jest:
   top-level given/when/then/and/but imports, story.init(), or doc entries.
+  Load it before adding or editing any *.story.test.ts file, renames and
+  scripted bulk edits included, before changing behaviour those tests cover,
+  and when one fails, is flaky or reports no assertions.
 metadata:
   type: core
   library: executable-stories-jest

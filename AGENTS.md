@@ -32,6 +32,7 @@ packages/
   executable-stories-bun/        # bun:test adapter (test/describe wrappers + preload)
   executable-stories-formatters/ # Core: report generation (HTML, Markdown, JUnit, Cucumber JSON/HTML/Messages)
   executable-stories-trackers/   # Tracker-agnostic: group a run by ticket, word a status, publish through a TrackerClient
+  executable-stories-mcp/        # MCP server: scenario tools over reports/by-file, run_scenarios, every skill over the Skills extension
   executable-stories-linear/     # Linear TrackerClient + `executable-stories-linear publish` CLI (one updating attachment per issue)
   executable-stories-ruby/       # Ruby adapter (Minitest story API + JSON output)
   executable-stories-go/         # Go adapter (testing.T story API + JSON output)
@@ -132,6 +133,7 @@ All framework adapters expose the same API surface:
 ## Conventions
 
 - Package scripts use **kebab-case**: `type-check`, not `typecheck`
+- Code between `<!-- snippet: name -->` and `<!-- endSnippet -->` in Markdown comes from a `// begin-snippet: name` region in a test. Edit the test, then run `pnpm snippets`; `pnpm quality` fails when a block is out of date.
 - Story test files use `.story.test.ts` (vitest/jest) or `.story.spec.ts` (playwright) or `.story.cy.ts` (cypress)
 - ESM throughout (`"type": "module"` in all package.json)
 - Packages export via tsup with both ESM and CJS builds
@@ -413,6 +415,7 @@ When working in these areas, load the linked skill file into context for accurat
 | Filing tickets for what a run found that the board is missing | `skills/scenarios-to-tickets/SKILL.md`                                                         |
 | Authoring technical/coding lessons as executable story tests | `skills/executable-lessons/SKILL.md`                                                           |
 | Showing the current topic visually, from the run where possible | `skills/show-me/SKILL.md`                                                                       |
+| Building an interactive UI in a story to explain it to readers | `skills/interactive-explainer/SKILL.md`                                                         |
 | Opening app states, screenshots and clips with showcase       | `packages/executable-stories-showcase-cli/skills/executable-stories-showcase/SKILL.md`         |
 | Building a narrated demo video from a run's storyboard frames (ffmpeg or Remotion) | `skills/demo-video/SKILL.md`                                             |
 | Recording and publishing help-centre GIFs and videos from scenarios | `skills/article-walkthrough/SKILL.md`                                  |

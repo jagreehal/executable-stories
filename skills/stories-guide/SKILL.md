@@ -101,6 +101,8 @@ These write to the tracker, so you start them by name.
 - Explain a diff or PR → `explain-change`. A whole area, for onboarding →
   `explain-system`.
 - "Show me" in the middle of a conversation → `show-me`.
+- A reader needs to play with the behaviour (drag an input, compare views) →
+  `interactive-explainer`.
 - A narrated demo or a Remotion video from a run's storyboard → `/demo-video`.
 - A GIF or video for a help-centre article, or replacing an outdated one →
   `article-walkthrough`.

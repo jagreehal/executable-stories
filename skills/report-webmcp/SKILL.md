@@ -25,8 +25,8 @@ agent answering from one.
 ## This is not the coding-agent channel
 
 If the agent has a shell or an MCP client, send it to `agent-loop` instead. That channel
-is richer: the full scenario index, the behaviour manifest, `run_scenario` for a focused
-re-run, and a `covers` lookup from changed files. Reaching for the browser tools when the
+is richer: the full scenario index, the behaviour manifest, focused re-runs with
+`run_scenarios`, and a `covers` lookup from changed files. Reaching for the browser tools when the
 filesystem is available trades all of that away for nothing.
 
 Use this channel only when the report is the *only* thing the reader has.
@@ -73,11 +73,11 @@ left guessing — but that is a safety net, not a licence.
 
 | Missing                 | Why                                                     | Use instead     |
 | ----------------------- | ------------------------------------------------------- | --------------- |
-| `get_scenario_index`    | Content hashes come from `node:crypto`                   | The MCP server  |
-| `get_behavior_manifest` | Same                                                     | The MCP server  |
-| `run_scenario`          | A static page has no backend to run tests on             | The MCP server  |
+| `get_scenario_index`    | Content hashes come from `node:crypto`                   | `executable-stories list --list-format json` |
+| `get_behavior_manifest` | Same                                                     | `--format behavior-manifest-json` |
+| `run_scenario`          | A static page has no backend to run tests on             | `run_scenarios` in `executable-stories-mcp` |
 
-`list_scenarios` here returns the same items the MCP server does, minus the `hash` field,
+`list_scenarios` here returns the same items `executable-stories-mcp` does, minus the `hash` field,
 for the same reason. If a reader needs a re-run, the answer is "that needs someone with
 the repo", not an apology dressed as a limitation.
 

@@ -3,7 +3,9 @@ name: vitest-story-api
 description: >
   Use when writing BDD story tests in Vitest with executable-stories-vitest:
   the callback-only story.init(task) API, given/when/then/and/but steps, or
-  doc entries.
+  doc entries. Load it before adding or editing any *.story.test.ts file,
+  renames and scripted bulk edits included, before changing behaviour those
+  tests cover, and when one fails, is flaky or reports no assertions.
 metadata:
   type: core
   library: executable-stories-vitest
@@ -250,6 +252,26 @@ describe("Checkout", () => {
 ```
 
 Markdown renders the heading with _(planned)_; the HTML report shows a **Planned** badge. A file containing only todos produces nothing — the story-file gate keeps plain suites out of the docs.
+
+### Effect tests (`@effect/vitest`)
+
+`it.effect` hands the test function Vitest's context, so `story.init(task)` goes first inside `Effect.gen`. Check with `expect` (re-exported by `@effect/vitest`): Vitest counts each call as a step assertion. `@effect/vitest`'s `assert` is Node's `assert`, which Vitest's counter reads as no assertion.
+
+<!-- snippet: effect-vitest -->
+<!-- prettier-ignore-start -->
+```ts
+it.effect('A known discount code takes 10% off', ({ task }) =>
+  Effect.gen(function* () {
+    story.init(task);
+    story.given('a basket worth 200');
+    story.when('the customer applies SAVE10');
+    const total = yield* applyDiscount(200, 'SAVE10');
+    story.then('the total is 180');
+    expect(total).toBe(180);
+  }));
+```
+<!-- prettier-ignore-end -->
+<!-- endSnippet -->
 
 ### Read a failure
 

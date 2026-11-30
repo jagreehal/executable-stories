@@ -133,6 +133,26 @@ it('login with credentials', ({ task }) => {
 });
 ```
 
+## Effect tests
+
+With [`@effect/vitest`](https://www.npmjs.com/package/@effect/vitest), `it.effect` passes Vitest's test context, so call `story.init(task)` at the top of the `Effect.gen` body. Steps count assertions made with `expect`, which `@effect/vitest` re-exports; its `assert` is Node's and Vitest does not count it.
+
+<!-- snippet: effect-vitest -->
+<!-- prettier-ignore-start -->
+```ts
+it.effect('A known discount code takes 10% off', ({ task }) =>
+  Effect.gen(function* () {
+    story.init(task);
+    story.given('a basket worth 200');
+    story.when('the customer applies SAVE10');
+    const total = yield* applyDiscount(200, 'SAVE10');
+    story.then('the total is 180');
+    expect(total).toBe(180);
+  }));
+```
+<!-- prettier-ignore-end -->
+<!-- endSnippet -->
+
 ## When a test fails
 
 The failure message lists the story's steps, so you can see how far the story got without opening the report:
@@ -154,7 +174,7 @@ A wrapped step whose body throws gets the ✗. Otherwise the last step before th
 | -------- | ------------------------- | ------- | --------------------------------------------------------------- |
 | `tags`   | `string[]`                | —       | Tags for filtering and categorizing (e.g. `["smoke", "auth"]`). |
 | `ticket` | `string \| string[]`      | —       | Ticket/issue reference(s) for requirements traceability.        |
-| `covers` | `string[]`                | —       | Product-code paths/globs this scenario exercises (e.g. `["src/auth/**"]`). Powers the `get_scenarios_for_paths` MCP verb. |
+| `covers` | `string[]`                | —       | Product-code paths/globs this scenario exercises (e.g. `["src/auth/**"]`). Powers `scenariosCoveringPaths`. |
 | `meta`   | `Record<string, unknown>` | —       | Arbitrary user-defined metadata.                                |
 | `traceUrlTemplate` | `string`         | —       | Trace URL template using `{traceId}`. Also supported via `OTEL_TRACE_URL_TEMPLATE`. |
 

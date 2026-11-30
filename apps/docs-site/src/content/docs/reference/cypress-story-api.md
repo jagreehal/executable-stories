@@ -59,7 +59,7 @@ A Cypress test body queues commands and the queue runs them afterwards. When a c
 | -------- | ------------------------- | ------- | --------------------------------------------------------------- |
 | `tags`   | `string[]`                | —       | Tags for filtering and categorizing (e.g. `["smoke", "auth"]`). |
 | `ticket` | `string \| string[]`      | —       | Ticket/issue reference(s) for requirements traceability.        |
-| `covers` | `string[]`                | —       | Product-code paths/globs this scenario exercises (e.g. `["src/auth/**"]`). Powers `get_scenarios_for_paths`. |
+| `covers` | `string[]`                | —       | Product-code paths/globs this scenario exercises (e.g. `["src/auth/**"]`). Powers `scenariosCoveringPaths`. |
 | `meta`   | `Record<string, unknown>` | —       | Arbitrary user-defined metadata.                                |
 
 Unlike Vitest, Jest, and Playwright, Cypress does not currently expose a `traceUrlTemplate` story option because it uses a browser-to-Node reporting bridge instead of the Node test context used by the other adapters.

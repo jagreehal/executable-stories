@@ -1,6 +1,6 @@
 ---
 name: failure-triage
-description: Use when a run is red and you need to know what actually matters — several failing scenarios, a flaky suite, a CI job that broke on a branch nobody touched. Turns a wall of failures into a routed worklist from the run artifacts, and classifies each one before any code is changed.
+description: Use when a run is red and you need to know what actually matters — several failing scenarios, a flaky suite, a test that hangs or times out, a CI job that broke on a branch nobody touched. With executable-stories-mcp, run_scenarios reruns a failure with repeat to tell a flaky one from a real one, hangSeconds names the test a hung run is stuck in, and get_scenario_trace and get_concurrent_scenarios show its spans and what ran beside it. Turns a wall of failures into a routed worklist from the run artifacts, and classifies each one before any code is changed.
 ---
 
 # Failure Triage

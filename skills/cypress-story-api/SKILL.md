@@ -3,7 +3,9 @@ name: cypress-story-api
 description: >
   Use when writing BDD story tests in Cypress with executable-stories-cypress:
   story.init(), given/when/then steps, doc entries, or the browser-Node bridge
-  via cy.task.
+  via cy.task. Load it before adding or editing any *.story.cy.ts file,
+  renames and scripted bulk edits included, before changing behaviour those
+  tests cover, and when one fails, times out or is flaky.
 metadata:
   type: core
   library: executable-stories-cypress

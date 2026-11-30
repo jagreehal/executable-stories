@@ -14,14 +14,8 @@ import type {
   TestResult,
   TestStep,
 } from '@playwright/test/reporter';
+import { reportProgress } from 'executable-stories-core/utils/progress';
 import type { StoryMeta } from 'executable-stories-formatters';
-import {
-  TRAIL_ANNOTATION,
-  appendStepTrail,
-  formatStepTrail,
-  stripStepTrail,
-  type TrailState,
-} from './step-trail';
 // Import from formatters package
 import {
   canonicalizeRun,
@@ -48,6 +42,13 @@ import {
   tryLoadAutotel,
   type AutotelApi,
 } from './otel-reporter-spans.js';
+import {
+  appendStepTrail,
+  formatStepTrail,
+  stripStepTrail,
+  TRAIL_ANNOTATION,
+  type TrailState,
+} from './step-trail';
 
 // Re-export types from formatters for convenience
 export type {
@@ -302,6 +303,7 @@ export default class StoryReporter implements Reporter {
   }
 
   onTestBegin(test: TestCase): void {
+    reportProgress({ event: 'start', ...progressOf(test) });
     if (!this.autotel) return;
     const sourceFile = test.location?.file;
     const sourceLine = (test.location as { line?: number })?.line;
@@ -346,6 +348,7 @@ export default class StoryReporter implements Reporter {
   }
 
   onTestEnd(test: TestCase, result: TestResult): void {
+    reportProgress({ event: 'end', ...progressOf(test) });
     // Record the file whether or not this test carries a story: the point is to
     // know the file ran, so a report emptied of stories can be retired.
     const file = test.location?.file;
@@ -397,10 +400,14 @@ export default class StoryReporter implements Reporter {
       const fixtureTraceId = test.annotations.find(
         (a) => a.type === 'otel-trace-id',
       )?.description;
-      const otelMeta = (meta.meta as { otel?: { traceId?: string } } | undefined)
-        ?.otel;
+      const otelMeta = (
+        meta.meta as { otel?: { traceId?: string } } | undefined
+      )?.otel;
       if (fixtureTraceId && !otelMeta?.traceId) {
-        meta.meta = { ...meta.meta, otel: { ...otelMeta, traceId: fixtureTraceId } };
+        meta.meta = {
+          ...meta.meta,
+          otel: { ...otelMeta, traceId: fixtureTraceId },
+        };
       }
 
       // story.attachSpans() wins; otherwise take the fixture's drained spans.
@@ -428,7 +435,9 @@ export default class StoryReporter implements Reporter {
       }
 
       // Console errors and page exceptions from the fixture, under the test span.
-      const otelLogsAnnotation = test.annotations.find((a) => a.type === 'otel-logs');
+      const otelLogsAnnotation = test.annotations.find(
+        (a) => a.type === 'otel-logs',
+      );
       if (otelLogsAnnotation?.description && !meta.otelLogs) {
         try {
           const records = JSON.parse(otelLogsAnnotation.description);
@@ -466,10 +475,20 @@ export default class StoryReporter implements Reporter {
       // Add the step checklist to the errors the terminal reporters print. Done
       // here, not in the worker, so it covers every spec file and the errors
       // Playwright records after the test body (timeouts, failing hooks).
-      if ((result.status === 'failed' || result.status === 'timedOut') && result.errors?.length) {
-        const recorded = test.annotations.find((a) => a.type === TRAIL_ANNOTATION)?.description;
-        const state: TrailState = recorded ? JSON.parse(recorded) : { failed: [], errorsSeen: 0 };
-        appendStepTrail(result.errors, formatStepTrail(meta.steps, state, result.errors.length));
+      if (
+        (result.status === 'failed' || result.status === 'timedOut') &&
+        result.errors?.length
+      ) {
+        const recorded = test.annotations.find(
+          (a) => a.type === TRAIL_ANNOTATION,
+        )?.description;
+        const state: TrailState = recorded
+          ? JSON.parse(recorded)
+          : { failed: [], errorsSeen: 0 };
+        appendStepTrail(
+          result.errors,
+          formatStepTrail(meta.steps, state, result.errors.length),
+        );
       }
 
       // Map Playwright result.attachments → RawAttachment[]. Eagerly persist
@@ -562,7 +581,9 @@ export default class StoryReporter implements Reporter {
             attention: [],
             ...meta.recording,
             startedAtMs:
-              meta.recording?.startedAtMs ?? pageCreatedAt(result.steps) ?? result.startTime.getTime(),
+              meta.recording?.startedAtMs ??
+              pageCreatedAt(result.steps) ??
+              result.startTime.getTime(),
           };
         }
       }
@@ -865,4 +886,16 @@ export function deduplicateVideoAttachments(
     if (!att.mediaType.startsWith('video/')) return true;
     return lastVideoIndex.get(att.name) === i;
   });
+}
+
+/** The test as the hang check names it: describes and title, without the project. */
+function progressOf(test: TestCase) {
+  const titles = [test.title];
+  for (
+    let parent: Suite | undefined = test.parent;
+    parent;
+    parent = parent.parent
+  )
+    if (parent.type === 'describe') titles.unshift(parent.title);
+  return { id: test.id, title: titles.join(' > '), file: test.location?.file };
 }

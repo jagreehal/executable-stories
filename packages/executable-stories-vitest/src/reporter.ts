@@ -26,6 +26,7 @@ import * as path from "node:path";
 import type { StoryMeta } from "./types";
 import { STEP_TRAIL_MARKER } from "./step-trail";
 import { assertionComparison } from "executable-stories-core/utils/assertion-comparison";
+import { reportProgress } from "executable-stories-core/utils/progress";
 
 // Import from formatters package
 import {
@@ -95,6 +96,8 @@ export type VitestContext = {
 export interface StoryReporterProtocol {
   onInit(ctx: VitestContext): void;
   onCoverage(coverage: unknown): void;
+  onTestCaseReady(testCase: unknown): void;
+  onTestCaseResult(testCase: unknown): void;
   onTestRunEnd(
     testModules: readonly unknown[],
     unhandledErrors: readonly unknown[],
@@ -298,6 +301,14 @@ export default class StoryReporter implements StoryReporterProtocol {
       this.packageVersion = readPackageVersion(root);
       this.gitSha = readGitSha(root);
     }
+  }
+
+  onTestCaseReady(testCase: TestCase): void {
+    reportProgress({ event: "start", id: testCase.id, title: testCase.fullName, file: testCase.module.moduleId });
+  }
+
+  onTestCaseResult(testCase: TestCase): void {
+    reportProgress({ event: "end", id: testCase.id, title: testCase.fullName, file: testCase.module.moduleId });
   }
 
   onCoverage(coverage: unknown): void {
@@ -664,7 +675,12 @@ export default class StoryReporter implements StoryReporterProtocol {
 
   private async appendGithubSummary(reportText: string): Promise<void> {
     try {
-      const { summary } = await import("@actions/core");
+      // A specifier in a variable, so Vite does not try to resolve this optional
+      // dependency when a jsdom test pulls the adapter through its transform.
+      const actionsCore = "@actions/core";
+      const { summary } = (await import(
+        /* @vite-ignore */ actionsCore
+      )) as typeof import("@actions/core");
       summary.addRaw(reportText);
       await summary.write();
     } catch {

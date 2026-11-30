@@ -344,6 +344,9 @@ function buildScenario(
     scenario.covers = [...tc.story.covers];
   }
 
+  const traceId = (tc.story.meta as { otel?: { traceId?: unknown } } | undefined)?.otel?.traceId;
+  if (typeof traceId === 'string' && traceId) scenario.traceId = traceId;
+
   if (tc.story.otelSpans && tc.story.otelSpans.length > 0) {
     scenario.otelSpans = tc.story.otelSpans;
   }

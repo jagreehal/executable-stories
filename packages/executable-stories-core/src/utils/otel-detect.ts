@@ -25,12 +25,26 @@ function getRequire(): NodeRequire {
 }
 
 /**
+ * The API as the project installed it. Core does not depend on it, so resolving from
+ * core's own path finds it only when NODE_PATH happens to point at a copy (a pnpm
+ * `.bin` shim does; running the runner's bin under node does not). Any copy reads
+ * the same active span: the API keeps its state on a global.
+ */
+function loadOtelApi() {
+  try {
+    return getRequire()("@opentelemetry/api");
+  } catch {
+    return createRequire(`${process.cwd()}/package.json`)("@opentelemetry/api");
+  }
+}
+
+/**
  * Try to read trace context from the currently-active OTel span.
  * Returns `undefined` when `@opentelemetry/api` is not installed or no span is active.
  */
 export function tryGetActiveOtelContext(): OtelTraceContext | undefined {
   try {
-    const api = getRequire()("@opentelemetry/api");
+    const api = loadOtelApi();
     const span = api.trace?.getActiveSpan?.();
     if (!span) return undefined;
     const ctx = span.spanContext?.();

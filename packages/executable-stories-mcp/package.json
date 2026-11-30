@@ -1,0 +1,67 @@
+{
+  "name": "executable-stories-mcp",
+  "version": "0.5.0",
+  "description": "MCP server for coding agents: run and query executable-stories scenarios, and every executable-stories skill over the Skills extension.",
+  "author": "Jag Reehal <jag@jagreehal.com>",
+  "license": "Apache-2.0",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    }
+  },
+  "bin": {
+    "executable-stories-mcp": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "skills",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsup",
+    "prepack": "node scripts/copy-skills.mjs",
+    "postpack": "node -e \"require('node:fs').rmSync('skills',{recursive:true,force:true})\"",
+    "lint": "eslint .",
+    "type-check": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "2.4.0",
+    "executable-stories-core": "workspace:*",
+    "executable-stories-formatters": "workspace:*",
+    "yaml": "2.9.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "2.4.0",
+    "@types/node": "26.6.6",
+    "eslint-config-executable-stories": "workspace:*",
+    "tsup": "9.0.0",
+    "typescript": "6.0.3",
+    "vitest": "5.0.5"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jagreehal/executable-stories.git",
+    "directory": "packages/executable-stories-mcp"
+  },
+  "keywords": [
+    "executable-stories",
+    "mcp",
+    "skills",
+    "ai",
+    "bdd",
+    "living-documentation"
+  ]
+}
