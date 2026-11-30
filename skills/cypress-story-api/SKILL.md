@@ -7,7 +7,7 @@ description: >
 metadata:
   type: core
   library: executable-stories-cypress
-  library_version: "9.0.2"
+  library_version: "9.0.3"
   sources:
     - "jagreehal/executable-stories:packages/executable-stories-cypress/src/story-api.ts"
     - "jagreehal/executable-stories:packages/executable-stories-cypress/src/index.ts"

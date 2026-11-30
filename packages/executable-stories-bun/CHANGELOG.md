@@ -1,5 +1,12 @@
 # executable-stories-bun
 
+## 0.2.4
+
+### Patch Changes
+
+- Updated dependencies [aca2bb3]
+  - executable-stories-core@0.34.0
+
 ## 0.2.3
 
 ### Patch Changes

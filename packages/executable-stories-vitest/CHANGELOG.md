@@ -1,5 +1,13 @@
 # executable-stories-vitest
 
+## 9.1.1
+
+### Patch Changes
+
+- Updated dependencies [aca2bb3]
+  - executable-stories-formatters@2.3.0
+  - executable-stories-core@0.34.0
+
 ## 9.1.0
 
 ### Minor Changes

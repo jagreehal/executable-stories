@@ -1,6 +1,6 @@
 {
   "name": "executable-stories-backdrops",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Backgrounds for executable-stories videos: 22 1920×1080 images that `executable-stories video --frame-background <name>` and the Remotion `backdrop` prop take.",
   "author": "Jag Reehal <jag@jagreehal.com>",
   "license": "Apache-2.0",
