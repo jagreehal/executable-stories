@@ -7,7 +7,7 @@ description: >
 metadata:
   type: core
   library: executable-stories-playwright
-  library_version: "9.1.0"
+  library_version: "9.2.0"
 ---
 
 # executable-stories-playwright — Story API

@@ -8,7 +8,7 @@ description: >
 metadata:
   type: lifecycle
   library: executable-stories-playwright
-  library_version: "9.1.0"
+  library_version: "9.2.0"
   requires:
     - playwright-story-api
   sources:

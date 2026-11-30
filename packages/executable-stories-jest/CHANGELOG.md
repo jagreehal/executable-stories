@@ -1,5 +1,13 @@
 # executable-stories-jest
 
+## 9.0.3
+
+### Patch Changes
+
+- Updated dependencies [aca2bb3]
+  - executable-stories-formatters@2.3.0
+  - executable-stories-core@0.34.0
+
 ## 9.0.2
 
 ### Patch Changes
