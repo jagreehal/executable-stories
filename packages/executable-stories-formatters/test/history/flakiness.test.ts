@@ -43,6 +43,7 @@ describe("calculateFlakiness", () => {
       entry("passed"),
       entry("failed"),
     ];
+
     const result = calculateFlakiness({ entries });
 
     expect(result.flakinessLevel).toBe("flaky");
@@ -66,6 +67,7 @@ describe("calculateFlakiness", () => {
       entry("passed"),
       entry("passed"),
     ];
+
     const result = calculateFlakiness({ entries });
 
     expect(result.flakinessLevel).toBe("unstable");
@@ -81,6 +83,7 @@ describe("calculateFlakiness", () => {
       entry("skipped"),
       entry("passed"),
     ];
+
     const result = calculateFlakiness({ entries });
 
     // Only 3 countable entries, all passed
@@ -142,6 +145,7 @@ describe("calculateFlakiness", () => {
       entry("pending"),
       entry("passed"),
     ];
+
     const result = calculateFlakiness({ entries });
 
     // 3 countable: P F P -> 2 transitions / 2 = 1.0 -> flaky

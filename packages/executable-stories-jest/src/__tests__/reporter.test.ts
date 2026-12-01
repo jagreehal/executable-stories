@@ -28,7 +28,10 @@ describe("StoryReporter", () => {
         GITHUB_SHA: undefined,
       });
 
-      if (result.stderr?.length) console.log(result.stderr);
+      if (result.stderr?.length) {
+        console.log(result.stderr);
+      }
+
       expect(result.status).toBe(0);
 
       const raw = await fs.readFile(outputPath, "utf-8");

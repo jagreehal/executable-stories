@@ -19,7 +19,7 @@ import type {
 
 export interface AggregateDeps {
   readFile: (filePath: string) => string;
-  listDir: (dir: string) => string[] | undefined;
+  listDir: (dir: string) => Array<string> | undefined;
   logger: { warn(msg: string): void };
 }
 
@@ -28,9 +28,9 @@ export interface AggregateResult {
   /** How many per-file reports went into it. */
   files: number;
   /** Reports that could not be parsed. Named, never silently skipped. */
-  unreadable: string[];
+  unreadable: Array<string>;
   /** Scenario ids claimed by more than one report. */
-  duplicateIds: string[];
+  duplicateIds: Array<string>;
 }
 
 /** Files this treats as a per-file report. */
@@ -49,16 +49,24 @@ export function aggregateReports(
   deps: AggregateDeps
 ): AggregateResult | undefined {
   const names = (deps.listDir(args.dir) ?? []).filter(isReportFile);
-  if (names.length === 0) return undefined;
 
-  const runs: TestRunResult[] = [];
-  const unreadable: string[] = [];
+  if (names.length === 0) {
+    return undefined;
+  }
+
+  const runs: Array<TestRunResult> = [];
+  const unreadable: Array<string> = [];
 
   for (const name of [...names].sort()) {
     const filePath = path.posix.join(args.dir, name);
+
     try {
       const parsed = JSON.parse(deps.readFile(filePath)) as TestRunResult;
-      if (!Array.isArray(parsed?.testCases)) throw new Error("no testCases");
+
+      if (!Array.isArray(parsed?.testCases)) {
+        throw new Error("no testCases");
+      }
+
       runs.push(parsed);
     } catch {
       // One unreadable report must not take the aggregate down with it, but it
@@ -70,11 +78,13 @@ export function aggregateReports(
     }
   }
 
-  if (runs.length === 0 && unreadable.length === 0) return undefined;
+  if (runs.length === 0 && unreadable.length === 0) {
+    return undefined;
+  }
 
-  const testCases: TestCaseResult[] = [];
+  const testCases: Array<TestCaseResult> = [];
   const seenIds = new Set<string>();
-  const duplicateIds: string[] = [];
+  const duplicateIds: Array<string> = [];
 
   // Sorted by source file so the same reports always produce the same document,
   // whatever order the filesystem hands them back.
@@ -89,6 +99,7 @@ export function aggregateReports(
       duplicateIds.push(testCase.id);
       continue;
     }
+
     seenIds.add(testCase.id);
     testCases.push(testCase);
   }
@@ -99,15 +110,20 @@ export function aggregateReports(
     );
   }
 
-  const features: FeatureDeclaration[] = [];
+  const features: Array<FeatureDeclaration> = [];
   const seenFeatureFiles = new Set<string>();
+
   for (const run of runs) {
     for (const feature of run.features ?? []) {
-      if (seenFeatureFiles.has(feature.sourceFile)) continue;
+      if (seenFeatureFiles.has(feature.sourceFile)) {
+        continue;
+      }
+
       seenFeatureFiles.add(feature.sourceFile);
       features.push(feature);
     }
   }
+
   features.sort((a, b) => a.sourceFile.localeCompare(b.sourceFile));
 
   // The aggregate spans its inputs rather than claiming a single moment: these

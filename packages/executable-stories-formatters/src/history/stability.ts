@@ -19,9 +19,21 @@ export function calculateStability(args: CalculateStabilityArgs): StabilityGrade
 
   const score = passRate * 0.6 + inverseFlakiness * 0.3 + streakNorm * 0.1;
 
-  if (score >= 0.95) return "A";
-  if (score >= 0.85) return "B";
-  if (score >= 0.70) return "C";
-  if (score >= 0.50) return "D";
+  if (score >= 0.95) {
+    return "A";
+  }
+
+  if (score >= 0.85) {
+    return "B";
+  }
+
+  if (score >= 0.70) {
+    return "C";
+  }
+
+  if (score >= 0.50) {
+    return "D";
+  }
+
   return "F";
 }

@@ -31,6 +31,7 @@ export function passedScenario(
     suitePath: ['Authentication'],
     sourceOrder: 1,
   };
+
   return {
     id: 'passed-001',
     story,
@@ -62,6 +63,7 @@ export function failedScenario(
     suitePath: ['Authentication'],
     sourceOrder: 2,
   };
+
   return {
     id: 'failed-001',
     story,
@@ -96,6 +98,7 @@ export function skippedScenario(
     suitePath: ['Authentication'],
     sourceOrder: 3,
   };
+
   return {
     id: 'skipped-001',
     story,
@@ -116,7 +119,7 @@ export function skippedScenario(
 export function scenarioWithDocs(
   overrides: Partial<TestCaseResult> = {},
 ): TestCaseResult {
-  const docs: DocEntry[] = [
+  const docs: Array<DocEntry> = [
     {
       kind: 'note',
       phase: 'static',
@@ -153,6 +156,7 @@ export function scenarioWithDocs(
       url: 'https://example.com/docs/calculator',
     },
   ];
+
   const story: StoryMeta = {
     scenario: 'Calculator adds two numbers',
     steps: [
@@ -165,6 +169,7 @@ export function scenarioWithDocs(
     suitePath: ['Calculator'],
     sourceOrder: 1,
   };
+
   return {
     id: 'docs-001',
     story,
@@ -182,14 +187,16 @@ export function scenarioWithDocs(
   };
 }
 
-export function createFixtureRun(testCases?: TestCaseResult[]): TestRunResult {
+export function createFixtureRun(testCases?: Array<TestCaseResult>): TestRunResult {
   const cases = testCases ?? [
     passedScenario(),
     failedScenario(),
     skippedScenario(),
     scenarioWithDocs(),
   ];
+
   const now = Date.now();
+
   return {
     testCases: cases,
     startedAtMs: now - 5000,

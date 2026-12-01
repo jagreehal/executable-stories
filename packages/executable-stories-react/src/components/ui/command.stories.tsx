@@ -14,6 +14,7 @@ const meta: Meta<typeof Command> = {
   title: "UI/Command",
   component: Command,
 };
+
 export default meta;
 
 type Story = StoryObj<typeof Command>;

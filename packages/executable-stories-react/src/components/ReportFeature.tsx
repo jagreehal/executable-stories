@@ -24,6 +24,7 @@ export function ReportFeature({ feature }: ReportFeatureProps) {
   const collapse = useCollapse();
   const collapsed = collapse?.isCollapsed(feature.id) ?? false;
   const kindLabel = featureKindLabel(feature.kind);
+
   return (
     // Suite = a section heading + a divider, NOT another bordered card. Drops a
     // layer of nesting so the scenario cards below read as the primary unit.

@@ -80,11 +80,11 @@ export interface TestCaseResult {
   /** Error stack trace if failed */
   errorStack?: string;
   /** Attachments (required, empty array if none) */
-  attachments: Attachment[];
+  attachments: Array<Attachment>;
   /** Step results (required, always populated via fallback rules) */
-  stepResults: StepResult[];
+  stepResults: Array<StepResult>;
   /** Full title path from suite/describe blocks (required, empty array if none) */
-  titlePath: string[];
+  titlePath: Array<string>;
   /** Playwright project name (optional) */
   projectName?: string;
   /** Retry attempt number (required, default 0) */
@@ -92,9 +92,9 @@ export interface TestCaseResult {
   /** Total retries configured (required, default 0) */
   retries: number;
   /** Normalized tags from story (required, empty array if none) */
-  tags: string[];
+  tags: Array<string>;
   /** All retry attempts (optional, includes details per attempt) */
-  attempts?: TestCaseAttempt[];
+  attempts?: Array<TestCaseAttempt>;
   /**
    * When the run that produced this result finished (epoch ms).
    *
@@ -183,17 +183,17 @@ export interface FeatureDeclaration {
   /** Markdown explaining why the feature exists and who it serves. */
   narrative?: string;
   /** Tags applied to every scenario in the file. */
-  tags?: string[];
+  tags?: Array<string>;
   /** Terms this feature defines. */
-  glossary?: GlossaryTerm[];
+  glossary?: Array<GlossaryTerm>;
 }
 
 /** Canonical test run result */
 export interface TestRunResult {
   /** All test case results */
-  testCases: TestCaseResult[];
+  testCases: Array<TestCaseResult>;
   /** Feature declarations, one per declaring source file. */
-  features?: FeatureDeclaration[];
+  features?: Array<FeatureDeclaration>;
   /** Run start time (epoch ms, required) */
   startedAtMs: number;
   /** Run finish time (epoch ms, required) */
@@ -241,7 +241,7 @@ export interface TestRunResult {
    * Optional: an adapter that cannot enumerate what it ran omits it, and a file
    * that reports nothing keeps its previous scenarios.
    */
-  coveredSourceFiles?: string[];
+  coveredSourceFiles?: Array<string>;
   /**
    * Source files whose scenarios this run could not collect in full — a hook
    * that threw before the story was declared, a collection error, a crash.
@@ -251,5 +251,5 @@ export interface TestRunResult {
    * broke is the worst moment to lose it, so these files are merged rather than
    * replaced however authoritative the rest of the run is.
    */
-  incompleteSourceFiles?: string[];
+  incompleteSourceFiles?: Array<string>;
 }

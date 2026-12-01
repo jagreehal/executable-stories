@@ -26,14 +26,17 @@ export const DEFAULT_RUN_FILES = [".executable-stories/raw-run.json", "reports/r
  */
 export function readRun(text: string, options: { ticketUrlTemplate?: string } = {}): StoryReport {
   const parsed: unknown = JSON.parse(text);
+
   if (isObject(parsed) && Array.isArray(parsed["testCases"])) {
     // SAFETY: the reporters write RawRun; canonicalizeRun validates field by field.
     return toStoryReport(canonicalizeRun(parsed as unknown as RawRun), options);
   }
+
   if (isObject(parsed) && typeof parsed["schemaVersion"] === "string" && Array.isArray(parsed["features"])) {
     // SAFETY: schemaVersion + features is the StoryReport v1 envelope.
     return parsed as unknown as StoryReport;
   }
+
   throw new Error("Not a run: expected a raw run (testCases) or a StoryReport (schemaVersion, features).");
 }
 
@@ -46,6 +49,7 @@ export const TICKET_KEY = /^[A-Z][A-Z0-9_]*-\d+$/;
 
 /** The order a summary lists outcomes in; anything else reads as "not run". */
 export const OUTCOMES = ["passed", "failed", "skipped", "pending"] as const;
+
 export type Outcome = (typeof OUTCOMES)[number];
 
 export interface TicketStep {
@@ -60,7 +64,7 @@ export interface TicketScenario {
   title: string;
   status: Outcome;
   /** The story as written, step by step, with each step's outcome. */
-  steps: TicketStep[];
+  steps: Array<TicketStep>;
   /** Why it failed: the failing step and the error's first line. Absent unless it failed. */
   failure?: { step: string | null; message: string };
   /**
@@ -83,7 +87,10 @@ export const STATUS_SOURCE = "executable-stories";
  * Every writer names CI evidence this way, so they share one status per ticket.
  */
 export function defaultScope(where: { repository?: string | null; branch?: string | null }): string {
-  if (!where.branch) return "Local";
+  if (!where.branch) {
+    return "Local";
+  }
+
   return where.repository ? `CI ${where.repository} ${where.branch}` : `CI ${where.branch}`;
 }
 
@@ -97,7 +104,7 @@ export interface TicketStatus {
   /** Every scenario for the ticket passed. */
   resolved: boolean;
   counts: Partial<Record<Outcome, number>>;
-  scenarios: TicketScenario[];
+  scenarios: Array<TicketScenario>;
   /** The run (CI job, report) this status comes from, when known. */
   runUrl: string | null;
   /**
@@ -122,14 +129,18 @@ export function ticketScenario(feature: string, scenario: ReportScenario): Ticke
     text: step.text,
     status: outcomeOf(step.status),
   }));
+
   const failedStep = scenario.steps.find((step) => step.status === "failed");
   const message = failedStep?.errorMessage ?? scenario.errorMessage;
   const observed = scenario.steps.map((step) => step.assertions);
+
   const assertions =
     observed.length > 0 && observed.every((count) => typeof count === "number")
       ? observed.reduce<number>((sum, count) => sum + (count ?? 0), 0)
       : null;
+
   const status = outcomeOf(scenario.status);
+
   return {
     feature,
     title: scenario.title,
@@ -154,37 +165,51 @@ export function ticketScenario(feature: string, scenario: ReportScenario): Ticke
 export function scenariosByTicket(
   report: StoryReport,
   owns: (ticket: ReportTicket) => boolean,
-): Map<string, TicketScenario[]> {
-  const byTicket = new Map<string, TicketScenario[]>();
+): Map<string, Array<TicketScenario>> {
+  const byTicket = new Map<string, Array<TicketScenario>>();
+
   for (const feature of report.features) {
     for (const scenario of feature.scenarios) {
       for (const ticket of scenario.tickets ?? []) {
-        if (!owns(ticket)) continue;
+        if (!owns(ticket)) {
+          continue;
+        }
+
         const list = byTicket.get(ticket.id) ?? [];
         list.push(ticketScenario(feature.title, scenario));
         byTicket.set(ticket.id, list);
       }
     }
   }
+
   return byTicket;
 }
 
 /** "3 passed, 1 failed" and the counts behind it. */
-export function summarise(scenarios: readonly TicketScenario[]) {
+export function summarise(scenarios: ReadonlyArray<TicketScenario>) {
   const counts: Partial<Record<Outcome, number>> = {};
-  for (const scenario of scenarios) counts[scenario.status] = (counts[scenario.status] ?? 0) + 1;
+
+  for (const scenario of scenarios) {
+    counts[scenario.status] = (counts[scenario.status] ?? 0) + 1;
+  }
+
   const text = OUTCOMES.filter((outcome) => counts[outcome])
     .map((outcome) => `${counts[outcome]} ${outcome}`)
     .join(", ");
+
   return { counts, text, resolved: scenarios.length > 0 && counts.passed === scenarios.length };
 }
 
 /** "CI main @ abc1234", or the scope you name. */
 export function runLabel(report: StoryReport, scope?: string): string {
-  if (scope) return scope;
+  if (scope) {
+    return scope;
+  }
+
   const branch = report.ci?.branch;
   const sha = (report.ci?.commitSha ?? report.gitSha)?.slice(0, 7);
   const where = [branch, sha ? `@ ${sha}` : null].filter(Boolean).join(" ");
+
   return report.ci ? `${report.ci.name}${where ? ` ${where}` : ""}` : where || "Local run";
 }
 
@@ -196,6 +221,7 @@ export function stableTicketUrl(base: string, ticket: string, scope: string): st
   const url = new URL(base);
   url.searchParams.set("executable-stories-ticket", ticket);
   url.searchParams.set("executable-stories-scope", scope);
+
   return url.toString();
 }
 
@@ -207,10 +233,12 @@ export function ticketStatuses(args: {
   /** Where a status links to for good: a report site or the repository. */
   link: string;
   runUrl?: string | null;
-}): TicketStatus[] {
+}): Array<TicketStatus> {
   const label = runLabel(args.report, args.scope);
+
   return [...scenariosByTicket(args.report, args.owns)].map(([ticket, scenarios]) => {
     const summary = summarise(scenarios);
+
     return {
       ticket,
       scope: args.scope,
@@ -240,8 +268,8 @@ export interface TrackerClient {
 }
 
 export interface PublishResult {
-  posted: string[];
-  failed: { ticket: string; error: string }[];
+  posted: Array<string>;
+  failed: Array<{ ticket: string; error: string }>;
 }
 
 /**
@@ -255,9 +283,10 @@ export async function publishRun(args: {
   scope: string;
   link: string;
   runUrl?: string | null;
-}): Promise<PublishResult & { statuses: TicketStatus[] }> {
+}): Promise<PublishResult & { statuses: Array<TicketStatus> }> {
   const statuses = ticketStatuses({ ...args, owns: args.client.owns });
   const result: PublishResult = { posted: [], failed: [] };
+
   for (const status of statuses) {
     try {
       await args.client.postStatus(status);
@@ -269,5 +298,6 @@ export async function publishRun(args: {
       });
     }
   }
+
   return { ...result, statuses };
 }

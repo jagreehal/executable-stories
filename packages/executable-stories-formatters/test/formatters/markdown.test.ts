@@ -103,6 +103,7 @@ describe("MarkdownFormatter", () => {
           }),
         ],
       });
+
       const run = canonicalizeRun(raw);
       const result = formatter.format(run);
 
@@ -139,6 +140,7 @@ describe("MarkdownFormatter", () => {
           }),
         ],
       });
+
       const run = canonicalizeRun(raw);
       const result = formatter.format(run);
 
@@ -168,6 +170,7 @@ describe("MarkdownFormatter", () => {
           }),
         ],
       });
+
       const run = canonicalizeRun(raw);
       const result = formatter.format(run);
 
@@ -203,6 +206,7 @@ describe("MarkdownFormatter", () => {
       const noIconFormatter = new MarkdownFormatter({
         includeStatusIcons: false,
       });
+
       const raw = createRawRun();
       const run = canonicalizeRun(raw);
       const result = noIconFormatter.format(run);
@@ -219,6 +223,7 @@ describe("MarkdownFormatter", () => {
           }),
         ],
       });
+
       const run = canonicalizeRun(raw);
       const result = formatter.format(run);
 
@@ -235,6 +240,7 @@ describe("MarkdownFormatter", () => {
           }),
         ],
       });
+
       const run = canonicalizeRun(raw);
       const result = formatter.format(run);
 
@@ -245,6 +251,7 @@ describe("MarkdownFormatter", () => {
       const raw = createRawRun({
         testCases: [createTestCase({ status: "pending" })],
       });
+
       const run = canonicalizeRun(raw);
       const result = formatter.format(run);
 
@@ -276,6 +283,7 @@ describe("MarkdownFormatter", () => {
       const timeoutRaw = createRawRun({
         testCases: [createTestCase({ status: "timeout" })],
       });
+
       const timeoutRun = canonicalizeRun(timeoutRaw);
       const timeoutResult = formatter.format(timeoutRun);
       expect(timeoutResult).toContain("Outcome: `timeout`");
@@ -283,6 +291,7 @@ describe("MarkdownFormatter", () => {
       const interruptedRaw = createRawRun({
         testCases: [createTestCase({ status: "interrupted" })],
       });
+
       const interruptedRun = canonicalizeRun(interruptedRaw);
       const interruptedResult = formatter.format(interruptedRun);
       expect(interruptedResult).toContain("Outcome: `interrupted`");
@@ -365,6 +374,7 @@ describe("MarkdownFormatter", () => {
       const noMetaFormatter = new MarkdownFormatter({
         includeMetadata: false,
       });
+
       const raw = createRawRun();
       const run = canonicalizeRun(raw);
       const result = noMetaFormatter.format(run);
@@ -432,6 +442,7 @@ describe("MarkdownFormatter", () => {
           }),
         ],
       });
+
       const run = canonicalizeRun(raw);
       const result = formatter.format(run);
 
@@ -479,6 +490,7 @@ describe("MarkdownFormatter", () => {
           }),
         ],
       });
+
       const run = canonicalizeRun(raw);
       const result = formatter.format(run);
 
@@ -512,6 +524,7 @@ describe("MarkdownFormatter", () => {
           }),
         ],
       });
+
       const run = canonicalizeRun(raw);
       const result = formatter.format(run);
 
@@ -541,6 +554,7 @@ describe("MarkdownFormatter", () => {
           }),
         ],
       });
+
       const run = canonicalizeRun(raw);
       const result = formatter.format(run);
 
@@ -570,6 +584,7 @@ describe("MarkdownFormatter", () => {
           }),
         ],
       });
+
       const run = canonicalizeRun(raw);
       const result = formatter.format(run);
 
@@ -604,6 +619,7 @@ describe("MarkdownFormatter", () => {
           }),
         ],
       });
+
       const run = canonicalizeRun(raw);
       const result = formatter.format(run);
 
@@ -634,6 +650,7 @@ describe("MarkdownFormatter", () => {
           }),
         ],
       });
+
       const run = canonicalizeRun(raw);
       const result = formatter.format(run);
 
@@ -655,6 +672,7 @@ describe("MarkdownFormatter", () => {
           }),
         ],
       });
+
       const run = canonicalizeRun(raw);
       const result = formatter.format(run);
 
@@ -665,6 +683,7 @@ describe("MarkdownFormatter", () => {
       const templateFormatter = new MarkdownFormatter({
         ticketUrlTemplate: "https://jira.example.com/browse/{ticket}",
       });
+
       const raw = createRawRun({
         testCases: [
           createTestCase({
@@ -674,6 +693,7 @@ describe("MarkdownFormatter", () => {
           }),
         ],
       });
+
       const run = canonicalizeRun(raw);
       const result = templateFormatter.format(run);
 
@@ -686,6 +706,7 @@ describe("MarkdownFormatter", () => {
       const templateFormatter = new MarkdownFormatter({
         ticketUrlTemplate: "https://jira.example.com/browse/{ticket}",
       });
+
       const raw = createRawRun({
         testCases: [
           createTestCase({
@@ -695,6 +716,7 @@ describe("MarkdownFormatter", () => {
           }),
         ],
       });
+
       const run = canonicalizeRun(raw);
       const result = templateFormatter.format(run);
 
@@ -711,6 +733,7 @@ describe("MarkdownFormatter", () => {
           }),
         ],
       });
+
       const run = canonicalizeRun(raw);
       const result = formatter.format(run);
 
@@ -721,9 +744,11 @@ describe("MarkdownFormatter", () => {
   describe("scenarioNoteLink", () => {
     it("injects the returned line under the scenario heading", () => {
       const run = canonicalizeRun(createRawRun());
+
       const withLink = new MarkdownFormatter({
         scenarioNoteLink: () => "[Business context →](/notes/some-scenario/)",
       });
+
       const result = withLink.format(run);
 
       expect(result).toContain("### ✅ User logs in successfully");
@@ -747,6 +772,7 @@ describe("MarkdownFormatter", () => {
 
     it("renders heading → badge → note link, in that order, when both are set", () => {
       const run = canonicalizeRun(createRawRun());
+
       const both = new MarkdownFormatter({
         scenarioBadge: () => "🆕 **New** _since last run_",
         scenarioNoteLink: () => "[Business context →](/notes/some-scenario/)",
@@ -793,6 +819,7 @@ describe("MarkdownFormatter — state docs", () => {
         }),
       ],
     });
+
     return canonicalizeRun(raw);
   }
 
@@ -845,6 +872,7 @@ describe("MarkdownFormatter — state docs", () => {
         }),
       ],
     });
+
     const result = formatter.format(canonicalizeRun(raw));
     expect(result).not.toContain("qty: 1 → 2");
   });

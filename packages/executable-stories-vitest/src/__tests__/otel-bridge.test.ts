@@ -9,6 +9,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 // Mock span that tracks setAttribute calls
 const mockSetAttribute = vi.fn();
+
 const mockSpan = {
   spanContext: () => ({
     traceId: "abc123abc123abc123abc123abc123ab",
@@ -24,7 +25,10 @@ const mockOtelApi = {
 // Mock node:module so createRequire returns our mock OTel API
 vi.mock("node:module", () => ({
   createRequire: () => (id: string) => {
-    if (id === "@opentelemetry/api") return mockOtelApi;
+    if (id === "@opentelemetry/api") {
+      return mockOtelApi;
+    }
+
     throw new Error(`Unexpected require: ${id}`);
   },
 }));
@@ -32,6 +36,7 @@ vi.mock("node:module", () => ({
 // Mock tryGetActiveOtelContext from formatters to return our test context
 vi.mock("executable-stories-formatters", async (importOriginal) => {
   const actual = (await importOriginal()) as Record<string, unknown>;
+
   return {
     ...actual,
     tryGetActiveOtelContext: () => ({
@@ -58,16 +63,19 @@ describe("otel bridge", () => {
     story.init(task, { tags: ["admin"] });
 
     const meta = getStoryMeta(task);
+
     const otel = (meta.meta as Record<string, unknown>)?.otel as {
       traceId: string;
       spanId: string;
     };
+
     expect(otel.traceId).toBe("abc123abc123abc123abc123abc123ab");
     expect(otel.spanId).toBe("def456def456def4");
 
     const kv = meta.docs?.find(
       (d: DocEntry) => d.kind === "kv" && d.label === "Trace ID",
     );
+
     expect(kv).toBeDefined();
     expect((kv as Extract<DocEntry, { kind: "kv" }>).value).toBe(
       "abc123abc123abc123abc123abc123ab",
@@ -80,9 +88,11 @@ describe("otel bridge", () => {
     story.init(task);
 
     const meta = getStoryMeta(task);
+
     const link = meta.docs?.find(
       (d: DocEntry) => d.kind === "link" && d.label === "View Trace",
     ) as Extract<DocEntry, { kind: "link" }> | undefined;
+
     expect(link).toBeDefined();
     expect(link!.url).toBe(
       "https://grafana.example.com/explore?traceId=abc123abc123abc123abc123abc123ab",
@@ -95,9 +105,11 @@ describe("otel bridge", () => {
     });
 
     const meta = getStoryMeta(task);
+
     const link = meta.docs?.find(
       (d: DocEntry) => d.kind === "link" && d.label === "View Trace",
     ) as Extract<DocEntry, { kind: "link" }> | undefined;
+
     expect(link).toBeDefined();
     expect(link!.url).toBe(
       "https://jaeger.example.com/trace/abc123abc123abc123abc123abc123ab",
@@ -113,6 +125,7 @@ describe("otel bridge", () => {
     });
 
     const meta = getStoryMeta(task);
+
     const link = meta.docs?.find(
       (d: DocEntry) => d.kind === "link" && d.label === "View Trace",
     ) as Extract<DocEntry, { kind: "link" }> | undefined;

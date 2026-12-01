@@ -45,20 +45,24 @@ function build({ review, rawRun, markdown = "# Report\n\nA scenario.\n", mode = 
     GATE_FAILED: String(Boolean(gateFailed)),
     CLOUD_LINKS: String(Boolean(cloudLinks)),
   };
+
   if (assetUrls) {
     env.ASSET_URLS = path.join(dir, "asset-urls.json");
     fs.writeFileSync(env.ASSET_URLS, JSON.stringify(assetUrls));
   }
+
   if (review) {
     env.REVIEW_JSON = path.join(dir, "test-results.review.json");
     fs.writeFileSync(env.REVIEW_JSON, JSON.stringify(review));
   }
+
   if (rawRun) {
     env.RAW_RUN = path.join(dir, "raw-run.json");
     fs.writeFileSync(env.RAW_RUN, JSON.stringify(rawRun));
   }
 
   const stdout = execFileSync(process.execPath, [script], { env, encoding: "utf8" });
+
   return {
     stdout,
     body: fs.readFileSync(bodyPath, "utf8"),
@@ -139,12 +143,14 @@ describe("review mode", () => {
       findings: [reviewFixture().findings[2]],
       run: { total: 3, passed: 3, failed: 0, skipped: 0, pending: 0 },
     });
+
     assert.match(build({ review: onlyWeak }).body, /\*\*Merge risk: 🟢 Low\*\*/);
 
     const clean = reviewFixture({
       findings: [],
       run: { total: 3, passed: 3, failed: 0, skipped: 0, pending: 0 },
     });
+
     const body = build({ review: clean }).body;
     assert.match(body, /\*\*Merge risk: 🟢 Clear\*\*/);
     assert.match(body, /every changed file is backed by a passing claim/);
@@ -175,6 +181,7 @@ describe("review mode", () => {
         },
       ],
     });
+
     const { stdout } = build({ review });
     assert.match(stdout, /title=Broken%3A a%2C b::/);
   });
@@ -246,6 +253,7 @@ describe("report mode", () => {
         },
       ],
     };
+
     assert.match(build({ review: undefined, rawRun: canonical, mode: "report" }).body, /canonical error text/);
   });
 
@@ -265,6 +273,7 @@ describe("report mode", () => {
         { status: "pass", story: { scenario: "Two" } },
       ],
     };
+
     const { body } = build({ review: undefined, rawRun: skipped, mode: "report" });
     assert.match(body, /\*\*🟡 1 of 2 scenarios passed\*\*, the rest did not run/);
     assert.match(body, /⊘ 1 skipped/);
@@ -307,6 +316,7 @@ describe("gates", () => {
       findings: [reviewFixture().findings[2]], // one minor finding only
       run: { total: 3, passed: 3, failed: 0, skipped: 0, pending: 0 },
     });
+
     const { body } = build({ review: clean, mode: "review", gateFailed: true });
 
     assert.match(body, /\*\*🔴 Evidence gate failed\*\*/);
@@ -443,6 +453,7 @@ describe("ingest mode (Executable Stories Cloud)", () => {
       mode: "review",
       markdown: "# Report\n",
     });
+
     assert.match(body, /## Executable Stories/);
   });
 
@@ -566,6 +577,7 @@ describe("comment body", () => {
       "![Hosted shot](https://example.com/hosted.png)",
       "",
     ].join("\n");
+
     const { body } = build({ review: reviewFixture(), markdown });
 
     assert.ok(!body.includes("base64,"), "no data URI survives into the comment");
@@ -582,6 +594,7 @@ describe("comment body", () => {
   it("leaves hosted images inline once the branch step has rewritten them", () => {
     const markdown =
       "![Bundled shot](https://raw.githubusercontent.com/o/r/abc/pr-1/002-bundled-shot.png)\n";
+
     const { body } = build({ review: reviewFixture(), markdown });
     assert.match(body, /!\[Bundled shot\]\(https:\/\/raw\.githubusercontent\.com/);
     assert.ok(!body.includes("📎"));
@@ -592,6 +605,7 @@ describe("comment body", () => {
       '<video controls preload="metadata" class="doc-video">\n' +
       '  <source src="https://raw.githubusercontent.com/o/r/abc/pr-1/run.webm" />\n' +
       "</video>\n\n*Cart walkthrough*\n";
+
     const { body } = build({ review: reviewFixture(), markdown });
 
     assert.ok(!body.includes("<video"), "no tag GitHub would silently drop");
@@ -609,6 +623,7 @@ describe("comment body", () => {
       '<video controls preload="metadata" class="doc-video">\n' +
       '  <source src="assets/run.webm" />\n' +
       "</video>\n";
+
     const { body } = build({ review: reviewFixture(), markdown });
 
     assert.ok(!body.includes("<video"));
@@ -680,6 +695,7 @@ describe("comment body", () => {
       evidence: Array.from({ length: 5000 }, (_, i) => `claim ${i} ${"y".repeat(200)}`),
       remedy: "z".repeat(50000),
     };
+
     const { body } = build({ review: reviewFixture({ findings: [huge] }) });
 
     assert.ok(body.length <= 65536, `body is ${body.length} chars, over GitHub's limit`);

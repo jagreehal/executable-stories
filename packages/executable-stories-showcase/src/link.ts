@@ -2,7 +2,7 @@ import type { Scenario } from './schema.js';
 
 declare global {
   /** Requests the active scenario didn't cover, for tests and agents (see `unhandledRequests`). */
-  var executableStoriesShowcaseUnhandled: string[] | undefined;
+  var executableStoriesShowcaseUnhandled: Array<string> | undefined;
 }
 
 export const PARAM = 'scenario';
@@ -48,10 +48,14 @@ export function scenarioHref(
   url.search = '';
   url.hash = '';
 
-  if (resolved.path) url.pathname = resolved.path;
+  if (resolved.path) {
+    url.pathname = resolved.path;
+  }
 
   for (const [k, v] of Object.entries(resolved.url ?? {})) {
-    if (v !== null) url.searchParams.set(k, v);
+    if (v !== null) {
+      url.searchParams.set(k, v);
+    }
   }
 
   if (inline) {
@@ -61,9 +65,13 @@ export function scenarioHref(
     url.searchParams.set(PARAM, resolved.name);
   }
 
-  if (strict) url.searchParams.set(STRICT_PARAM, '');
+  if (strict) {
+    url.searchParams.set(STRICT_PARAM, '');
+  }
 
-  if (record) url.searchParams.set(RECORD_PARAM, '');
+  if (record) {
+    url.searchParams.set(RECORD_PARAM, '');
+  }
 
   return url.toString();
 }

@@ -202,7 +202,7 @@ function ChangeLine({ line, delay }: { line: string; delay: number }) {
   );
 }
 
-function Captions({ lines, step }: { lines: string[]; step: string }) {
+function Captions({ lines, step }: { lines: Array<string>; step: string }) {
   const frame = useCurrentFrame();
 
   return (
@@ -217,6 +217,7 @@ function Captions({ lines, step }: { lines: string[]; step: string }) {
       <div style={{ flex: 1 }}>
         {lines.map((line, i) => {
           const [keyword, ...rest] = line.split(' ');
+
           const shown = interpolate(frame, [i * 12, i * 12 + 8], [0, 1], {
             extrapolateLeft: 'clamp',
             extrapolateRight: 'clamp',

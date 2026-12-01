@@ -68,6 +68,7 @@ describe("bundleAssets", () => {
       <img src="data:image/png;base64,abc123" />
       <img src="https://example.com/image.png" />
     `;
+
     const htmlPath = path.join(reportsDir, "index.html");
     fs.writeFileSync(htmlPath, html);
 
@@ -104,6 +105,7 @@ describe("bundleAssets", () => {
         <a href="../docs/runbook.md" target="_blank" rel="noopener noreferrer">Runbook</a>
       </div>
     `;
+
     const htmlPath = path.join(reportsDir, "index.html");
     fs.writeFileSync(htmlPath, html);
 
@@ -123,12 +125,14 @@ describe("bundleAssets", () => {
     fs.writeFileSync(tracePath, "fake trace");
 
     const relPath = path.relative(reportsDir, tracePath);
+
     const html = `
       <a class="attachment" href="${relPath}">Trace attachment</a>
       <div class="doc-link">
         <a href="${relPath}" target="_blank" rel="noopener noreferrer">Trace docs</a>
       </div>
     `;
+
     const htmlPath = path.join(reportsDir, "index.html");
     fs.writeFileSync(htmlPath, html);
 
@@ -151,10 +155,12 @@ describe("bundleAssets", () => {
 
     const rel1 = path.relative(reportsDir, video1);
     const rel2 = path.relative(reportsDir, video2);
+
     const html = `
       <video src="${rel1}"></video>
       <video src="${rel2}"></video>
     `;
+
     const htmlPath = path.join(reportsDir, "index.html");
     fs.writeFileSync(htmlPath, html);
 

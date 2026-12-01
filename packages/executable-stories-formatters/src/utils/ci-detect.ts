@@ -33,6 +33,7 @@ export function detectCI(
     const serverUri = env.SYSTEM_TEAMFOUNDATIONSERVERURI;
     const teamProject = env.SYSTEM_TEAMPROJECT;
     const buildId = env.BUILD_BUILDID;
+
     const url =
       serverUri && teamProject && buildId
         ? `${serverUri}${teamProject}/_build/results?buildId=${buildId}`

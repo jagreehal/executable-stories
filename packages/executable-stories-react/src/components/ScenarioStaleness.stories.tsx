@@ -10,6 +10,7 @@ const meta: Meta<typeof ScenarioStaleness> = {
   title: 'Report/ScenarioStaleness',
   component: ScenarioStaleness,
 };
+
 export default meta;
 
 type Story = StoryObj<typeof ScenarioStaleness>;

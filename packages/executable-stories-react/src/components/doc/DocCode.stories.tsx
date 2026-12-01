@@ -7,6 +7,7 @@ const meta: Meta<typeof DocCode> = {
   title: "Doc/DocCode",
   component: DocCode,
 };
+
 export default meta;
 
 type Story = StoryObj<typeof DocCode>;

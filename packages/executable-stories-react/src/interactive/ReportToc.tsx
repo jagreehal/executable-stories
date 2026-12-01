@@ -29,11 +29,17 @@ export function TocContent({ onNavigate }: { onNavigate?: () => void }) {
   );
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    if (typeof window === "undefined") {
+      return;
+    }
+
     const els = scenarioIds
       .map((id) => document.getElementById(id))
       .filter((el): el is HTMLElement => el !== null);
-    if (els.length === 0) return;
+
+    if (els.length === 0) {
+      return;
+    }
 
     // Measured from every card on each scroll rather than from
     // IntersectionObserver entries. An observer callback only carries the
@@ -41,8 +47,10 @@ export function TocContent({ onNavigate }: { onNavigate?: () => void }) {
     // the last card nothing changes again and the highlight stays on whichever
     // scenario crossed the band last, several screens above what is on screen.
     let frame = 0;
+
     const update = () => {
       frame = 0;
+
       // The reading line: a fifth down the viewport. Active = the last card
       // that has crossed it, or the first card when none has yet. At the very
       // bottom of the document the line stops moving and the last few cards
@@ -50,29 +58,40 @@ export function TocContent({ onNavigate }: { onNavigate?: () => void }) {
       const atBottom =
         window.scrollY + window.innerHeight >=
         document.documentElement.scrollHeight - 2;
+
       const line = atBottom ? window.innerHeight : window.innerHeight * 0.2;
       let active = els[0]!;
       let best = -Infinity;
+
       for (const el of els) {
         const top = el.getBoundingClientRect().top;
+
         if (top <= line && top > best) {
           best = top;
           active = el;
         }
       }
+
       setActiveId(active.id);
     };
 
     const onScroll = () => {
-      if (frame === 0) frame = requestAnimationFrame(update);
+      if (frame === 0) {
+        frame = requestAnimationFrame(update);
+      }
     };
+
     update();
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
+
     return () => {
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
-      if (frame !== 0) cancelAnimationFrame(frame);
+
+      if (frame !== 0) {
+        cancelAnimationFrame(frame);
+      }
     };
   }, [scenarioIds]);
 
@@ -83,16 +102,27 @@ export function TocContent({ onNavigate }: { onNavigate?: () => void }) {
     const list = listRef.current;
     const box = list?.parentElement;
     const link = list?.querySelector<HTMLElement>("[aria-current]");
-    if (!box || !link) return;
+
+    if (!box || !link) {
+      return;
+    }
+
     const label = box.tagName === "NAV" ? (box.firstElementChild as HTMLElement | null) : null;
     const b = box.getBoundingClientRect();
     const top = b.top + (label && label !== list ? label.offsetHeight : 0);
     const l = link.getBoundingClientRect();
-    if (l.top < top) box.scrollTop += l.top - top - 16;
-    else if (l.bottom > b.bottom) box.scrollTop += l.bottom - b.bottom + 16;
+
+    if (l.top < top) {
+      box.scrollTop += l.top - top - 16;
+    }
+    else if (l.bottom > b.bottom) {
+      box.scrollTop += l.bottom - b.bottom + 16;
+    }
   }, [activeId]);
 
-  if (report.features.length === 0) return null;
+  if (report.features.length === 0) {
+    return null;
+  }
 
   // `list-none pl-0` explicitly: the drawer portals OUTSIDE `.es-report-island`,
   // so it can't rely on the island's list reset — bullets would leak otherwise.
@@ -106,6 +136,7 @@ export function TocContent({ onNavigate }: { onNavigate?: () => void }) {
           <ul className="flex list-none flex-col gap-0.5 border-l-2 border-border pl-0">
             {feature.scenarios.map((scenario) => {
               const active = activeId === scenario.id;
+
               return (
                 <li key={scenario.id}>
                   <a
@@ -154,25 +185,37 @@ export function ReportToc() {
   // Fade the bottom edge while more links sit below it.
   useEffect(() => {
     const nav = navRef.current;
-    if (!nav) return;
+
+    if (!nav) {
+      return;
+    }
+
     const update = () =>
       nav.toggleAttribute(
         "data-more-below",
         nav.scrollTop + nav.clientHeight < nav.scrollHeight - 1,
       );
+
     update();
     nav.addEventListener("scroll", update, { passive: true });
     // Filtering changes the list's length; the nav's own box changes with the viewport.
     const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
     ro?.observe(nav);
-    if (nav.lastElementChild) ro?.observe(nav.lastElementChild);
+
+    if (nav.lastElementChild) {
+      ro?.observe(nav.lastElementChild);
+    }
+
     return () => {
       nav.removeEventListener("scroll", update);
       ro?.disconnect();
     };
   }, [empty]);
 
-  if (empty) return null;
+  if (empty) {
+    return null;
+  }
+
   return (
     <nav
       ref={navRef}

@@ -18,15 +18,21 @@ export function useDeepLinkScroll(): void {
   useEffect(() => {
     function scrollToHash() {
       const { anchor } = splitHash(window.location.hash);
-      if (!anchor || anchor === lastAnchor.current) return;
+
+      if (!anchor || anchor === lastAnchor.current) {
+        return;
+      }
+
       lastAnchor.current = anchor;
       // The hash is already in the URL; don't rewrite history on arrival.
       requestAnimationFrame(() => {
         scrollToScenarioId(anchor, { updateHash: false });
       });
     }
+
     scrollToHash();
     window.addEventListener("hashchange", scrollToHash);
+
     return () => window.removeEventListener("hashchange", scrollToHash);
   }, []);
 }

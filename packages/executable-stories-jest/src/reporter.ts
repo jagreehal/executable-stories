@@ -53,7 +53,7 @@ export interface StoryReporterOptions extends FormatterOptions {
 /** Shape of JSON files written by story.init() */
 interface StoryFileReport {
   testFilePath: string;
-  scenarios: (StoryMeta & {
+  scenarios: Array<StoryMeta & {
     _attachments?: Array<{
       name: string;
       mediaType: string;
@@ -65,7 +65,7 @@ interface StoryFileReport {
       stepIndex?: number;
       stepId?: string;
     }>;
-  })[];
+  }>;
 }
 
 interface JestTestResult {
@@ -75,13 +75,13 @@ interface JestTestResult {
     title?: string;
     status: "passed" | "failed" | "pending" | "todo";
     duration?: number;
-    failureMessages?: string[];
-    failureDetails?: unknown[];
+    failureMessages?: Array<string>;
+    failureDetails?: Array<unknown>;
   }>;
 }
 
 interface JestAggregatedResult {
-  testResults: JestTestResult[];
+  testResults: Array<JestTestResult>;
 }
 
 // ============================================================================
@@ -116,6 +116,7 @@ export default class StoryReporter {
     // reports a subset of each file it touches and must not be read as that
     // file's full contents.
     const config = globalConfig as { testNamePattern?: unknown } | undefined;
+
     if (config) {
       const pattern = config.testNamePattern;
       const filtered = typeof pattern === "string" ? pattern.length > 0 : pattern != null;
@@ -126,6 +127,7 @@ export default class StoryReporter {
   /** Get the output directory for story JSON files */
   private getOutputDir(): string {
     const baseDir = process.env.JEST_STORY_DOCS_DIR ?? ".jest-executable-stories";
+
     return path.resolve(process.cwd(), baseDir);
   }
 
@@ -139,25 +141,36 @@ export default class StoryReporter {
   }
 
   /** Read story reports written by story.init() during test execution */
-  private readStoryReports(): StoryFileReport[] {
+  private readStoryReports(): Array<StoryFileReport> {
     const outputDir = this.getOutputDir();
-    if (!fs.existsSync(outputDir)) return [];
+
+    if (!fs.existsSync(outputDir)) {
+      return [];
+    }
+
     const files = fg.sync("**/*.json", {
       cwd: outputDir,
       onlyFiles: true,
       absolute: true,
     });
-    const reports: StoryFileReport[] = [];
+
+    const reports: Array<StoryFileReport> = [];
+
     for (const file of files) {
       try {
         const raw = fs.readFileSync(file, "utf8");
         const parsed = JSON.parse(raw) as StoryFileReport;
-        if (!parsed?.testFilePath || !Array.isArray(parsed.scenarios)) continue;
+
+        if (!parsed?.testFilePath || !Array.isArray(parsed.scenarios)) {
+          continue;
+        }
+
         reports.push(parsed);
       } catch {
         // Ignore unreadable or malformed files
       }
     }
+
     return reports;
   }
 
@@ -166,6 +179,7 @@ export default class StoryReporter {
     this.startTime = Date.now();
     const root = process.cwd();
     const includeMetadata = this.options.markdown?.includeMetadata ?? true;
+
     if (includeMetadata) {
       this.packageVersion = readPackageVersion(root);
       this.gitSha = readGitSha(root);
@@ -188,6 +202,7 @@ export default class StoryReporter {
 
     // Build map of test results by file for status lookup
     const fileResults = new Map<string, JestTestResult>();
+
     for (const testFileResult of results.testResults) {
       fileResults.set(testFileResult.testFilePath, testFileResult);
     }
@@ -196,7 +211,7 @@ export default class StoryReporter {
     const reports = this.readStoryReports();
 
     // Collect test cases
-    const rawTestCases: RawTestCase[] = [];
+    const rawTestCases: Array<RawTestCase> = [];
 
     // Which tests actually declared a story, per file. A failed test missing
     // from here never got the chance to declare one.
@@ -209,16 +224,22 @@ export default class StoryReporter {
       declaredByFile.set(sourceFile, matchedFullNames);
 
       for (const meta of report.scenarios) {
-        if (!meta?.scenario) continue;
+        if (!meta?.scenario) {
+          continue;
+        }
 
         // Find matching test result
         const matchingTest = fileResult?.testResults.find((test) => {
           const expectedFullName = meta.suitePath
             ? [...meta.suitePath, meta.scenario].join(" > ")
             : meta.scenario;
+
           return test.fullName === expectedFullName;
         });
-        if (matchingTest) matchedFullNames.add(matchingTest.fullName);
+
+        if (matchingTest) {
+          matchedFullNames.add(matchingTest.fullName);
+        }
 
         // Map Jest status to raw status
         const statusMap: Record<string, RawTestCase["status"]> = {
@@ -233,7 +254,7 @@ export default class StoryReporter {
           : "pass";
 
         // Map attachments
-        const rawAttachments: RawAttachment[] = (meta._attachments ?? []).map((a: NonNullable<typeof meta._attachments>[number]) => ({
+        const rawAttachments: Array<RawAttachment> = (meta._attachments ?? []).map((a: NonNullable<typeof meta._attachments>[number]) => ({
           name: a.name,
           mediaType: a.mediaType,
           path: a.path,
@@ -246,7 +267,7 @@ export default class StoryReporter {
         }));
 
         // Extract step events (timing)
-        const stepEvents: RawStepEvent[] = meta.steps
+        const stepEvents: Array<RawStepEvent> = meta.steps
           .filter((s: { durationMs?: number }) => s.durationMs !== undefined)
           .map((s: { durationMs?: number; text: string }, i: number) => ({
             index: i,
@@ -286,7 +307,10 @@ export default class StoryReporter {
       // planned scenarios. Only files with story reports reach this loop, so
       // plain (non-story) suites full of todos never leak into the docs.
       for (const test of fileResult?.testResults ?? []) {
-        if (test.status !== "todo" || matchedFullNames.has(test.fullName)) continue;
+        if (test.status !== "todo" || matchedFullNames.has(test.fullName)) {
+          continue;
+        }
+
         const title = test.title ?? test.fullName;
         matchedFullNames.add(test.fullName);
         rawTestCases.push({
@@ -326,14 +350,17 @@ export default class StoryReporter {
             const declared =
               declaredByFile.get(toRelativePosix(r.testFilePath, root)) ??
               new Set<string>();
+
             const undeclaredFailure = (r.testResults ?? []).some(
               (t) => t.status === "failed" && !declared.has(t.fullName)
             );
+
             // No tests at all plus a failure means the module never loaded.
             const suiteError =
               Boolean((r as { testExecError?: unknown }).testExecError) ||
               ((r.testResults ?? []).length === 0 &&
                 Boolean((r as { failureMessage?: string | null }).failureMessage));
+
             return undeclaredFailure || suiteError;
           })
           .map((r) => toRelativePosix(r.testFilePath, root))
@@ -341,7 +368,9 @@ export default class StoryReporter {
     ].sort();
 
     // Nothing ran and nothing was covered: there is genuinely nothing to say.
-    if (rawTestCases.length === 0 && coveredSourceFiles.length === 0) return;
+    if (rawTestCases.length === 0 && coveredSourceFiles.length === 0) {
+      return;
+    }
 
     // Build RawRun
     const rawRun: RawRun = {
@@ -359,12 +388,18 @@ export default class StoryReporter {
 
     // Optionally write raw run JSON for CLI/binary consumption
     const rawRunPath = this.options.rawRunPath;
+
     if (rawRunPath) {
       const absolutePath = path.isAbsolute(rawRunPath)
         ? rawRunPath
         : path.join(root, rawRunPath);
+
       const dir = path.dirname(absolutePath);
-      if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+
+      if (!fs.existsSync(dir)) {
+        fs.mkdirSync(dir, { recursive: true });
+      }
+
       const payload = { schemaVersion: 1, ...rawRun };
       fs.writeFileSync(absolutePath, JSON.stringify(payload, null, 2), "utf8");
     }
@@ -374,6 +409,7 @@ export default class StoryReporter {
 
     // Generate reports
     const generator = new ReportGenerator(this.options);
+
     try {
       await generator.generate(canonicalRun);
     } catch (err) {

@@ -8,12 +8,14 @@ const meta: Meta<typeof ToggleGroup> = {
   title: "UI/ToggleGroup",
   component: ToggleGroup,
 };
+
 export default meta;
 
 type Story = StoryObj<typeof ToggleGroup>;
 
 function ViewModes() {
-  const [value, setValue] = useState<string[]>(["expanded"]);
+  const [value, setValue] = useState<Array<string>>(["expanded"]);
+
   return (
     <div className="es-report-island">
       <ToggleGroup size="sm" value={value} onValueChange={setValue} aria-label="View mode">

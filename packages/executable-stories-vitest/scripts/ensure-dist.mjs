@@ -8,10 +8,13 @@ const requiredDeclarations = ["dist/index.d.ts", "dist/reporter.d.ts"];
 
 function declarationArtifactReady(relativePath) {
   const fullPath = path.join(root, relativePath);
+
   if (!fs.existsSync(fullPath)) {
     return false;
   }
+
   const contents = fs.readFileSync(fullPath, "utf8");
+
   return contents.includes("export");
 }
 

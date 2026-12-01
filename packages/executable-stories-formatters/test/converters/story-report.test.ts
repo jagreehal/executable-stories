@@ -37,7 +37,7 @@ function makeTestCase(overrides: Partial<TestCaseResult> = {}): TestCaseResult {
 }
 
 function makeRun(
-  testCases: TestCaseResult[],
+  testCases: Array<TestCaseResult>,
   overrides: Partial<TestRunResult> = {},
 ): TestRunResult {
   return {
@@ -102,6 +102,7 @@ describe('toStoryReport', () => {
     const todos = report.features.find(
       (f) => f.sourceFile === 'src/todos.test.ts',
     )!;
+
     expect(todos.sourceFile).toBe('src/todos.test.ts');
     expect(todos.scenarios).toHaveLength(2);
     expect(todos.summary).toEqual({
@@ -116,6 +117,7 @@ describe('toStoryReport', () => {
     const auth = report.features.find(
       (f) => f.sourceFile === 'src/auth.test.ts',
     )!;
+
     expect(auth.scenarios).toHaveLength(1);
     expect(auth.summary).toEqual({
       total: 1,
@@ -182,6 +184,7 @@ describe('toStoryReport', () => {
         sourceFile: '/repo/src/y.test.ts',
       }),
     ]);
+
     const report = toStoryReport(run);
     const x = report.features.find((f) => f.sourceFile === 'src/x.test.ts')!;
     const y = report.features.find((f) => f.sourceFile === 'src/y.test.ts')!;
@@ -215,6 +218,7 @@ describe('toStoryReport', () => {
         stepResults: [{ index: 0, status: 'passed', durationMs: 1 }],
       }),
     ]);
+
     const report = toStoryReport(run);
     expect(validateStoryReport(report).errors).toEqual([]);
     const scenario = report.features[0]!.scenarios[0]!;
@@ -278,6 +282,7 @@ describe('toStoryReport', () => {
         stepResults: [],
       }),
     ]);
+
     const report = toStoryReport(run);
     expect(validateStoryReport(report).errors).toEqual([]);
     const docs = report.features[0]!.scenarios[0]!.docEntries;
@@ -312,6 +317,7 @@ describe('toStoryReport', () => {
         errorStack: 'trace',
       }),
     ]);
+
     const report = toStoryReport(run);
     const s = report.features[0]!.scenarios[0]!;
     expect(s.errorMessage).toBe('expected x');
@@ -335,6 +341,7 @@ describe('toStoryReport', () => {
         },
       }),
     ]);
+
     const report = toStoryReport(run);
     const s = report.features[0]!.scenarios[0]!;
     expect(s.tags).toEqual(['smoke', 'regression']);
@@ -359,6 +366,7 @@ describe('toStoryReport', () => {
         sourceFile: '/repo/src/foo.test.ts',
       }),
     ]);
+
     const report = toStoryReport(run);
     const ids = report.features[0]!.scenarios.map((s) => s.id);
     expect(new Set(ids).size).toBe(ids.length);
@@ -373,6 +381,7 @@ describe('toStoryReport', () => {
         rawStatus: 'pending',
       }),
     ]);
+
     const report = toStoryReport(run);
     const [planned, pending] = report.features[0]!.scenarios;
     expect(planned!.planned).toBe(true);
@@ -416,6 +425,7 @@ describe('toStoryReportWithIndex', () => {
     ]);
 
     const { report, index } = toStoryReportWithIndex(run);
+
     const allScenarioIds = report.features.flatMap((f) =>
       f.scenarios.map((s) => s.id),
     );
@@ -424,6 +434,7 @@ describe('toStoryReportWithIndex', () => {
       'tc-a',
       'tc-b',
     ]);
+
     for (const id of Object.values(index.scenarioIdByTestCaseId)) {
       expect(allScenarioIds).toContain(id);
     }

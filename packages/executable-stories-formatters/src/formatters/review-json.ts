@@ -32,23 +32,35 @@ const SEVERITY_RANK: Record<ReviewSeverity, number> = {
 /** The step that failed, as the reader would say it aloud ("Then the total is £30"). */
 function failingStep(testCase: TestCaseResult): string | undefined {
   const failed = testCase.stepResults.find((s) => s.status === "failed");
-  if (!failed) return undefined;
+
+  if (!failed) {
+    return undefined;
+  }
+
   const step = testCase.story.steps?.[failed.index];
+
   return step ? `${step.keyword} ${step.text}` : undefined;
 }
 
 /** First line of an error, which is the part that names the problem. */
 function firstLine(message: string): string {
   const line = message.split("\n").find((l) => l.trim().length > 0)?.trim() ?? "";
+
   return line.length > 300 ? `${line.slice(0, 297)}…` : line;
 }
 
 function failedFinding(claim: ReviewClaim): ReviewFinding {
   const testCase = claim.testCase;
-  const evidence: string[] = [`the scenario is ${claim.status}`];
+  const evidence: Array<string> = [`the scenario is ${claim.status}`];
   const step = failingStep(testCase);
-  if (step) evidence.push(`failed at: ${step}`);
-  if (testCase.errorMessage) evidence.push(firstLine(testCase.errorMessage));
+
+  if (step) {
+    evidence.push(`failed at: ${step}`);
+  }
+
+  if (testCase.errorMessage) {
+    evidence.push(firstLine(testCase.errorMessage));
+  }
 
   return {
     kind: "failed",
@@ -158,8 +170,8 @@ function weakFinding(
  * not `minor` on purpose: it is worse than an honestly missing test, because it
  * reads as proof to anyone skimming the run.
  */
-export function reviewFindings(review: ReviewResult): ReviewFinding[] {
-  const findings: ReviewFinding[] = [];
+export function reviewFindings(review: ReviewResult): Array<ReviewFinding> {
+  const findings: Array<ReviewFinding> = [];
 
   for (const claim of review.claims) {
     if (claim.status === "failed") {
@@ -176,8 +188,12 @@ export function reviewFindings(review: ReviewResult): ReviewFinding[] {
   }
 
   for (const file of review.changedFiles) {
-    if (file.band === "uncovered") findings.push(uncoveredFinding(file));
-    else if (file.band === "weak") findings.push(weakFinding(file));
+    if (file.band === "uncovered") {
+      findings.push(uncoveredFinding(file));
+    }
+    else if (file.band === "weak") {
+      findings.push(weakFinding(file));
+    }
   }
 
   return findings.sort(
@@ -204,8 +220,10 @@ function toJsonClaim(claim: ReviewClaim): ReviewJsonClaim {
 /** Project a review into the JSON contract CI surfaces render. */
 export function buildReviewJson(review: ReviewResult): ReviewJson {
   const run = { total: 0, passed: 0, failed: 0, skipped: 0, pending: 0 };
+
   for (const testCase of review.run.testCases) {
     run.total++;
+
     if (
       testCase.status === "passed" ||
       testCase.status === "failed" ||

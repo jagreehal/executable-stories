@@ -28,14 +28,17 @@ const pr = JSON.parse(
   readFileSync(process.env.GITHUB_EVENT_PATH ?? '', 'utf8'),
 ).pull_request;
 
-if (!pr) throw new Error('showcase-screenshots runs on pull_request events');
+if (!pr) {
+  throw new Error('showcase-screenshots runs on pull_request events');
+}
 
 const repo = process.env.GITHUB_REPOSITORY;
 const fork = pr.head.repo?.full_name !== pr.base.repo.full_name;
 const resultFile = join(work, 'result.json');
 
-if (!existsSync(resultFile))
+if (!existsSync(resultFile)) {
   throw new Error(`No ${resultFile}: step 1 (shoot) didn't finish`);
+}
 
 const raw = JSON.parse(readFileSync(resultFile, 'utf8'));
 const str = (v) => (typeof v === 'string' ? v : '');
@@ -69,7 +72,9 @@ const local = (file) => {
 };
 
 const images = shots.flatMap((s) => {
-  if (!s.ok) return [];
+  if (!s.ok) {
+    return [];
+  }
 
   const file =
     s.compare?.status === 'changed'
@@ -77,6 +82,7 @@ const images = shots.flatMap((s) => {
       : !s.compare || s.compare.status === 'new'
         ? s.screenshot
         : null;
+
   const path = file && local(file);
 
   return path ? [path] : [];
@@ -119,9 +125,12 @@ const body = buildComment({
 });
 
 const bodyFile = join(work, 'comment.md');
+
 writeFileSync(bodyFile, body);
 
-if (fork || input('comment', 'true') !== 'true') process.exit(0);
+if (fork || input('comment', 'true') !== 'true') {
+  process.exit(0);
+}
 
 // Only the action's own comment, not one that merely carries the marker.
 const gh = (args) =>
@@ -129,6 +138,7 @@ const gh = (args) =>
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'inherit'],
   });
+
 const existing = gh([
   'api',
   '--paginate',

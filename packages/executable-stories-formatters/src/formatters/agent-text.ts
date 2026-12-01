@@ -27,6 +27,7 @@ export class AgentTextFormatter {
 
 export function toAgentText(report: StoryReport): string {
   const s = report.summary;
+
   const counts = [
     s.passed && `${s.passed} passed`,
     s.failed && `${s.failed} failed`,
@@ -35,7 +36,8 @@ export function toAgentText(report: StoryReport): string {
   ]
     .filter(Boolean)
     .join(", ");
-  const lines: string[] = [
+
+  const lines: Array<string> = [
     `Test run: ${s.total} scenarios (${counts || "none"}).`,
     "Each block: STATUS Scenario title [tags]. Indented lines are its Given/When/Then steps; deeper lines are docs captured at that step.",
     "",
@@ -43,38 +45,69 @@ export function toAgentText(report: StoryReport): string {
 
   for (const feature of report.features) {
     lines.push(`feature ${feature.title} · ${feature.sourceFile}`);
+
     for (const scenario of feature.scenarios) {
       lines.push("", ...scenarioLines(scenario));
     }
+
     lines.push("");
   }
+
   return lines.join("\n").replace(/\n{3,}/g, "\n\n").trimEnd() + "\n";
 }
 
-function scenarioLines(scenario: ReportScenario): string[] {
+function scenarioLines(scenario: ReportScenario): Array<string> {
   const tags = scenario.tags.length ? ` [${scenario.tags.join(" ")}]` : "";
   const lines = [`${STATUS_WORD[scenario.status] ?? scenario.status.toUpperCase()} ${scenario.title}${tags}`];
-  for (const ticket of scenario.tickets ?? []) lines.push(`  ticket ${ticket.id}${ticket.url ? ` ${ticket.url}` : ""}`);
-  if (scenario.covers?.length) lines.push(`  covers ${scenario.covers.join(", ")}`);
+
+  for (const ticket of scenario.tickets ?? []) {
+    lines.push(`  ticket ${ticket.id}${ticket.url ? ` ${ticket.url}` : ""}`);
+  }
+
+  if (scenario.covers?.length) {
+    lines.push(`  covers ${scenario.covers.join(", ")}`);
+  }
+
   // The last screen recorded with a screenshot, so each later one says what changed.
   const screen: Screen = {};
+
   for (const step of scenario.steps) {
     const failed = step.status === "failed" ? " !! FAILED" : "";
     lines.push(`  ${step.keyword} ${step.text}${failed}`);
-    if (step.errorMessage) lines.push(indent(step.errorMessage, "    ! "));
-    if (step.expected !== undefined) lines.push(indent(`expected: ${step.expected}`, "    ! "));
-    if (step.actual !== undefined) lines.push(indent(`actual: ${step.actual}`, "    ! "));
-    for (const entry of step.docEntries) lines.push(...docLines(entry, "    ", screen));
+
+    if (step.errorMessage) {
+      lines.push(indent(step.errorMessage, "    ! "));
+    }
+
+    if (step.expected !== undefined) {
+      lines.push(indent(`expected: ${step.expected}`, "    ! "));
+    }
+
+    if (step.actual !== undefined) {
+      lines.push(indent(`actual: ${step.actual}`, "    ! "));
+    }
+
+    for (const entry of step.docEntries) {
+      lines.push(...docLines(entry, "    ", screen));
+    }
   }
-  for (const entry of scenario.docEntries) lines.push(...docLines(entry, "  ", screen));
-  if (scenario.errorMessage) lines.push(indent(`error: ${scenario.errorMessage}`, "  "));
+
+  for (const entry of scenario.docEntries) {
+    lines.push(...docLines(entry, "  ", screen));
+  }
+
+  if (scenario.errorMessage) {
+    lines.push(indent(`error: ${scenario.errorMessage}`, "  "));
+  }
+
   return lines;
 }
 
 type Screen = { last?: string };
 
-function docLines(entry: ReportDocEntry, pad: string, screen: Screen): string[] {
+function docLines(entry: ReportDocEntry, pad: string, screen: Screen): Array<string> {
   const lines = ownDocLines(entry, pad);
+
   if (entry.kind === "screenshot" && entry.aria !== undefined) {
     if (screen.last !== undefined) {
       const changes = summarizeAriaChanges(diffAria(screen.last, entry.aria));
@@ -84,13 +117,18 @@ function docLines(entry: ReportDocEntry, pad: string, screen: Screen): string[] 
           : `${pad}  screen unchanged since the last screenshot`,
       );
     }
+
     screen.last = entry.aria;
   }
-  for (const child of entry.children ?? []) lines.push(...docLines(child, pad + "  ", screen));
+
+  for (const child of entry.children ?? []) {
+    lines.push(...docLines(child, pad + "  ", screen));
+  }
+
   return lines;
 }
 
-function ownDocLines(entry: ReportDocEntry, pad: string): string[] {
+function ownDocLines(entry: ReportDocEntry, pad: string): Array<string> {
   switch (entry.kind) {
     case "note":
       return [indent(entry.text, pad)];

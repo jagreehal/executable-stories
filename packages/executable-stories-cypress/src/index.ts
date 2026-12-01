@@ -27,7 +27,9 @@
 // Story API
 import { story, doc, getAndClearMeta } from './story-api';
 import type { StepMarker } from './story-api';
+
 export { story, doc, getAndClearMeta };
+
 export type { Story, RecordMetaPayload, StepMarker } from './story-api';
 
 // Top-level step helpers (framework contract)

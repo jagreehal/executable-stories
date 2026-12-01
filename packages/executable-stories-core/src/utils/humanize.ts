@@ -5,5 +5,6 @@
  */
 export function humanizeSlug(slug: string): string {
   const words = slug.split(/[_-]+/).filter(Boolean).join(" ");
+
   return words.charAt(0).toUpperCase() + words.slice(1);
 }

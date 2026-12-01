@@ -6,6 +6,7 @@ const meta: Meta<typeof Input> = {
   title: "UI/Input",
   component: Input,
 };
+
 export default meta;
 
 type Story = StoryObj<typeof Input>;

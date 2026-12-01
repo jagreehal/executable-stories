@@ -17,7 +17,7 @@ import { scenarioSlug } from 'executable-stories-core/utils/slug';
 
 export type DocsTargetConfig =
   | { type: 'markdown'; dir: string }
-  | { type: 'helpscout'; collections?: string[] }
+  | { type: 'helpscout'; collections?: Array<string> }
   | { type: 'confluence'; spaceId?: string };
 
 export interface DocsSlot {
@@ -39,7 +39,7 @@ export interface DocsSlot {
 
 export interface DocsConfig {
   target: DocsTargetConfig;
-  slots: DocsSlot[];
+  slots: Array<DocsSlot>;
   /**
    * Publish only media someone approved with `docs approve`: the approval is for that exact
    * file, so re-rendering it needs a new one.
@@ -58,7 +58,7 @@ export interface Published {
    * The scenario's steps that quoted the article when it was published. `docs status --wording`
    * flags any the article no longer says.
    */
-  quoted?: string[];
+  quoted?: Array<string>;
 }
 
 export type DocsLock = Record<string, Published>;
@@ -82,9 +82,9 @@ export interface ArticleRef {
   article: string;
   title: string;
   url?: string;
-  images: string[];
+  images: Array<string>;
   /** The heading each image sits under, by index ('' before the first heading). */
-  headings?: string[];
+  headings?: Array<string>;
   /** How often the article was read, when the help centre counts it. */
   views?: number;
   updatedAt?: string;
@@ -105,7 +105,7 @@ export interface DocsTarget {
     previous?: Published,
   ): Promise<{ src: string }>;
   /** Every article and the images in it. */
-  list(): Promise<ArticleRef[]>;
+  list(): Promise<Array<ArticleRef>>;
   /** One article as it is now. */
   read(article: string): Promise<ArticleBody>;
   /**
@@ -120,6 +120,7 @@ export interface DocsTarget {
 /** A link with its trailing slash, query and fragment dropped, so two spellings of one page match. */
 const sameLink = (a: string, b: string) => {
   const norm = (u: string) => u.split(/[?#]/)[0]!.replace(/\/+$/, '').toLowerCase();
+
   return norm(a) === norm(b);
 };
 
@@ -131,14 +132,14 @@ const sameLink = (a: string, b: string) => {
  * the element. An `attr` src is an HTML or XML attribute value: read with its entities decoded,
  * written escaped.
  */
-const IMAGE_REFS: {
+const IMAGE_REFS: Array<{
   re: RegExp;
   close: string;
   scan?: (body: string, start: number) => number | undefined;
   to?: (next: string) => string;
   attr?: true;
   video?: true;
-}[] = [
+}> = [
   { re: /!\[[^\]]*\]\(\s*<([^<>\n]*)>/dg, close: ')' },
   { re: /!\[[^\]]*\]\(\s*(?=[^\s<])()/dg, close: ')', scan: markdownSrcEnd },
   { re: /<img\b[^>]*?\ssrc="([^"]*)"/dg, close: '>', attr: true },
@@ -177,13 +178,24 @@ const IMAGE_REFS: {
  */
 function markdownSrcEnd(body: string, start: number) {
   let depth = 0;
+
   for (let i = start; i < body.length; i++) {
     const c = body[i];
-    if (c === '\\') i++;
-    else if (c === '(') depth++;
-    else if (c === ')' && depth-- === 0) return i;
-    else if (/\s/.test(c)) return depth === 0 ? i : undefined;
+
+    if (c === '\\') {
+      i++;
+    }
+    else if (c === '(') {
+      depth++;
+    }
+    else if (c === ')' && depth-- === 0) {
+      return i;
+    }
+    else if (/\s/.test(c)) {
+      return depth === 0 ? i : undefined;
+    }
   }
+
   return undefined;
 }
 
@@ -191,14 +203,25 @@ function markdownSrcEnd(body: string, start: number) {
 function unquotedEnd(body: string, from: number, stop: '>' | ')') {
   let quote = '';
   let depth = 0;
+
   for (let i = from; i < body.length; i++) {
     const c = body[i];
+
     if (quote) {
-      if (c === quote) quote = '';
-    } else if (c === '"' || c === "'") quote = c;
-    else if (stop === ')' && c === '(') depth++;
-    else if (c === stop && depth-- === 0) return i + 1;
+      if (c === quote) {
+        quote = '';
+      }
+    } else if (c === '"' || c === "'") {
+      quote = c;
+    }
+    else if (stop === ')' && c === '(') {
+      depth++;
+    }
+    else if (c === stop && depth-- === 0) {
+      return i + 1;
+    }
   }
+
   return undefined;
 }
 
@@ -212,11 +235,23 @@ function elementEnd(body: string, end: number, close: string) {
   // An attribute's src ends at its closing quote, which must not open a new quoted value.
   const from = /["']/.test(body[end] ?? '') ? end + 1 : end;
   const open = nested ? from : unquotedEnd(body, from, close === ')' ? ')' : '>');
-  if (open === undefined || single) return open;
-  if (!nested && body[open - 2] === '/') return open;
+
+  if (open === undefined || single) {
+    return open;
+  }
+
+  if (!nested && body[open - 2] === '/') {
+    return open;
+  }
+
   const closed = body.indexOf(close, open);
-  if (closed < 0) return undefined;
+
+  if (closed < 0) {
+    return undefined;
+  }
+
   const opener = new RegExp(`<${close.slice(2, -1)}\\b`);
+
   return opener.test(body.slice(open, closed)) ? undefined : closed + close.length;
 }
 
@@ -232,10 +267,14 @@ const ENTITIES: Record<string, string> = {
 /** Decodes the XML entities, `&nbsp;` and numeric references; other named entities stay as written. */
 const decodeEntities = (s: string) =>
   s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (whole, e: string) => {
-    if (e[0] !== '#') return ENTITIES[e.toLowerCase()] ?? whole;
+    if (e[0] !== '#') {
+      return ENTITIES[e.toLowerCase()] ?? whole;
+    }
+
     const code = /x/i.test(e[1])
       ? parseInt(e.slice(2), 16)
       : Number(e.slice(1));
+
     return code <= 0x10ffff ? String.fromCodePoint(code) : whole;
   });
 
@@ -244,8 +283,13 @@ const imageRefs = (body: string) =>
     [...body.matchAll(re)].flatMap((m) => {
       const [start, groupEnd] = m.indices![1]!;
       const end = scan ? scan(body, start) : groupEnd;
-      if (end === undefined) return [];
+
+      if (end === undefined) {
+        return [];
+      }
+
       const src = scan ? body.slice(start, end) : m.at(-1)!;
+
       return [
         {
           src: attr ? decodeEntities(src) : src,
@@ -293,18 +337,23 @@ export const plainText = (s: string) =>
 export function imageSections(body: string) {
   const heads = headingsIn(body);
   const refs = imageRefs(body);
+
   return refs.map((r, i) => {
     const head = heads.filter((h) => h.end <= r.start).at(-1);
     const prev = refs[i - 1];
+
     // A src ends inside its markup: resume after the tag's `>` or the link's `)`.
     const after = (at: number) => {
       const close = body.slice(at).search(/[>)]/);
+
       return close < 0 ? at : at + close + 1;
     };
+
     const from = Math.max(head?.end ?? 0, prev ? after(prev.end) : 0);
     // Up to where this image's markup begins, so none of it reads as text.
     const opens = [...body.slice(from, r.start).matchAll(/<img\b|<ac:image\b|<video\b|<a\b|<ac:link\b|!\[/gi)];
     const to = from + (opens.at(-1)?.index ?? r.start - from);
+
     return { src: r.src, heading: head?.text ?? '', text: plainText(body.slice(from, to)) };
   });
 }
@@ -326,8 +375,9 @@ const comparable = (s: string) =>
     .replace(/[\s.!?:;,]+$/, '');
 
 /** The steps whose text the article says, word for word once punctuation and case are set aside. */
-export const quotedIn = (body: string, steps: string[]) => {
+export const quotedIn = (body: string, steps: Array<string>) => {
   const article = comparable(body);
+
   return steps.filter((s) => comparable(s) && article.includes(comparable(s)));
 };
 
@@ -349,8 +399,12 @@ export function replaceImage(
   embed?: (src: string) => string,
 ): string {
   // `next` is spliced into markup: nothing in it may close the attribute or link.
-  if (/["'<>()\s]/.test(next)) throw new Error(`unsafe image src "${next}"`);
+  if (/["'<>()\s]/.test(next)) {
+    throw new Error(`unsafe image src "${next}"`);
+  }
+
   const hits = imageRefs(body).filter((r) => r.src.includes(match));
+
   if (hits.length !== 1) {
     throw new Error(
       hits.length
@@ -358,12 +412,21 @@ export function replaceImage(
         : `no image matching "${match}"`,
     );
   }
+
   const [hit] = hits;
+
   if (embed) {
-    if (hit.outerEnd === undefined) throw new Error(`cannot find where the element holding "${match}" ends`);
+    if (hit.outerEnd === undefined) {
+      throw new Error(`cannot find where the element holding "${match}" ends`);
+    }
+
     return body.slice(0, hit.outerStart) + embed(next.replace(/&/g, '&amp;')) + body.slice(hit.outerEnd);
   }
-  if (hit.video) throw new Error(`"${match}" is a video; publish an MP4 or WebM to replace it`);
+
+  if (hit.video) {
+    throw new Error(`"${match}" is a video; publish an MP4 or WebM to replace it`);
+  }
+
   return body.slice(0, hit.start) + hit.to(next) + body.slice(hit.end);
 }
 
@@ -372,12 +435,21 @@ export function replaceImage(
  * exist yet, so a write through it would create the target).
  */
 const real = (p: string, depth = 0): string => {
-  if (depth > 40) throw new Error(`too many symlinks at ${p}`);
+  if (depth > 40) {
+    throw new Error(`too many symlinks at ${p}`);
+  }
+
   const abs = path.resolve(p);
   const stat = fs.lstatSync(abs, { throwIfNoEntry: false });
-  if (!stat)
+
+  if (!stat) {
     return path.join(real(path.dirname(abs), depth), path.basename(abs));
-  if (!stat.isSymbolicLink()) return fs.realpathSync(abs);
+  }
+
+  if (!stat.isSymbolicLink()) {
+    return fs.realpathSync(abs);
+  }
+
   return real(
     path.resolve(real(path.dirname(abs), depth), fs.readlinkSync(abs)),
     depth + 1,
@@ -393,6 +465,7 @@ function writeFresh(file: string, data: Buffer) {
 /** Whether `file` (relative to `dir`) stays under `dir` once symlinks are followed. */
 const inside = (dir: string, file: string) => {
   const rel = path.relative(real(dir), real(path.resolve(dir, file)));
+
   return !rel.startsWith('..') && !path.isAbsolute(rel);
 };
 
@@ -402,6 +475,7 @@ const MEDIA = /^\.(gif|png|jpe?g|webp|mp4|webm)$/i;
 export const isMedia = (b: Buffer) => {
   const at = (offset: number, sig: string) =>
     b.subarray(offset, offset + sig.length).toString('latin1') === sig;
+
   return (
     at(0, 'GIF8') ||
     at(0, '\x89PNG') ||
@@ -417,18 +491,25 @@ export const isMedia = (b: Buffer) => {
  * docs.json can come from a pull request, so none of them may escape the project.
  */
 export function checkSlot(slot: DocsSlot, root: string, articleDir?: string) {
-  if (!/^[A-Za-z0-9_-]+$/.test(slot.id))
+  if (!/^[A-Za-z0-9_-]+$/.test(slot.id)) {
     throw new Error(
       `slot id "${slot.id}" may only use letters, digits, - and _`,
     );
-  if (!MEDIA.test(path.extname(slot.file)))
+  }
+
+  if (!MEDIA.test(path.extname(slot.file))) {
     throw new Error(
       `slot "${slot.id}": file must be .gif, .png, .jpg, .jpeg, .webp, .mp4 or .webm`,
     );
-  if (!inside(root, slot.file))
+  }
+
+  if (!inside(root, slot.file)) {
     throw new Error(`slot "${slot.id}": file is outside the project`);
-  if (articleDir && !inside(articleDir, slot.article))
+  }
+
+  if (articleDir && !inside(articleDir, slot.article)) {
     throw new Error(`slot "${slot.id}": article is outside ${articleDir}`);
+  }
 }
 
 const sha256 = (b: Buffer) => createHash('sha256').update(b).digest('hex');
@@ -442,15 +523,20 @@ export function destination(
   slot: DocsSlot,
   env: DocsDeps['env'] = {},
 ) {
-  if (target.type === 'markdown')
+  if (target.type === 'markdown') {
     return `markdown:${path.join(target.dir, slot.article)}`;
+  }
+
   if (target.type === 'confluence') {
     const site = URL.canParse(env.CONFLUENCE_BASE_URL ?? '')
       ? new URL(env.CONFLUENCE_BASE_URL!)
       : undefined;
+
     const host = site ? site.origin + site.pathname.replace(/\/+$/, '') : '';
+
     return `confluence:${host}/${slot.article}`;
   }
+
   return `${target.type}:${slot.article}`;
 }
 
@@ -463,10 +549,12 @@ export const publishedTo = (lock: DocsLock, slot: DocsSlot, to: string) =>
 export type FetchFn = typeof fetch;
 
 async function ok(res: Response, what: string): Promise<Response> {
-  if (!res.ok)
+  if (!res.ok) {
     throw new Error(
       `${what} failed: ${res.status} ${(await res.text()).slice(0, 300)}`,
     );
+  }
+
   return res;
 }
 
@@ -480,22 +568,27 @@ const videoEmbed = (slot: DocsSlot, markup: (src: string, label: string) => stri
 
 const firstSrc = (slot: DocsSlot, previous?: Published) => {
   const match = previous?.src ?? slot.replaces;
-  if (!match)
+
+  if (!match) {
     throw new Error(
       `slot "${slot.id}" has no "replaces" for its first publish`,
     );
+  }
+
   return match;
 };
 
 /** An article's title: a Markdown `# Title`, else an HTML `<h1>` with its tags and entities removed. */
 const titleOf = (body: string, fallback: string) => {
   const h1 = /<h1\b[^>]*>([\s\S]*?)<\/h1>/i.exec(body)?.[1];
+
   return /^#\s+(.+)$/m.exec(body)?.[1]?.trim() || (h1 && plainText(h1)) || fallback;
 };
 
 /** What `docs list` shows for one article body. */
 const refOf = (article: string, title: string, body: string, extra: Partial<ArticleRef> = {}): ArticleRef => {
   const sections = imageSections(body);
+
   return {
     article,
     title,
@@ -522,6 +615,7 @@ const helpScoutArticle = (raw: string) => {
   try {
     const parsed = JSON.parse(raw) as HelpScoutArticleFile & { article?: HelpScoutArticleFile };
     const a = parsed?.article ?? parsed;
+
     return typeof a?.text === 'string' ? (a as HelpScoutArticleFile & { text: string }) : undefined;
   } catch {
     return undefined;
@@ -534,12 +628,21 @@ const helpScoutArticle = (raw: string) => {
  */
 export function markdownTarget(dir: string): DocsTarget {
   const readArticle = (article: string): ArticleBody & Partial<ArticleRef> => {
-    if (!inside(dir, article)) throw new Error(`article "${article}" is outside ${dir}`);
+    if (!inside(dir, article)) {
+      throw new Error(`article "${article}" is outside ${dir}`);
+    }
+
     const raw = fs.readFileSync(path.join(dir, article), 'utf8');
+
     if (article.endsWith('.json')) {
       const a = helpScoutArticle(raw);
-      if (!a) throw new Error(`"${article}" is not a Help Scout article export`);
+
+      if (!a) {
+        throw new Error(`"${article}" is not a Help Scout article export`);
+      }
+
       const body = a.text;
+
       return {
         title: a.name || titleOf(body, article),
         url: a.publicUrl,
@@ -548,8 +651,10 @@ export function markdownTarget(dir: string): DocsTarget {
         updatedAt: a.updatedAt,
       };
     }
+
     return { title: titleOf(raw, article), url: urlIn(raw), body: raw };
   };
+
   return {
     async list() {
       return (
@@ -562,6 +667,7 @@ export function markdownTarget(dir: string): DocsTarget {
           .sort()
           .map((article) => {
             const { title, body, url, views, updatedAt } = readArticle(article);
+
             return refOf(article, title, body, {
               ...(url ? { url } : {}),
               ...(views !== undefined ? { views } : {}),
@@ -572,6 +678,7 @@ export function markdownTarget(dir: string): DocsTarget {
     },
     async read(article) {
       const { title, url, body } = readArticle(article);
+
       return { title, url, body };
     },
     // An export carries each article's link (see `urlIn`): the file with this one is the article.
@@ -581,21 +688,34 @@ export function markdownTarget(dir: string): DocsTarget {
     async image(article, src) {
       // Relative to the article, and only from inside the docs: a src is written by whoever edits it.
       const file = path.join(path.dirname(article), decodeURI(src.split(/[?#]/)[0]));
-      if (!inside(dir, article) || !inside(dir, file)) return undefined;
+
+      if (!inside(dir, article) || !inside(dir, file)) {
+        return undefined;
+      }
+
       const bytes = read(path.join(dir, file));
+
       return bytes && isMedia(bytes) ? bytes : undefined;
     },
     async publish(slot, media, previous) {
-      if (!inside(dir, slot.article))
+      if (!inside(dir, slot.article)) {
         throw new Error(`article "${slot.article}" is outside ${dir}`);
-      if (slot.article.endsWith('.json'))
+      }
+
+      if (slot.article.endsWith('.json')) {
         throw new Error(`article "${slot.article}" is an export to read; publish to the help centre`);
+      }
+
       const article = path.join(dir, slot.article);
       const src = `media/${slot.id}${path.extname(slot.file)}`;
-      if (!inside(dir, path.join(path.dirname(slot.article), src)))
+
+      if (!inside(dir, path.join(path.dirname(slot.article), src))) {
         throw new Error(`media for "${slot.id}" is outside ${dir}`);
+      }
+
       // Checked before the media is written: the article must still show exactly one image to replace.
       const body = fs.readFileSync(article, 'utf8');
+
       const next = replaceImage(
         body,
         firstSrc(slot, previous),
@@ -605,12 +725,17 @@ export function markdownTarget(dir: string): DocsTarget {
           (s, label) => `<video src="${s}" aria-label="${label}" controls muted loop playsinline></video>`,
         ),
       );
+
       fs.mkdirSync(path.join(path.dirname(article), 'media'), {
         recursive: true,
       });
       writeFresh(path.join(path.dirname(article), src), media);
+
       // Once published, the article already points at the file just overwritten.
-      if (next !== body) fs.writeFileSync(article, next);
+      if (next !== body) {
+        fs.writeFileSync(article, next);
+      }
+
       return { src };
     },
   };
@@ -620,31 +745,39 @@ export function markdownTarget(dir: string): DocsTarget {
 export function helpScoutTarget(
   apiKey: string,
   fetchFn: FetchFn = fetch,
-  collections?: string[],
+  collections?: Array<string>,
 ): DocsTarget {
   const base = 'https://docsapi.helpscout.net/v1';
+
   const auth = {
     Authorization: `Basic ${Buffer.from(`${apiKey}:X`).toString('base64')}`,
   };
+
   const get = async <T>(url: string): Promise<T> =>
     (
       await ok(await fetchFn(url, { headers: auth }), `GET ${url}`)
     ).json() as Promise<T>;
+
   /** Every item of a paged Help Scout collection response, e.g. `{ articles: { pages, items } }`. */
-  const all = async <T>(url: string, key: string): Promise<T[]> => {
-    const items: T[] = [];
+  const all = async <T>(url: string, key: string): Promise<Array<T>> => {
+    const items: Array<T> = [];
+
     for (let page = 1, pages = 1; page <= pages; page++) {
       const sep = url.includes('?') ? '&' : '?';
+
       const res = (
-        await get<Record<string, { pages: number; items: T[] }>>(
+        await get<Record<string, { pages: number; items: Array<T> }>>(
           `${url}${sep}page=${page}`,
         )
       )[key];
+
       pages = res.pages;
       items.push(...res.items);
     }
+
     return items;
   };
+
   return {
     // One request per article, in sequence.
     async list() {
@@ -653,7 +786,9 @@ export function helpScoutTarget(
         (await all<{ id: string }>(`${base}/collections`, 'collections')).map(
           (c) => c.id,
         );
-      const refs: ArticleRef[] = [];
+
+      const refs: Array<ArticleRef> = [];
+
       for (const id of ids) {
         const articles = await all<{
           id: string;
@@ -665,10 +800,12 @@ export function helpScoutTarget(
           `${base}/collections/${encodeURIComponent(id)}/articles?pageSize=100`,
           'articles',
         );
+
         for (const a of articles) {
           const { article } = await get<{ article: { text: string } }>(
             `${base}/articles/${encodeURIComponent(a.id)}`,
           );
+
           refs.push(
             refOf(a.id, a.name, article.text ?? '', {
               url: a.publicUrl,
@@ -678,28 +815,37 @@ export function helpScoutTarget(
           );
         }
       }
+
       return refs;
     },
     async read(id) {
       const { article } = await get<{
         article: { name: string; publicUrl?: string; text: string };
       }>(`${base}/articles/${encodeURIComponent(id)}`);
+
       return { title: article.name, url: article.publicUrl, body: article.text ?? '' };
     },
     // A public link is ".../article/16-how-to-create-payees"; the API takes the number for the id.
     async resolve(url) {
       const number = /\/article\/(\d+)/.exec(url)?.[1];
-      if (!number) return undefined;
+
+      if (!number) {
+        return undefined;
+      }
+
       const { article } = await get<{ article: { id: string } }>(`${base}/articles/${number}`);
+
       return article.id;
     },
     async publish(slot, media, previous) {
       const url = `${base}/articles/${encodeURIComponent(slot.article)}`;
+
       const { article } = (await (
         await ok(await fetchFn(url, { headers: auth }), `GET ${url}`)
       ).json()) as {
         article: { text: string };
       };
+
       const match = firstSrc(slot, previous);
       // Help Scout documents inline assets for images and links for other files.
       const embed = videoEmbed(slot, (s, label) => `<a href="${s}">Watch the video: ${label}</a>`);
@@ -714,6 +860,7 @@ export function helpScoutTarget(
         new Blob([new Uint8Array(media)]),
         `${slot.id}${path.extname(slot.file)}`,
       );
+
       const upload = await ok(
         await fetchFn(`${base}/assets/article`, {
           method: 'POST',
@@ -722,6 +869,7 @@ export function helpScoutTarget(
         }),
         'Help Scout asset upload',
       );
+
       const { filelink } = (await upload.json()) as { filelink: string };
       const text = replaceImage(article.text, match, filelink, embed);
       await ok(
@@ -732,6 +880,7 @@ export function helpScoutTarget(
         }),
         `PUT ${url}`,
       );
+
       return { src: filelink };
     },
   };
@@ -745,46 +894,60 @@ export function confluenceTarget(
   spaceId?: string,
 ): DocsTarget {
   const base = baseUrl.replace(/\/$/, '');
+
   const headers = {
     Authorization: `Basic ${Buffer.from(`${auth.email}:${auth.token}`).toString('base64')}`,
   };
+
   return {
     async list() {
-      if (!spaceId)
+      if (!spaceId) {
         throw new Error('docs list needs "spaceId" in the confluence target');
+      }
+
       type Page = {
         id: string;
         title: string;
         body: { storage: { value: string } };
         _links: { webui: string };
       };
-      const refs: ArticleRef[] = [];
+
+      const refs: Array<ArticleRef> = [];
+
       let next: string | undefined =
         `${base}/api/v2/spaces/${encodeURIComponent(spaceId)}/pages?body-format=storage&limit=250`;
+
       while (next) {
         const res = (await (
           await ok(await fetchFn(next, { headers }), `GET ${next}`)
         ).json()) as {
-          results: Page[];
+          results: Array<Page>;
           _links?: { next?: string };
         };
-        for (const p of res.results)
+
+        for (const p of res.results) {
           refs.push(
             refOf(p.id, p.title, p.body.storage.value, {
               url: `${base}${p._links.webui}`,
             }),
           );
+        }
+
         // `next` is a path from the site root ("/wiki/api/v2/…"); only follow it on the same host.
         next = res._links?.next
           ? new URL(res._links.next, base).href
           : undefined;
-        if (next && new URL(next).origin !== new URL(base).origin)
+
+        if (next && new URL(next).origin !== new URL(base).origin) {
           next = undefined;
+        }
       }
+
       return refs;
     },
     async read(id) {
       const url = `${base}/api/v2/pages/${encodeURIComponent(id)}?body-format=storage`;
+
       const page = (await (
         await ok(await fetchFn(url, { headers }), `GET ${url}`)
       ).json()) as {
@@ -792,6 +955,7 @@ export function confluenceTarget(
         body: { storage: { value: string } };
         _links: { webui: string };
       };
+
       return {
         title: page.title,
         url: `${base}${page._links.webui}`,
@@ -800,28 +964,43 @@ export function confluenceTarget(
     },
     // ".../wiki/spaces/ENG/pages/123/Title" on this site only: a page id means nothing on another.
     async resolve(url) {
-      if (!URL.canParse(url) || new URL(url).origin !== new URL(base).origin) return undefined;
+      if (!URL.canParse(url) || new URL(url).origin !== new URL(base).origin) {
+        return undefined;
+      }
+
       return /\/pages\/(\d+)/.exec(new URL(url).pathname)?.[1];
     },
     async image(id, filename) {
       const list = `${base}/rest/api/content/${encodeURIComponent(id)}/child/attachment?filename=${encodeURIComponent(filename)}`;
+
       const found = (await (
         await ok(await fetchFn(list, { headers }), `GET ${list}`)
-      ).json()) as { results: { _links: { download: string } }[] };
+      ).json()) as { results: Array<{ _links: { download: string } }> };
+
       const download = found.results[0]?._links.download;
+
       // The download link is a path under the site; never follow it, with credentials, elsewhere.
-      if (!download?.startsWith('/')) return undefined;
+      if (!download?.startsWith('/')) {
+        return undefined;
+      }
+
       const url = new URL(`${base}${download}`);
-      if (url.origin !== new URL(base).origin) return undefined;
+
+      if (url.origin !== new URL(base).origin) {
+        return undefined;
+      }
+
       const bytes = Buffer.from(
         await (await ok(await fetchFn(url.href, { headers }), `GET ${url}`)).arrayBuffer(),
       );
+
       return isMedia(bytes) ? bytes : undefined;
     },
     async publish(slot, media, previous) {
       const page = encodeURIComponent(slot.article);
       const src = `${slot.id}${path.extname(slot.file)}`;
       const url = `${base}/api/v2/pages/${page}`;
+
       const current = (await (
         await ok(
           await fetchFn(`${url}?body-format=storage`, { headers }),
@@ -832,6 +1011,7 @@ export function confluenceTarget(
         version: { number: number };
         body: { storage: { value: string } };
       };
+
       // Checked before the upload: the page must still show exactly one image to replace.
       const value = replaceImage(
         current.body.storage.value,
@@ -843,6 +1023,7 @@ export function confluenceTarget(
             `<ac:link><ri:attachment ri:filename="${s}"/><ac:link-body>Watch the video: ${label}</ac:link-body></ac:link>`,
         ),
       );
+
       const form = new FormData();
       form.set('file', new Blob([new Uint8Array(media)]), src);
       await ok(
@@ -853,8 +1034,12 @@ export function confluenceTarget(
         }),
         'Confluence attachment upload',
       );
+
       // Once published, the page already shows the attachment just re-uploaded.
-      if (value === current.body.storage.value) return { src };
+      if (value === current.body.storage.value) {
+        return { src };
+      }
+
       await ok(
         await fetchFn(url, {
           method: 'PUT',
@@ -872,6 +1057,7 @@ export function confluenceTarget(
         }),
         `PUT ${url}`,
       );
+
       return { src };
     },
   };
@@ -931,13 +1117,21 @@ function makeTarget(
   env: DocsDeps['env'],
 ): DocsTarget {
   const t = config.target;
-  if (t.type === 'markdown') return markdownTarget(path.resolve(root, t.dir));
+
+  if (t.type === 'markdown') {
+    return markdownTarget(path.resolve(root, t.dir));
+  }
+
   if (t.type === 'helpscout') {
-    if (!env.HELPSCOUT_API_KEY)
+    if (!env.HELPSCOUT_API_KEY) {
       throw new Error('HELPSCOUT_API_KEY is required for a helpscout target');
+    }
+
     return helpScoutTarget(env.HELPSCOUT_API_KEY, fetch, t.collections);
   }
+
   const baseUrl = env.CONFLUENCE_BASE_URL;
+
   if (
     !baseUrl?.startsWith('https://') ||
     !env.CONFLUENCE_EMAIL ||
@@ -947,6 +1141,7 @@ function makeTarget(
       'CONFLUENCE_BASE_URL (https://…), CONFLUENCE_EMAIL and CONFLUENCE_TOKEN are required for a confluence target',
     );
   }
+
   return confluenceTarget(
     baseUrl,
     { email: env.CONFLUENCE_EMAIL, token: env.CONFLUENCE_TOKEN },
@@ -959,14 +1154,14 @@ function makeTarget(
 export interface ReportedScenario {
   title: string;
   status: string;
-  tags?: string[];
-  steps?: { keyword: string; text: string }[];
+  tags?: Array<string>;
+  steps?: Array<{ keyword: string; text: string }>;
 }
 
 const readScenarios = (reportPath: string) =>
   (
     JSON.parse(fs.readFileSync(reportPath, 'utf8')) as {
-      features: { scenarios: ReportedScenario[] }[];
+      features: Array<{ scenarios: Array<ReportedScenario> }>;
     }
   ).features.flatMap((f) => f.scenarios);
 
@@ -976,19 +1171,22 @@ const readScenarios = (reportPath: string) =>
  */
 export function scenarioFor(
   slot: DocsSlot,
-  scenarios: ReportedScenario[],
+  scenarios: Array<ReportedScenario>,
 ): ReportedScenario | undefined {
   const found = slot.tag
     ? scenarios.filter((s) => s.tags?.includes(slot.tag!))
     : slot.scenario
       ? scenarios.filter((s) => s.title === slot.scenario)
       : [];
-  if (found.length > 1)
+
+  if (found.length > 1) {
     throw new Error(
       slot.tag
         ? `slot "${slot.id}": several scenarios are tagged "${slot.tag}"; tag one`
         : `slot "${slot.id}": several scenarios are titled "${slot.scenario}"; give it a unique title`,
     );
+  }
+
   return found[0];
 }
 
@@ -1000,11 +1198,19 @@ export function slotStatus(
   scenario?: ReportedScenario | null,
   approved?: boolean,
 ): SlotStatus {
-  if (!media) return 'no media';
+  if (!media) {
+    return 'no media';
+  }
+
   // `null`: the run was read and the slot's scenario is not in it.
-  if ((slot.scenario || slot.tag) && scenario !== undefined && scenario?.status !== 'passed')
+  if ((slot.scenario || slot.tag) && scenario !== undefined && scenario?.status !== 'passed') {
     return 'failing';
-  if (previous?.sha256 === sha256(media)) return 'published';
+  }
+
+  if (previous?.sha256 === sha256(media)) {
+    return 'published';
+  }
+
   return approved === false ? 'unapproved' : 'changed';
 }
 
@@ -1025,7 +1231,7 @@ const stepLines = (scenario?: ReportedScenario | null) =>
   (scenario?.steps ?? []).map((s) => `${s.keyword} ${s.text}`);
 
 export async function runDocs(
-  rawArgs: string[],
+  rawArgs: Array<string>,
   depsOverride: Partial<DocsDeps> = {},
 ): Promise<number> {
   const deps: DocsDeps = {
@@ -1035,7 +1241,9 @@ export async function runDocs(
     now: () => new Date(),
     ...depsOverride,
   };
+
   let parsed;
+
   try {
     parsed = parseArgs({
       args: rawArgs,
@@ -1060,15 +1268,19 @@ export async function runDocs(
   } catch (err) {
     deps.error(message(err));
     deps.error(HELP);
+
     return 4;
   }
+
   const [command, ...names] = parsed.positionals;
   const opts = parsed.values;
+
   if (
     opts.help ||
     !['list', 'add', 'status', 'review', 'approve', 'publish'].includes(command ?? '')
   ) {
     (opts.help ? deps.log : deps.error)(HELP);
+
     return opts.help ? 0 : 4;
   }
 
@@ -1076,6 +1288,7 @@ export async function runDocs(
   // media as live where it never went.
   if (opts.from && command !== 'list' && command !== 'add') {
     deps.error(`--from reads a local export; it only works with list and add, not ${command}.`);
+
     return 4;
   }
 
@@ -1084,40 +1297,55 @@ export async function runDocs(
   const lockPath = path.join(root, 'docs.lock.json');
   const approvalsPath = path.join(root, 'docs.approvals.json');
   let config: DocsConfig;
+
   try {
     config = JSON.parse(fs.readFileSync(configPath, 'utf8')) as DocsConfig;
   } catch (err) {
     deps.error(`Cannot read ${configPath}: ${message(err)}`);
+
     return 4;
   }
-  for (const file of [lockPath, approvalsPath])
+
+  for (const file of [lockPath, approvalsPath]) {
     if (!inside(root, file)) {
       deps.error(`${file} links outside the project`);
+
       return 4;
     }
+  }
+
   const lock = readJson<DocsLock>(lockPath);
   const approvals = readJson<DocsApprovals>(approvalsPath);
+
   // `--from` is the caller's own choice, so it may sit beside the project; docs.json's dir may not.
   if (config.target.type === 'markdown' && !inside(root, config.target.dir)) {
     deps.error(`target dir "${config.target.dir}" is outside the project`);
+
     return 4;
   }
+
   if (opts.from && !fs.existsSync(path.resolve(root, opts.from))) {
     deps.error(`--from ${opts.from}: no such folder`);
+
     return 4;
   }
+
   const target = () =>
     deps.target ??
     (opts.from
       ? markdownTarget(path.resolve(root, opts.from))
       : makeTarget(config, root, deps.env));
 
-  if (command === 'list')
+  if (command === 'list') {
     return listArticles(config, lock, opts, target, deps);
-  if (command === 'add')
+  }
+
+  if (command === 'add') {
     return addSlot(config, configPath, root, names[0], opts, target, deps);
+  }
 
   const needsRun = config.slots.some((s) => s.scenario || s.tag);
+
   if (
     (command === 'publish' || command === 'approve') &&
     needsRun &&
@@ -1126,54 +1354,72 @@ export async function runDocs(
     deps.error(
       `Slots name scenarios: pass --report so only passed scenarios are ${command === 'publish' ? 'published' : 'approved'}.`,
     );
+
     return 4;
   }
+
   const scenarios = opts.report
     ? readScenarios(path.resolve(opts.report))
     : undefined;
+
   const slots = config.slots.filter((s) =>
     command === 'approve'
       ? names.includes(s.id)
       : !opts.only || s.id === opts.only,
   );
+
   if (command === 'approve') {
     const unknown = names.filter((n) => !config.slots.some((s) => s.id === n));
+
     if (!names.length || unknown.length) {
       deps.error(
         names.length
           ? `No slot ${unknown.map((n) => `"${n}"`).join(', ')} in docs.json`
           : 'Name the slots to approve: docs approve <slot>…',
       );
+
       return 4;
     }
   }
+
   const articleDir =
     config.target.type === 'markdown'
       ? path.resolve(root, config.target.dir)
       : undefined;
+
   let rows;
+
   try {
     for (const slot of slots) {
       checkSlot(slot, root, articleDir);
       // The file goes to a public help centre: only real media leaves the project.
       const media = read(path.resolve(root, slot.file));
-      if (media && !isMedia(media))
+
+      if (media && !isMedia(media)) {
         throw new Error(
           `slot "${slot.id}": ${slot.file} is not an image or video`,
         );
+      }
     }
+
     // Two slots with one id would share a media file and a lock entry, each overwriting the other.
     const ids = config.slots.map((s) => s.id);
     const dup = ids.find((id, i) => ids.indexOf(id) !== i);
-    if (dup) throw new Error(`slot id "${dup}" is used twice`);
+
+    if (dup) {
+      throw new Error(`slot id "${dup}" is used twice`);
+    }
+
     rows = slots.map((slot) => {
       const media = read(path.resolve(root, slot.file));
       const to = destination(config.target, slot, deps.env);
       const previous = publishedTo(lock, slot, to);
       const scenario = scenarios && (scenarioFor(slot, scenarios) ?? null);
+
       const approved = config.approval
         ? !!media && approvals[slot.id]?.sha256 === sha256(media)
         : undefined;
+
       return {
         slot,
         media,
@@ -1185,59 +1431,88 @@ export async function runDocs(
     });
   } catch (err) {
     deps.error(message(err));
+
     return 4;
   }
 
-  if (command === 'status') return showStatus(rows, opts, target, deps);
-  if (command === 'review')
+  if (command === 'status') {
+    return showStatus(rows, opts, target, deps);
+  }
+
+  if (command === 'review') {
     return writeReview(rows, path.resolve(opts.out!), approveCommand(opts), target, deps, opts.json);
+  }
 
   if (command === 'approve') {
     const result = {
-      approved: [] as { id: string; sha256: string; by: string }[],
-      refused: [] as { id: string; status: SlotStatus }[],
+      approved: [] as Array<{ id: string; sha256: string; by: string }>,
+      refused: [] as Array<{ id: string; status: SlotStatus }>,
     };
+
     for (const { slot, media, status } of rows) {
       if (status === 'no media' || status === 'failing') {
         result.refused.push({ id: slot.id, status });
-        if (!opts.json) deps.error(`refused  ${slot.id}: ${status}`);
+
+        if (!opts.json) {
+          deps.error(`refused  ${slot.id}: ${status}`);
+        }
+
         continue;
       }
+
       approvals[slot.id] = {
         sha256: sha256(media!),
         by: opts.by ?? deps.env.GIT_AUTHOR_NAME ?? deps.env.USER ?? 'unknown',
         approvedAt: deps.now().toISOString(),
       };
       result.approved.push({ id: slot.id, sha256: approvals[slot.id].sha256, by: approvals[slot.id].by });
-      if (!opts.json) deps.log(`approve  ${slot.id} (${approvals[slot.id].by})`);
+
+      if (!opts.json) {
+        deps.log(`approve  ${slot.id} (${approvals[slot.id].by})`);
+      }
     }
+
     writeJson(approvalsPath, approvals);
-    if (opts.json) deps.log(JSON.stringify(result, null, 2));
+
+    if (opts.json) {
+      deps.log(JSON.stringify(result, null, 2));
+    }
+
     return result.refused.length ? 1 : 0;
   }
 
   let publishTo: DocsTarget;
+
   try {
     publishTo = target();
   } catch (err) {
     deps.error(message(err));
+
     return 4;
   }
+
   const result = {
-    published: [] as { id: string; src: string; sha256: string }[],
-    skipped: [] as { id: string; status: SlotStatus }[],
-    failed: [] as { id: string; error: string }[],
+    published: [] as Array<{ id: string; src: string; sha256: string }>,
+    skipped: [] as Array<{ id: string; status: SlotStatus }>,
+    failed: [] as Array<{ id: string; error: string }>,
   };
+
   for (const { slot, media, to, previous, scenario, status } of rows) {
     if (status !== 'changed') {
       result.skipped.push({ id: slot.id, status });
-      if (!opts.json) deps.log(`skip     ${slot.id}: ${status}`);
+
+      if (!opts.json) {
+        deps.log(`skip     ${slot.id}: ${status}`);
+      }
+
       continue;
     }
+
     try {
       const { src } = await publishTo.publish(slot, media!, previous);
       // The steps the article says now, so `status --wording` notices when it stops saying them.
-      let quoted: string[] | undefined;
+      let quoted: Array<string> | undefined;
+
       if (scenario?.steps?.length) {
         try {
           const { body } = await publishTo.read(slot.article);
@@ -1246,6 +1521,7 @@ export async function runDocs(
           // The media is out; only the wording check misses this article.
         }
       }
+
       lock[slot.id] = {
         to,
         src,
@@ -1256,13 +1532,23 @@ export async function runDocs(
       // Written per slot, so a failure later in the list never forgets what already went out.
       writeJson(lockPath, lock);
       result.published.push({ id: slot.id, src, sha256: lock[slot.id].sha256 });
-      if (!opts.json) deps.log(`publish  ${slot.id} → ${src}`);
+
+      if (!opts.json) {
+        deps.log(`publish  ${slot.id} → ${src}`);
+      }
     } catch (err) {
       result.failed.push({ id: slot.id, error: message(err) });
-      if (!opts.json) deps.error(`failed   ${slot.id}: ${message(err)}`);
+
+      if (!opts.json) {
+        deps.error(`failed   ${slot.id}: ${message(err)}`);
+      }
     }
   }
-  if (opts.json) deps.log(JSON.stringify(result, null, 2));
+
+  if (opts.json) {
+    deps.log(JSON.stringify(result, null, 2));
+  }
+
   return result.failed.length ? 1 : 0;
 }
 
@@ -1275,33 +1561,44 @@ type SlotRow = {
 };
 
 async function showStatus(
-  rows: SlotRow[],
+  rows: Array<SlotRow>,
   opts: { json?: boolean; wording?: boolean },
   target: () => DocsTarget,
   deps: DocsDeps,
 ): Promise<number> {
   // Which quoted steps each published article no longer says.
-  const reworded = new Map<string, string[]>();
+  const reworded = new Map<string, Array<string>>();
+
   if (opts.wording) {
     let t: DocsTarget;
+
     try {
       t = target();
     } catch (err) {
       deps.error(message(err));
+
       return 4;
     }
+
     for (const { slot, previous } of rows) {
-      if (!previous?.quoted?.length) continue;
+      if (!previous?.quoted?.length) {
+        continue;
+      }
+
       try {
         const { body } = await t.read(slot.article);
         const still = new Set(quotedIn(body, previous.quoted));
         const gone = previous.quoted.filter((q) => !still.has(q));
-        if (gone.length) reworded.set(slot.id, gone);
+
+        if (gone.length) {
+          reworded.set(slot.id, gone);
+        }
       } catch (err) {
         deps.error(`cannot read ${slot.article} for ${slot.id}: ${message(err)}`);
       }
     }
   }
+
   if (opts.json) {
     deps.log(
       JSON.stringify(
@@ -1318,10 +1615,13 @@ async function showStatus(
   } else {
     for (const r of rows) {
       deps.log(`${r.status.padEnd(10)} ${r.slot.id}  (${r.slot.article})`);
-      for (const q of reworded.get(r.slot.id) ?? [])
+
+      for (const q of reworded.get(r.slot.id) ?? []) {
         deps.log(`           the article no longer says: "${q}"`);
+      }
     }
   }
+
   return 0;
 }
 
@@ -1345,6 +1645,7 @@ const MIME: Record<string, string> = {
 function mediaTag(file: string, bytes: Buffer, alt: string) {
   const type = MIME[path.extname(file).toLowerCase()] ?? 'application/octet-stream';
   const src = `data:${type};base64,${bytes.toString('base64')}`;
+
   return type.startsWith('video/')
     ? `<video src="${src}" controls muted loop playsinline></video>`
     : `<img src="${src}" alt="${escapeHtml(alt)}">`;
@@ -1370,7 +1671,7 @@ const approveCommand =
 
 /** One HTML page a reviewer opens anywhere: the article's image beside the new one, per slot. */
 async function writeReview(
-  rows: SlotRow[],
+  rows: Array<SlotRow>,
   out: string,
   approve: (slot: string) => string,
   target: () => DocsTarget,
@@ -1378,27 +1679,35 @@ async function writeReview(
   json?: boolean,
 ): Promise<number> {
   let t: DocsTarget | undefined;
+
   try {
     t = target();
   } catch (err) {
     deps.error(`${message(err)}: the page shows the new media without the article`);
   }
+
   const shown = rows.filter((r) => r.media);
-  const sections: string[] = [];
+  const sections: Array<string> = [];
+
   for (const r of shown) {
     let article: ArticleBody | undefined;
+
     try {
       article = await t?.read(r.slot.article);
     } catch (err) {
       deps.error(`cannot read ${r.slot.article}: ${message(err)}`);
     }
+
     const match = r.previous?.src ?? r.slot.replaces;
+
     const section = article
       ? imageSections(article.body).find((s) => match && s.src.includes(match))
       : undefined;
+
     // An absolute URL shows as is; a relative path or attachment only resolves inside the help
     // centre, so its bytes go into the page.
     let bytes: Buffer | undefined;
+
     if (section && !/^https?:\/\//.test(section.src)) {
       try {
         bytes = await t?.image?.(r.slot.article, section.src);
@@ -1406,6 +1715,7 @@ async function writeReview(
         deps.error(`cannot read ${section.src}: ${message(err)}`);
       }
     }
+
     const current = !section
       ? '<p class="none">Not found in the article</p>'
       : /^https?:\/\//.test(section.src)
@@ -1415,6 +1725,7 @@ async function writeReview(
         : bytes
           ? mediaTag(section.src, bytes, 'Current image')
           : `<p class="none">${escapeHtml(section.src)}</p>`;
+
     const steps = stepLines(r.scenario);
     sections.push(`<section>
   <h2>${escapeHtml(r.slot.id)} <span class="status ${r.status.replace(' ', '-')}">${escapeHtml(r.status)}</span></h2>
@@ -1428,6 +1739,7 @@ async function writeReview(
   <p class="approve">Approve: <code>${escapeHtml(approve(r.slot.id))}</code></p>
 </section>`);
   }
+
   const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: https: http:; media-src data:; style-src 'unsafe-inline'">
@@ -1449,10 +1761,16 @@ figure { margin: 0; } img, video { max-width: 100%; border: 1px solid var(--line
 ${sections.join('\n')}
 </body></html>
 `;
+
   writeFresh(out, Buffer.from(html));
-  if (json)
+
+  if (json) {
     deps.log(JSON.stringify({ out, slots: shown.map((r) => ({ id: r.slot.id, status: r.status })) }, null, 2));
-  else deps.log(`wrote ${out} (${shown.length} slot(s))`);
+  }
+  else {
+    deps.log(`wrote ${out} (${shown.length} slot(s))`);
+  }
+
   return 0;
 }
 
@@ -1467,27 +1785,40 @@ async function addSlot(
   deps: DocsDeps,
 ): Promise<number> {
   const n = Number(opts.image);
+
   if (!article || !Number.isInteger(n) || n < 1) {
     deps.error('Usage: docs add <article | link> --image <n> (the nth image, from 1)');
+
     return 4;
   }
+
   // A link as people share it: the target says which article that is.
   if (/^https?:\/\//i.test(article)) {
     let resolved: string | undefined;
+
     try {
       const t = target();
-      if (!t.resolve) throw new Error('this target cannot look up an article from a link');
+
+      if (!t.resolve) {
+        throw new Error('this target cannot look up an article from a link');
+      }
+
       resolved = await t.resolve(article);
     } catch (err) {
       deps.error(message(err));
+
       return 1;
     }
+
     if (!resolved) {
       deps.error(`${article} is not an article in this help centre`);
+
       return 4;
     }
+
     article = resolved;
   }
+
   // From an export, `42` reads `42.html`; the slot still names the article as the target does:
   // a remote target knows `collection/42.html` as `42`.
   const file =
@@ -1495,37 +1826,55 @@ async function addSlot(
       ? ['', '.html', '.md', '.mdx', '.json'].map((ext) => article + ext)
           .find((f) => fs.existsSync(path.resolve(root, opts.from!, f))) ?? article
       : article;
-  if (opts.from && config.target.type !== 'markdown')
+
+  if (opts.from && config.target.type !== 'markdown') {
     article = path.basename(article).replace(ARTICLE_FILE, '');
+  }
+
   let found: ArticleBody;
+
   try {
     found = await target().read(file);
   } catch (err) {
     deps.error(message(err));
+
     return 1;
   }
+
   const sections = imageSections(found.body);
   const image = sections[n - 1];
+
   if (!image) {
     deps.error(`"${found.title}" has ${sections.length} image(s), not ${n}`);
+
     return 4;
   }
+
   // The title names the scenario and the video it renders, so no two slots may share it: a second
   // image under one heading becomes "<heading> 2". A --scenario that is taken is refused instead.
   const videoFor = (t: string) => `reports/video/${scenarioSlug(t)}.mp4`;
+
   const taken = (t: string) =>
     config.slots.some((s) => s.scenario === t || s.file === videoFor(t));
+
   const base = (image.heading || found.title).toLowerCase();
   let title = opts.scenario ?? base;
+
   if (opts.scenario && taken(title)) {
     deps.error(`scenario "${title}" is used by another slot already; pass a different --scenario`);
+
     return 4;
   }
-  for (let k = 2; taken(title); k++) title = `${base} ${k}`;
+
+  for (let k = 2; taken(title); k++) {
+    title = `${base} ${k}`;
+  }
+
   const id = opts.id ?? scenarioSlug(title);
   const name = path.basename(image.src.split(/[?#]/)[0]);
   // `replaces` must name one image only; the whole src does when the filename is shared.
   const replaces = sections.filter((s) => s.src.includes(name)).length === 1 ? name : image.src;
+
   const slot: DocsSlot = {
     id,
     article,
@@ -1533,20 +1882,29 @@ async function addSlot(
     replaces,
     scenario: title,
   };
+
   try {
     checkSlot(slot, root);
-    if (config.slots.some((s) => s.id === id))
+
+    if (config.slots.some((s) => s.id === id)) {
       throw new Error(`slot id "${id}" is used already; pass --id`);
+    }
   } catch (err) {
     deps.error(message(err));
+
     return 4;
   }
+
   config.slots.push(slot);
   fs.writeFileSync(configPath, JSON.stringify(config, null, 2) + '\n');
   // One step per sentence, and a short section gets an outcome step.
   const steps = sentences(image.text);
   const lines = [...(steps.length ? steps : ['TODO: the first step'])];
-  if (lines.length < 2) lines.push('TODO: what the viewer sees once it is done');
+
+  if (lines.length < 2) {
+    lines.push('TODO: what the viewer sees once it is done');
+  }
+
   const stub = [
     `// ${webUrl(found.url) ?? article}`,
     `test(${JSON.stringify(title)}, async ({ page }, testInfo) => {`,
@@ -1558,6 +1916,7 @@ async function addSlot(
     ]),
     '});',
   ].join('\n');
+
   if (opts.json) {
     deps.log(
       JSON.stringify(
@@ -1571,11 +1930,14 @@ async function addSlot(
         2,
       ),
     );
+
     return 0;
   }
+
   deps.log(`Added slot "${id}" to ${path.basename(configPath)}: ${found.title}${image.heading ? ` › ${image.heading}` : ''}, image ${n}.`);
   deps.log('');
   deps.log(stub);
+
   return 0;
 }
 
@@ -1587,6 +1949,7 @@ export const csvCell = (v: string | number) => {
   const s = String(v);
   // A leading = + - @, tab or carriage return can run as a formula in a spreadsheet.
   const safe = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
+
   return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
 };
 
@@ -1607,23 +1970,30 @@ async function listArticles(
   target: () => DocsTarget,
   deps: DocsDeps,
 ): Promise<number> {
-  let refs: ArticleRef[];
+  let refs: Array<ArticleRef>;
+
   try {
     refs = await target().list();
   } catch (err) {
     deps.error(message(err));
+
     return 1;
   }
+
   const only = flags.only?.toLowerCase().replace(/^\./, '');
+
   const rows = refs.map((ref) => {
     const slots = config.slots.filter((s) => sameArticle(s.article, ref.article));
+
     const coveredBy = (img: string) =>
       slots.find((s) =>
         covers(s, img, publishedTo(lock, s, destination(config.target, s, deps.env))),
       );
+
     const images = ref.images
       .map((src, i) => ({ src, heading: ref.headings?.[i] ?? '', slot: coveredBy(src)?.id }))
       .filter((img) => !only || kindOf(img.src) === only);
+
     return {
       ...ref,
       images: images.map((i) => i.src),
@@ -1633,20 +2003,26 @@ async function listArticles(
       detail: images,
     };
   });
-  if (flags.json)
+
+  if (flags.json) {
     deps.log(JSON.stringify(rows.map(({ detail: _, ...r }) => r), null, 2));
+  }
   else if (flags.csv && flags.images) {
     deps.log('article,title,url,views,heading,image,type,slot');
-    for (const r of rows)
-      for (const img of r.detail)
+
+    for (const r of rows) {
+      for (const img of r.detail) {
         deps.log(
           [r.article, r.title, r.url ?? '', r.views ?? '', img.heading, img.src, kindOf(img.src), img.slot ?? '']
             .map(csvCell)
             .join(','),
         );
+      }
+    }
   } else if (flags.csv) {
     deps.log('article,title,url,images,slots,uncovered,gifs,views,updated');
-    for (const r of rows)
+
+    for (const r of rows) {
       deps.log(
         [
           r.article,
@@ -1662,16 +2038,20 @@ async function listArticles(
           .map(csvCell)
           .join(','),
       );
+    }
   } else {
-    for (const r of rows)
+    for (const r of rows) {
       deps.log(
         `${String(r.images.length).padStart(3)} images  ${String(r.uncovered.length).padStart(3)} uncovered  ${r.title}  (${r.article})`,
       );
+    }
+
     const images = rows.reduce((n, r) => n + r.images.length, 0);
     const uncovered = rows.reduce((n, r) => n + r.uncovered.length, 0);
     deps.log(
       `${rows.length} articles, ${images} images, ${uncovered} not covered by a slot`,
     );
   }
+
   return 0;
 }

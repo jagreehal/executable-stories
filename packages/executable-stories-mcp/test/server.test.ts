@@ -55,13 +55,17 @@ async function connect(reportsDir: string): Promise<Client> {
   const server = (
     await createServerFactory({ version: '0.0.0-test', reportsDir })
   )();
+
   const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
   await server.connect(serverSide);
+
   const client = new Client({
     name: 'executable-stories-mcp-tests',
     version: '0.0.0',
   });
+
   await client.connect(clientSide);
+
   return client;
 }
 
@@ -125,10 +129,12 @@ describe('executable-stories-mcp', () => {
       'list_scenarios',
       'run_scenarios',
     ]);
-    for (const tool of tools)
+
+    for (const tool of tools) {
       expect(tool.annotations?.readOnlyHint).toBe(
         !['run_scenarios', 'cancel_run'].includes(tool.name),
       );
+    }
   });
 
   it('tells the agent where to start when it connects', () => {
@@ -140,6 +146,7 @@ describe('executable-stories-mcp', () => {
       name: 'get_failing_scenarios',
       arguments: {},
     });
+
     expect(result.structuredContent).toEqual(JSON.parse(textOf(result)));
   });
 
@@ -149,6 +156,7 @@ describe('executable-stories-mcp', () => {
         await client.callTool({ name: 'get_failing_scenarios', arguments: {} }),
       ),
     );
+
     expect(body.total).toBe(1);
     expect(body.scenarios[0]).toMatchObject({
       title: 'rejects a negative quantity',
@@ -162,6 +170,7 @@ describe('executable-stories-mcp', () => {
       name: 'list_scenarios',
       arguments: { sourceFiles: ['login'] },
     });
+
     expect(
       JSON.parse(textOf(result)).scenarios.map(
         (s: { title: string }) => s.title,
@@ -174,11 +183,14 @@ describe('executable-stories-mcp', () => {
       name: 'get_scenario',
       arguments: { idOrTitle: 'signs in' },
     });
+
     expect(JSON.parse(textOf(found)).scenario.title).toBe('signs in');
+
     const missing = await client.callTool({
       name: 'get_scenario',
       arguments: { idOrTitle: 'nope' },
     });
+
     expect(missing.isError).toBe(true);
     expect(textOf(missing)).toContain('list_scenarios');
   });
@@ -190,11 +202,13 @@ describe('executable-stories-mcp', () => {
         { scenario: 'finds a product', status: 'passed' },
       ]),
     );
+
     const summary = JSON.parse(
       textOf(
         await client.callTool({ name: 'get_feature_summary', arguments: {} }),
       ),
     );
+
     expect(summary.summary.total).toBe(4);
     rmSync(join(dir, 'search.json'));
   });
@@ -202,10 +216,12 @@ describe('executable-stories-mcp', () => {
   it('tells the agent to run the tests when there are no reports', async () => {
     const empty = mkdtempSync(join(tmpdir(), 'es-mcp-empty-'));
     const other = await connect(empty);
+
     const result = await other.callTool({
       name: 'get_failing_scenarios',
       arguments: {},
     });
+
     expect(result.isError).toBe(true);
     expect(textOf(result)).toContain('No per-file reports');
     await other.close();
@@ -216,11 +232,13 @@ describe('executable-stories-mcp', () => {
     const broken = mkdtempSync(join(tmpdir(), 'es-mcp-unreadable-'));
     writeFileSync(join(broken, 'cart.json'), '{');
     const other = await connect(broken);
+
     try {
       const result = await other.callTool({
         name: 'get_failing_scenarios',
         arguments: {},
       });
+
       expect(result.isError).toBe(true);
     } finally {
       await other.close();
@@ -230,6 +248,7 @@ describe('executable-stories-mcp', () => {
 
   it('names unreadable reports in a warning when the rest still answer', async () => {
     writeFileSync(join(dir, 'broken.json'), '{');
+
     try {
       const body = JSON.parse(
         textOf(
@@ -239,8 +258,10 @@ describe('executable-stories-mcp', () => {
           }),
         ),
       );
+
       expect(body.total).toBe(1);
       expect(body.warnings).toEqual([expect.stringContaining('broken.json')]);
+
       const one = JSON.parse(
         textOf(
           await client.callTool({
@@ -249,25 +270,30 @@ describe('executable-stories-mcp', () => {
           }),
         ),
       );
+
       expect(one.warnings).toEqual([expect.stringContaining('Partial result')]);
     } finally {
       rmSync(join(dir, 'broken.json'));
     }
+
     const clean = JSON.parse(
       textOf(
         await client.callTool({ name: 'get_failing_scenarios', arguments: {} }),
       ),
     );
+
     expect(clean).not.toHaveProperty('warnings');
   });
 
   it('names unreadable reports when a scenario cannot be found in a partial suite', async () => {
     writeFileSync(join(dir, 'broken.json'), '{');
+
     try {
       const result = await client.callTool({
         name: 'get_scenario',
         arguments: { idOrTitle: 'a scenario from the unreadable report' },
       });
+
       expect(result.isError).toBe(true);
       expect(textOf(result)).toContain('broken.json');
     } finally {
@@ -280,6 +306,7 @@ describe('executable-stories-mcp', () => {
       { method: 'skills/list', params: {} } as never,
       z.looseObject({ skills: z.array(z.looseObject({ uri: z.string() })) }),
     );
+
     expect(list.skills.map((s) => s.uri).sort()).toEqual(
       expectedSkills.map((name) => `skill://${name}/SKILL.md`).sort(),
     );
@@ -296,10 +323,13 @@ describe('executable-stories-mcp', () => {
     const read = await client.readResource({
       uri: 'skill://interactive-explainer/SKILL.md',
     });
+
     expect((read.contents[0] as { text: string }).text).toContain('story.html');
+
     const reference = await client.readResource({
       uri: 'skill://formatters-cli/REFERENCE.md',
     });
+
     expect(
       (reference.contents[0] as { text: string }).text.length,
     ).toBeGreaterThan(0);
@@ -310,6 +340,7 @@ describe('readSkillFiles', () => {
   it('turns a metadata list into a string, as the Skills extension requires', () => {
     const md =
       '---\nname: x\ndescription: y\nmetadata:\n  library: lib\n  sources:\n    - "a.ts"\n    - "b.ts"\n---\n\n# X\n';
+
     expect(withStringMetadata(md)).toBe(
       '---\nname: x\ndescription: y\nmetadata:\n  library: lib\n  sources: a.ts, b.ts\n---\n\n# X\n',
     );
@@ -321,6 +352,7 @@ describe('readSkillFiles', () => {
     const names = new Set(
       Object.keys(readSkillFiles()).map((path) => path.split('/')[0]),
     );
+
     expect(names.has('spec-shared')).toBe(false);
     expect(names.has('_artifacts')).toBe(false);
   });

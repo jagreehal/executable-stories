@@ -7,6 +7,7 @@ const meta: Meta<typeof ReportShortcutsHelp> = {
   component: ReportShortcutsHelp,
   args: { onClose: () => {} },
 };
+
 export default meta;
 
 type Story = StoryObj<typeof ReportShortcutsHelp>;

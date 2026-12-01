@@ -17,7 +17,7 @@ export interface FilterCriteria {
   query?: string;
   status?: StatusFilter;
   /** Scenario matches if it carries ANY of these tags (empty = no tag filter). */
-  tags?: string[];
+  tags?: Array<string>;
 }
 
 export function normalizeQuery(query: string): string {
@@ -25,13 +25,17 @@ export function normalizeQuery(query: string): string {
 }
 
 /** Unique scenario tags across the whole report, in first-seen order. */
-export function allTags(report: StoryReport): string[] {
+export function allTags(report: StoryReport): Array<string> {
   const seen = new Set<string>();
+
   for (const feature of report.features) {
     for (const scenario of feature.scenarios) {
-      for (const tag of scenario.tags) seen.add(tag);
+      for (const tag of scenario.tags) {
+        seen.add(tag);
+      }
     }
   }
+
   return [...seen];
 }
 
@@ -41,20 +45,41 @@ export function allTags(report: StoryReport): string[] {
  * diff. So the query matches those too, not just the title/tags/steps.
  */
 function queryMatches(scenario: ReportScenario, q: string, sourceFile?: string): boolean {
-  if (q === "") return true;
-  if (scenario.title.toLowerCase().includes(q)) return true;
-  if (sourceFile?.toLowerCase().includes(q)) return true;
-  if (scenario.errorMessage?.toLowerCase().includes(q)) return true;
-  for (const tag of scenario.tags) {
-    if (tag.toLowerCase().includes(q)) return true;
+  if (q === "") {
+    return true;
   }
+
+  if (scenario.title.toLowerCase().includes(q)) {
+    return true;
+  }
+
+  if (sourceFile?.toLowerCase().includes(q)) {
+    return true;
+  }
+
+  if (scenario.errorMessage?.toLowerCase().includes(q)) {
+    return true;
+  }
+
+  for (const tag of scenario.tags) {
+    if (tag.toLowerCase().includes(q)) {
+      return true;
+    }
+  }
+
   for (const ticket of scenario.tickets ?? []) {
     // Per-file state comes from disk, so tolerate a ticket without an id.
-    if (ticket.id?.toLowerCase().includes(q)) return true;
+    if (ticket.id?.toLowerCase().includes(q)) {
+      return true;
+    }
   }
+
   for (const step of scenario.steps) {
-    if (step.text.toLowerCase().includes(q)) return true;
+    if (step.text.toLowerCase().includes(q)) {
+      return true;
+    }
   }
+
   return false;
 }
 
@@ -62,29 +87,46 @@ function scenarioMatches(
   scenario: ReportScenario,
   q: string,
   status: StatusFilter,
-  tags: string[],
+  tags: Array<string>,
   sourceFile?: string,
 ): boolean {
-  if (status !== "all" && scenario.status !== status) return false;
-  if (tags.length > 0 && !tags.some((t) => scenario.tags.includes(t))) return false;
+  if (status !== "all" && scenario.status !== status) {
+    return false;
+  }
+
+  if (tags.length > 0 && !tags.some((t) => scenario.tags.includes(t))) {
+    return false;
+  }
+
   return queryMatches(scenario, q, sourceFile);
 }
 
-function summarizeScenarios(scenarios: ReportScenario[]) {
+function summarizeScenarios(scenarios: Array<ReportScenario>) {
   let total = 0,
     passed = 0,
     failed = 0,
     skipped = 0,
     pending = 0,
     durationMs = 0;
+
   for (const s of scenarios) {
     total += 1;
     durationMs += s.durationMs;
-    if (s.status === "passed") passed += 1;
-    else if (s.status === "failed") failed += 1;
-    else if (s.status === "skipped") skipped += 1;
-    else pending += 1;
+
+    if (s.status === "passed") {
+      passed += 1;
+    }
+    else if (s.status === "failed") {
+      failed += 1;
+    }
+    else if (s.status === "skipped") {
+      skipped += 1;
+    }
+    else {
+      pending += 1;
+    }
   }
+
   return { total, passed, failed, skipped, pending, durationMs };
 }
 
@@ -93,9 +135,13 @@ export function filterReport(report: StoryReport, criteria: string | FilterCrite
   const q = normalizeQuery(c.query ?? "");
   const status = c.status ?? "all";
   const tags = c.tags ?? [];
-  if (q === "" && status === "all" && tags.length === 0) return report;
 
-  const features: ReportFeature[] = [];
+  if (q === "" && status === "all" && tags.length === 0) {
+    return report;
+  }
+
+  const features: Array<ReportFeature> = [];
+
   let topTotal = 0,
     topPassed = 0,
     topFailed = 0,
@@ -107,7 +153,11 @@ export function filterReport(report: StoryReport, criteria: string | FilterCrite
     const matched = feature.scenarios.filter((s) =>
       scenarioMatches(s, q, status, tags, feature.sourceFile),
     );
-    if (matched.length === 0) continue;
+
+    if (matched.length === 0) {
+      continue;
+    }
+
     const summary = summarizeScenarios(matched);
     features.push({ ...feature, summary, scenarios: matched });
     topTotal += summary.total;
@@ -140,12 +190,13 @@ export interface FailureRef {
 }
 
 /** The failing scenarios themselves — for handing the whole red set to an agent. */
-export function failedScenarios(report: StoryReport): ReportScenario[] {
+export function failedScenarios(report: StoryReport): Array<ReportScenario> {
   return report.features.flatMap((f) => f.scenarios.filter((s) => s.status === "failed"));
 }
 
-export function listFailures(report: StoryReport): FailureRef[] {
-  const out: FailureRef[] = [];
+export function listFailures(report: StoryReport): Array<FailureRef> {
+  const out: Array<FailureRef> = [];
+
   for (const feature of report.features) {
     for (const scenario of feature.scenarios) {
       if (scenario.status === "failed") {
@@ -154,12 +205,15 @@ export function listFailures(report: StoryReport): FailureRef[] {
           scenarioId: scenario.id,
           scenarioTitle: scenario.title,
         };
+
         if (scenario.errorMessage !== undefined) {
           ref.errorMessage = scenario.errorMessage;
         }
+
         out.push(ref);
       }
     }
   }
+
   return out;
 }

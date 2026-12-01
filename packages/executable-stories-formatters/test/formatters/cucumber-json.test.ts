@@ -61,6 +61,7 @@ describe("CucumberJsonFormatter", () => {
       const result = formatter.format(run);
 
       const steps = result[0].elements[0].steps;
+
       for (const step of steps) {
         expect(step.result).toBeDefined();
         expect(step.result.status).toBe("passed");
@@ -132,6 +133,7 @@ describe("CucumberJsonFormatter", () => {
       const result = formatter.format(run);
 
       const scenarios = result[0].elements;
+
       const statuses = scenarios.map(
         (s) => s.steps[s.steps.length - 1].result.status
       );
@@ -171,6 +173,7 @@ describe("CucumberJsonFormatter", () => {
           }),
         ],
       });
+
       const run = canonicalizeRun(raw);
       const result = formatter.format(run);
 
@@ -238,6 +241,7 @@ describe("CucumberJsonFormatter", () => {
           }),
         ],
       });
+
       const run = canonicalizeRun(raw);
       const result = formatter.format(run);
 
@@ -268,6 +272,7 @@ describe("CucumberJsonFormatter", () => {
           }),
         ],
       });
+
       const run = canonicalizeRun(raw);
       const result = formatter.format(run);
 
@@ -307,6 +312,7 @@ describe("CucumberJsonFormatter", () => {
           }),
         ],
       });
+
       const run = canonicalizeRun(raw);
       const result = formatter.format(run);
 
@@ -333,6 +339,7 @@ describe("CucumberJsonFormatter", () => {
           }),
         ],
       });
+
       const run = canonicalizeRun(raw);
       const result = formatter.format(run);
 
@@ -360,6 +367,7 @@ describe("CucumberJsonFormatter", () => {
       const noSpaceFormatter = new CucumberJsonFormatter({
         keywordSpacing: false,
       });
+
       const raw = createRawRun();
       const run = canonicalizeRun(raw);
       const result = noSpaceFormatter.format(run);
@@ -386,6 +394,7 @@ describe("CucumberJsonFormatter — state docs", () => {
         }),
       ],
     });
+
     const result = new CucumberJsonFormatter().format(canonicalizeRun(raw));
 
     const step = result[0].elements[0].steps[0];

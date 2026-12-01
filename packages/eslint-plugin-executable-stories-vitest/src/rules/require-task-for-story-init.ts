@@ -13,9 +13,14 @@ import type { CallExpression, MemberExpression } from 'estree';
 
 function isStoryInitCall(node: CallExpression): boolean {
   const { callee } = node;
-  if (callee.type !== 'MemberExpression') return false;
+
+  if (callee.type !== 'MemberExpression') {
+    return false;
+  }
+
   const member = callee as MemberExpression;
   const { object, property } = member;
+
   return (
     object.type === 'Identifier' &&
     object.name === 'story' &&
@@ -49,9 +54,18 @@ const rule: Rule.RuleModule = {
         }
       },
       CallExpression(node: CallExpression) {
-        if (!hasRelevantImport) return;
-        if (!isStoryInitCall(node)) return;
-        if (node.arguments.length >= 1) return;
+        if (!hasRelevantImport) {
+          return;
+        }
+
+        if (!isStoryInitCall(node)) {
+          return;
+        }
+
+        if (node.arguments.length >= 1) {
+          return;
+        }
+
         context.report({
           node,
           messageId: 'requireTask',

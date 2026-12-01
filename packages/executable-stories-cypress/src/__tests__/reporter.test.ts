@@ -21,7 +21,7 @@ const TEMP_DIR = path.join(os.tmpdir(), "executable-stories-cypress-reporter-tes
 
 function makePayload(
   specRelative: string,
-  titlePath: string[],
+  titlePath: Array<string>,
   meta: StoryMeta
 ): RecordMetaPayload {
   return { specRelative, titlePath, meta };
@@ -29,7 +29,7 @@ function makePayload(
 
 function makeResult(
   specRelative: string,
-  tests: Array<{ title: string[]; state?: string; duration?: number; displayError?: string }>
+  tests: Array<{ title: Array<string>; state?: string; duration?: number; displayError?: string }>
 ): CypressRunResult {
   return {
     runs: [{ spec: { relative: specRelative }, tests }],
@@ -44,10 +44,12 @@ async function generateAndRead(
 ): Promise<string> {
   recordMeta(payload);
   const result = makeResult(payload.specRelative, [test]);
+
   const rawRun = buildRawRunFromCypressResult(result, {
     projectRoot: process.cwd(),
     markdown: options.markdown as Record<string, unknown>,
   });
+
   await generateReportsFromRawRun(rawRun, {
     formats: ["markdown"],
     outputDir: TEMP_DIR,
@@ -56,6 +58,7 @@ async function generateAndRead(
     markdown: { includeMetadata: false, ...options.markdown },
   });
   const outputFile = path.join(TEMP_DIR, `${options.outputName}.md`);
+
   return fs.promises.readFile(outputFile, "utf8");
 }
 
@@ -82,6 +85,7 @@ describe("reporter", () => {
           { keyword: "Then", text: "I get the sum", docs: [] },
         ],
       });
+
       recordMeta(payload);
 
       const result = makeResult("cypress/e2e/calc.cy.ts", [
@@ -102,6 +106,7 @@ describe("reporter", () => {
       const result = makeResult("cypress/e2e/other.cy.ts", [
         { title: ["Other", "no story"], state: "passed" },
       ]);
+
       const rawRun = buildRawRunFromCypressResult(result);
       expect(rawRun.testCases).toHaveLength(0);
     });
@@ -111,10 +116,13 @@ describe("reporter", () => {
         scenario: "failing",
         steps: [{ keyword: "Then", text: "fails", docs: [] }],
       });
+
       recordMeta(payload);
+
       const result = makeResult("spec.cy.ts", [
         { title: ["Suite", "failing"], state: "failed", displayError: "Expected 1 to be 2" },
       ]);
+
       const rawRun = buildRawRunFromCypressResult(result);
       expect(rawRun.testCases[0].status).toBe("fail");
       expect(rawRun.testCases[0].error?.message).toBe("Expected 1 to be 2");
@@ -131,11 +139,13 @@ describe("reporter", () => {
           { keyword: "Then", text: "I get the sum", docs: [] },
         ],
       });
+
       const content = await generateAndRead(
         payload,
         { title: ["Calculator", "adds two numbers"], state: "passed", duration: 10 },
         { outputName: "basic" }
       );
+
       expect(content).toContain("# User Stories");
       expect(content).toContain("adds two numbers");
       expect(content).toContain("**Given** two numbers");
@@ -148,16 +158,20 @@ describe("reporter", () => {
         scenario: "passing test",
         steps: [{ keyword: "Given", text: "something", docs: [] }],
       });
+
       const failing = makePayload("spec.cy.ts", ["Suite", "failing"], {
         scenario: "failing test",
         steps: [{ keyword: "Given", text: "something", docs: [] }],
       });
+
       recordMeta(passing);
       recordMeta(failing);
+
       const result = makeResult("spec.cy.ts", [
         { title: ["Suite", "passing"], state: "passed" },
         { title: ["Suite", "failing"], state: "failed", displayError: "error" },
       ]);
+
       const rawRun = buildRawRunFromCypressResult(result);
       await generateReportsFromRawRun(rawRun, {
         formats: ["markdown"],
@@ -176,11 +190,13 @@ describe("reporter", () => {
         scenario: "test without icon",
         steps: [{ keyword: "Given", text: "something", docs: [] }],
       });
+
       const content = await generateAndRead(
         payload,
         { title: ["Suite", "test"], state: "passed" },
         { outputName: "no-status", markdown: { includeStatusIcons: false } }
       );
+
       expect(content).toContain("### test without icon");
       expect(content).not.toContain("✅");
     });
@@ -193,11 +209,13 @@ describe("reporter", () => {
         steps: [{ keyword: "Given", text: "something", docs: [] }],
         tags: ["admin", "security"],
       });
+
       const content = await generateAndRead(
         payload,
         { title: ["Suite", "tagged"], state: "passed" },
         { outputName: "tags" }
       );
+
       expect(content).toContain("Tags: `admin`, `security`");
     });
 
@@ -207,11 +225,13 @@ describe("reporter", () => {
         steps: [{ keyword: "Given", text: "something", docs: [] }],
         tickets: [{ id: "JIRA-123" }, { id: "JIRA-456" }],
       });
+
       const content = await generateAndRead(
         payload,
         { title: ["Suite", "ticketed"], state: "passed" },
         { outputName: "tickets" }
       );
+
       expect(content).toContain("Tickets: `JIRA-123`, `JIRA-456`");
     });
   });
@@ -228,11 +248,13 @@ describe("reporter", () => {
           },
         ],
       });
+
       const content = await generateAndRead(
         payload,
         { title: ["Suite", "with-note"], state: "passed" },
         { outputName: "notes" }
       );
+
       expect(content).toContain("> Important note");
     });
 
@@ -255,11 +277,13 @@ describe("reporter", () => {
           },
         ],
       });
+
       const content = await generateAndRead(
         payload,
         { title: ["Suite", "with-code"], state: "passed" },
         { outputName: "code" }
       );
+
       expect(content).toContain("```json");
       expect(content).toContain('{"key": "value"}');
     });
@@ -286,11 +310,13 @@ describe("reporter", () => {
           },
         ],
       });
+
       const content = await generateAndRead(
         payload,
         { title: ["Suite", "with-table"], state: "passed" },
         { outputName: "table" }
       );
+
       expect(content).toContain("| Name | Role |");
       expect(content).toContain("| Alice | Admin |");
       expect(content).toContain("| Bob | User |");
@@ -310,11 +336,13 @@ describe("reporter", () => {
           },
         ],
       });
+
       const content = await generateAndRead(
         payload,
         { title: ["Suite", "with-kv"], state: "passed" },
         { outputName: "kv" }
       );
+
       expect(content).toContain("- **Amount:** $99.99");
       expect(content).toContain("- **Status:** success");
     });
@@ -332,11 +360,13 @@ describe("reporter", () => {
         ],
         steps: [{ keyword: "Given", text: "API", docs: [] }],
       });
+
       const content = await generateAndRead(
         payload,
         { title: ["Suite", "with-link"], state: "passed" },
         { outputName: "links" }
       );
+
       expect(content).toContain("[API Docs](https://docs.example.com)");
     });
   });
@@ -348,17 +378,21 @@ describe("reporter", () => {
         steps: [{ keyword: "Given", text: "A", docs: [] }],
         suitePath: ["Calculator", "Addition"],
       });
+
       const payload2 = makePayload("spec.cy.ts", ["Calculator", "Subtraction", "test B"], {
         scenario: "test in suite B",
         steps: [{ keyword: "Given", text: "B", docs: [] }],
         suitePath: ["Calculator", "Subtraction"],
       });
+
       recordMeta(payload1);
       recordMeta(payload2);
+
       const result = makeResult("spec.cy.ts", [
         { title: ["Calculator", "Addition", "test A"], state: "passed" },
         { title: ["Calculator", "Subtraction", "test B"], state: "passed" },
       ]);
+
       const rawRun = buildRawRunFromCypressResult(result);
       await generateReportsFromRawRun(rawRun, {
         formats: ["markdown"],
@@ -379,7 +413,9 @@ describe("reporter", () => {
         scenario: "failing test",
         steps: [{ keyword: "Then", text: "it fails", docs: [] }],
       });
+
       recordMeta(payload);
+
       const result = makeResult("spec.cy.ts", [
         {
           title: ["Suite", "failing"],
@@ -387,6 +423,7 @@ describe("reporter", () => {
           displayError: "Expected 1 to equal 2",
         },
       ]);
+
       const rawRun = buildRawRunFromCypressResult(result);
       await generateReportsFromRawRun(rawRun, {
         formats: ["markdown"],
@@ -405,10 +442,13 @@ describe("reporter", () => {
         scenario: "failing test",
         steps: [{ keyword: "Then", text: "it fails", docs: [] }],
       });
+
       recordMeta(payload);
+
       const result = makeResult("spec.cy.ts", [
         { title: ["Suite", "failing"], state: "failed", displayError: "Error message" },
       ]);
+
       const rawRun = buildRawRunFromCypressResult(result);
       await generateReportsFromRawRun(rawRun, {
         formats: ["markdown"],
@@ -429,10 +469,13 @@ describe("reporter", () => {
         scenario: "skipped test",
         steps: [{ keyword: "Given", text: "something", docs: [] }],
       });
+
       recordMeta(payload);
+
       const result = makeResult("spec.cy.ts", [
         { title: ["Suite", "skipped"], state: "pending" },
       ]);
+
       const rawRun = buildRawRunFromCypressResult(result);
       await generateReportsFromRawRun(rawRun, {
         formats: ["markdown"],
@@ -449,16 +492,20 @@ describe("reporter", () => {
   describe("rawRunPath", () => {
     it("writes raw run JSON when rawRunPath is set", async () => {
       const rawRunPath = path.join(TEMP_DIR, "raw-run.json");
+
       const payload = makePayload("spec.cy.ts", ["Suite", "test"], {
         scenario: "test",
         steps: [{ keyword: "Given", text: "x", docs: [] }],
       });
+
       recordMeta(payload);
       const result = makeResult("spec.cy.ts", [{ title: ["Suite", "test"], state: "passed" }]);
+
       const rawRun = buildRawRunFromCypressResult(result, {
         projectRoot: process.cwd(),
         rawRunPath,
       });
+
       await generateReportsFromRawRun(rawRun, {
         formats: ["markdown"],
         outputDir: TEMP_DIR,
@@ -482,12 +529,15 @@ describe("reporter", () => {
         scenario: "test",
         steps: [],
       });
+
       recordMeta(payload);
       const result = makeResult("spec.cy.ts", [{ title: ["Suite", "test"], state: "passed" }]);
+
       const rawRun = buildRawRunFromCypressResult(result, {
         projectRoot: process.cwd(),
         runScope: "filtered",
       });
+
       expect(rawRun.runScope).toBe("filtered");
     });
 
@@ -496,6 +546,7 @@ describe("reporter", () => {
         scenario: "test",
         steps: [],
       });
+
       recordMeta(payload);
       const result = makeResult("spec.cy.ts", [{ title: ["Suite", "test"], state: "passed" }]);
       // A plain Cypress run usually covers a whole spec, but the reporter
@@ -510,7 +561,10 @@ describe("reporter", () => {
       const result = makeResult("spec.cy.ts", []);
       const rawRun = buildRawRunFromCypressResult(result);
       const outputFile = path.join(TEMP_DIR, "empty.md");
-      if (fs.existsSync(outputFile)) await fs.promises.unlink(outputFile);
+
+      if (fs.existsSync(outputFile)) {
+        await fs.promises.unlink(outputFile);
+      }
 
       await generateReportsFromRawRun(rawRun, {
         formats: ["markdown"],

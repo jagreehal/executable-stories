@@ -70,14 +70,14 @@ const COMMON_FLAGS = [
  * `sync`/`coverage` need this more than most: the provider is a mandatory
  * positional, and a wrong guess is a usage error rather than a prompt.
  */
-const SUBCOMMAND_VALUES: Record<string, string[]> = {
+const SUBCOMMAND_VALUES: Record<string, Array<string>> = {
   completion: ["bash", "zsh", "fish"],
   sync: [...PROVIDER_NAMES],
   coverage: [...PROVIDER_NAMES],
 };
 
 /** Values for flags with a closed set, so completion suggests real options. */
-const FLAG_VALUES: Record<string, string[]> = {
+const FLAG_VALUES: Record<string, Array<string>> = {
   "--format": [
     "html",
     "markdown",
@@ -108,9 +108,11 @@ export type CompletionShell = "bash" | "zsh" | "fish";
 function bashScript(): string {
   const subcommands = COMPLETION_SUBCOMMANDS.map(([name]) => name).join(" ");
   const flags = COMMON_FLAGS.join(" ");
+
   const valueCases = [...Object.entries(FLAG_VALUES), ...Object.entries(SUBCOMMAND_VALUES)]
     .map(([word, values]) => `    ${word})\n      COMPREPLY=( $(compgen -W "${values.join(" ")}" -- "$cur") ); return 0 ;;`)
     .join("\n");
+
   return `# executable-stories bash completion
 _executable_stories() {
   local cur prev
@@ -139,9 +141,11 @@ function zshScript(): string {
   const subcommands = COMPLETION_SUBCOMMANDS.map(([name, desc]) => `    '${name}:${desc.replaceAll("'", "")}'`).join(
     "\n",
   );
+
   const valueCases = [...Object.entries(FLAG_VALUES), ...Object.entries(SUBCOMMAND_VALUES)]
     .map(([word, values]) => `    ${word})\n      _values '${word.replace(/^--/, "")}' ${values.join(" ")} ;;`)
     .join("\n");
+
   return `#compdef executable-stories
 # executable-stories zsh completion
 
@@ -178,18 +182,22 @@ function fishScript(): string {
     ([name, desc]) =>
       `complete -c executable-stories -n __fish_use_subcommand -a ${name} -d '${desc.replaceAll("'", "")}'`,
   );
+
   for (const [flag, values] of Object.entries(FLAG_VALUES)) {
     lines.push(
       `complete -c executable-stories -l ${flag.slice(2)} -x -a '${values.join(" ")}'`,
     );
   }
+
   for (const [subcommand, values] of Object.entries(SUBCOMMAND_VALUES)) {
     lines.push(
       `complete -c executable-stories -n '__fish_seen_subcommand_from ${subcommand}' -x -a '${values.join(" ")}'`,
     );
   }
+
   lines.push("complete -c executable-stories -l open -d 'Open the HTML report when done'");
   lines.push("complete -c executable-stories -l help -d 'Show help'");
+
   return `# executable-stories fish completion\n${lines.join("\n")}\n`;
 }
 
@@ -206,8 +214,9 @@ export function completionScript(shell: CompletionShell): string {
 }
 
 /** Run the `completion` subcommand. Returns a process exit code. */
-export function runCompletion(args: string[]): number {
+export function runCompletion(args: Array<string>): number {
   const shell = args[0];
+
   if (!shell || shell === "--help" || shell === "-h") {
     console.error(
       "Usage: executable-stories completion <bash|zsh|fish>\n\n" +
@@ -215,12 +224,17 @@ export function runCompletion(args: string[]): number {
         "  zsh:   executable-stories completion zsh > ~/.zsh/completions/_executable-stories\n" +
         "  fish:  executable-stories completion fish > ~/.config/fish/completions/executable-stories.fish",
     );
+
     return shell ? 0 : 2;
   }
+
   if (shell !== "bash" && shell !== "zsh" && shell !== "fish") {
     console.error(`Error: unsupported shell "${shell}". Use bash, zsh, or fish.`);
+
     return 2;
   }
+
   console.log(completionScript(shell));
+
   return 0;
 }

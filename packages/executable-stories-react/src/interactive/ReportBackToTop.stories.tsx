@@ -19,6 +19,7 @@ const meta: Meta<typeof ReportBackToTop> = {
     </main>
   ),
 };
+
 export default meta;
 
 type Story = StoryObj<typeof ReportBackToTop>;

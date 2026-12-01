@@ -13,7 +13,7 @@ export type Result<T, E = ReportParseError> =
 export interface ReportParseError {
   message: string;
   code: ReportParseErrorCode;
-  issues?: readonly { path: string; message: string }[];
+  issues?: ReadonlyArray<{ path: string; message: string }>;
 }
 
 export type ReportParseErrorCode =
@@ -39,5 +39,6 @@ export function unwrapReport(value: StoryReport | Result<StoryReport>): Result<S
   ) {
     return value as Result<StoryReport>;
   }
+
   return ok(value as StoryReport);
 }

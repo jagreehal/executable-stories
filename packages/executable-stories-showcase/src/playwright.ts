@@ -40,7 +40,10 @@ async function open(
     throw new Error(`[executable-stories-showcase] path "${path}" must be a path on the app, such as /orders/42`);
   }
 
-  if (strict) search.set(STRICT_PARAM, '');
+  if (strict) {
+    search.set(STRICT_PARAM, '');
+  }
+
   await setPanel(page, panel);
   // Leave the page first: a hash-only change would not reload the app.
   await page.goto('about:blank');
@@ -49,7 +52,9 @@ async function open(
   await html.waitFor({ state: 'attached' });
   const ready = await html.getAttribute('data-scenario-ready');
 
-  if (ready) await page.locator(ready).first().waitFor();
+  if (ready) {
+    await page.locator(ready).first().waitFor();
+  }
 }
 
 declare global {
@@ -70,7 +75,10 @@ async function setPanel(page: Page, show: boolean) {
     return;
   }
 
-  if (show) return;
+  if (show) {
+    return;
+  }
+
   const created = { hidden: true };
   panelHidden.set(page, created);
   await page.exposeFunction('executableStoriesShowcasePanelHidden', () => created.hidden);
@@ -82,23 +90,30 @@ async function setPanel(page: Page, show: boolean) {
     // Init scripts can run before <html> exists: attach as soon as it does.
     const attach = () => document.documentElement.append(style);
 
-    if (document.documentElement) attach();
+    if (document.documentElement) {
+      attach();
+    }
     else {
       new MutationObserver((_, observer) => {
-        if (!document.documentElement) return;
+        if (!document.documentElement) {
+          return;
+        }
+
         observer.disconnect();
         attach();
       }).observe(document, { childList: true });
     }
 
     void globalThis.executableStoriesShowcasePanelHidden?.().then((hidden) => {
-      if (!hidden) style.remove();
+      if (!hidden) {
+        style.remove();
+      }
     });
   });
 }
 
 /** Requests the active scenario didn't cover, e.g. to assert none in strict runs. */
-export const unhandledRequests = (page: Page): Promise<string[]> =>
+export const unhandledRequests = (page: Page): Promise<Array<string>> =>
   page.evaluate(() => globalThis.executableStoriesShowcaseUnhandled ?? []);
 
 export interface CursorOptions {
@@ -128,7 +143,10 @@ export async function showCursor(
   page: Page,
   { pointer = 'arrow', color = '#ff3d71', size = 1, halo = 36, glide = false }: CursorOptions = {},
 ) {
-  if (glide !== false) glideBeforeActions(page, glide === true ? undefined : glide);
+  if (glide !== false) {
+    glideBeforeActions(page, glide === true ? undefined : glide);
+  }
+
   await page.addInitScript(({ pointer, color, size, halo }) => {
     type Pointer = { type: 'move' | 'down' | 'up'; x: number; y: number; };
 
@@ -153,13 +171,24 @@ export async function showCursor(
     // something inside it does; that frame reports where.
     addEventListener('focusin', (e) => {
       const target = e.target;
-      if (clicking || !(target instanceof Element) || target instanceof HTMLIFrameElement) return;
+
+      if (clicking || !(target instanceof Element) || target instanceof HTMLIFrameElement) {
+        return;
+      }
+
       // A popup (Radix menus, popovers) takes focus before it's positioned, parked off-screen until
       // it measures itself: read the box a couple of frames later, and never follow it off-screen.
       requestAnimationFrame(() => requestAnimationFrame(() => {
-        if (document.activeElement !== target) return;
+        if (document.activeElement !== target) {
+          return;
+        }
+
         const r = target.getBoundingClientRect();
-        if (r.bottom < 0 || r.right < 0 || r.top > innerHeight || r.left > innerWidth) return;
+
+        if (r.bottom < 0 || r.right < 0 || r.top > innerHeight || r.left > innerWidth) {
+          return;
+        }
+
         // Near the right end, so the pointer doesn't cover what's typed (or chosen) from the left.
         show({ type: 'move', x: r.right - Math.min(24, r.width / 2), y: r.top + r.height / 2 });
       }));
@@ -168,7 +197,9 @@ export async function showCursor(
       const p: Pointer | undefined = e.data?.executableStoriesShowcaseCursor;
       const frame = [...document.querySelectorAll('iframe')].find((f) => f.contentWindow === e.source);
 
-      if (!p || !frame) return;
+      if (!p || !frame) {
+        return;
+      }
 
       // The measured box over the layout size gives the iframe's CSS scale, which applies to its
       // border, padding and the point itself.
@@ -184,7 +215,9 @@ export async function showCursor(
       });
     });
 
-    if (window !== window.top) return;
+    if (window !== window.top) {
+      return;
+    }
 
     const style = document.createElement('style');
     style.textContent = `
@@ -227,7 +260,9 @@ export async function showCursor(
 
       cursor.style.transform = `translate(${x}px,${y}px)`;
 
-      if (type === 'move') return;
+      if (type === 'move') {
+        return;
+      }
 
       cursor.dataset.down = '';
       const ripple = document.createElement('div');
@@ -241,12 +276,17 @@ export async function showCursor(
 
     const attach = () => document.documentElement.append(style, cursor);
 
-    if (document.documentElement) attach();
-    else addEventListener('DOMContentLoaded', attach);
+    if (document.documentElement) {
+      attach();
+    }
+    else {
+      addEventListener('DOMContentLoaded', attach);
+    }
   }, { pointer, color, size, halo: halo || 0 });
 }
 
 const gliding = new WeakMap<Page, number>();
+
 // Actions that press at a point take its `position`; the typing ones only need the field.
 const POINTED = ['click', 'dblclick', 'check', 'uncheck'] as const;
 const TYPED = ['fill', 'pressSequentially', 'selectOption'] as const;
@@ -266,19 +306,24 @@ export function glideBeforeActions(page: Page, ms = 400) {
 
   const proto: Record<string, unknown> & { glides?: true; } = Object.getPrototypeOf(page.locator('html'));
 
-  if (proto.glides) return;
+  if (proto.glides) {
+    return;
+  }
+
   proto.glides = true;
 
   for (const name of [...POINTED, ...TYPED]) {
-    const action = proto[name] as (this: Locator, ...args: unknown[]) => Promise<unknown>;
-    const pointed = (POINTED as readonly string[]).includes(name);
+    const action = proto[name] as (this: Locator, ...args: Array<unknown>) => Promise<unknown>;
+    const pointed = (POINTED as ReadonlyArray<string>).includes(name);
 
-    proto[name] = async function(this: Locator, ...args: unknown[]) {
+    proto[name] = async function(this: Locator, ...args: Array<unknown>) {
       const wait = gliding.get(this.page());
       // click(options), fill(value, options): the options come after the value when there is one.
       const options = (pointed ? args[0] : args[1]) as ActionOptions | undefined;
 
-      if (wait !== undefined) await glideTo(this, wait, pointed, options);
+      if (wait !== undefined) {
+        await glideTo(this, wait, pointed, options);
+      }
 
       return action.apply(this, args);
     };
@@ -296,7 +341,10 @@ async function glideTo(locator: Locator, wait: number, pointed: boolean, options
       // No hover: a field can be typed into while something covers it, which hover would wait out.
       const box = await locator.boundingBox({ timeout: options.timeout });
 
-      if (!box) return;
+      if (!box) {
+        return;
+      }
+
       // Where showCursor puts the pointer when the field takes focus.
       await locator.page().mouse.move(box.x + box.width - Math.min(24, box.width / 2), box.y + box.height / 2);
     }
@@ -305,6 +353,8 @@ async function glideTo(locator: Locator, wait: number, pointed: boolean, options
     await locator.page().waitForTimeout(wait);
     const after = await locator.boundingBox();
 
-    if (JSON.stringify(before) === JSON.stringify(after)) break;
+    if (JSON.stringify(before) === JSON.stringify(after)) {
+      break;
+    }
   }
 }

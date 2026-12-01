@@ -8,6 +8,7 @@ const meta: Meta<typeof ReportStoryboard> = {
   title: "Report/Storyboard",
   component: ReportStoryboard,
 };
+
 export default meta;
 
 type Story = StoryObj<typeof ReportStoryboard>;
@@ -31,7 +32,7 @@ const shotStep = (index: number, overrides: Partial<ReportStep>, alt?: string): 
 const stateStep = (
   index: number,
   overrides: Partial<ReportStep>,
-  states: { label?: string; value: unknown }[]
+  states: Array<{ label?: string; value: unknown }>
 ): ReportStep => ({
   id: `sb--step-${index}`,
   index,

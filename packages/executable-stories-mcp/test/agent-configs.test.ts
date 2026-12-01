@@ -13,24 +13,28 @@ const repository = resolve(
   fileURLToPath(new URL('.', import.meta.url)),
   '../../..',
 );
+
 const read = (file: string) => readFileSync(join(repository, file), 'utf8');
 
-function claudeCode(): string[] {
+function claudeCode(): Array<string> {
   const server = JSON.parse(read('.mcp.json')).mcpServers['executable-stories'];
+
   return [server.command, ...server.args];
 }
 
-function codex(): string[] {
+function codex(): Array<string> {
   const config = read('.codex/config.toml');
   expect(config).toContain('[mcp_servers.executable-stories]');
   const command = /^command = (".*")$/m.exec(config)?.[1];
   const args = /^args = (\[.*\])$/m.exec(config)?.[1];
+
   return [JSON.parse(command!), ...JSON.parse(args!)];
 }
 
-function openCode(): string[] {
+function openCode(): Array<string> {
   const server = JSON.parse(read('opencode.json')).mcp['executable-stories'];
   expect(server.type).toBe('local');
+
   return server.command;
 }
 
@@ -56,6 +60,7 @@ describe('agent configs', () => {
         stderr: 'ignore',
       }),
     );
+
     try {
       const { tools } = await client.listTools();
       expect(tools.map((t) => t.name)).toContain('run_scenarios');

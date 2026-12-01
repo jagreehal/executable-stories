@@ -18,10 +18,12 @@ export function flatten(mdx) {
   const fence = /^[ \t]*(`{3,})[^\n]*\n[\s\S]*?^[ \t]*\1[ \t]*$/gm;
   let out = '';
   let last = 0;
+
   for (const m of mdx.matchAll(fence)) {
     out += flattenProse(mdx.slice(last, m.index)) + m[0];
     last = m.index + m[0].length;
   }
+
   return out + flattenProse(mdx.slice(last));
 }
 
@@ -40,21 +42,30 @@ function flattenProse(text) {
 
 async function walk(dir) {
   const out = [];
+
   for (const entry of await readdir(dir, { withFileTypes: true })) {
     const path = join(dir, entry.name);
-    if (entry.isDirectory()) out.push(...(await walk(path)));
-    else if (/\.mdx?$/.test(entry.name)) out.push(path);
+
+    if (entry.isDirectory()) {
+      out.push(...(await walk(path)));
+    }
+    else if (/\.mdx?$/.test(entry.name)) {
+      out.push(path);
+    }
   }
+
   return out;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   await rm(OUT, { recursive: true, force: true });
   const files = await walk(SRC);
+
   for (const file of files) {
     const target = join(OUT, relative(SRC, file).replace(/\.mdx$/, '.md'));
     await mkdir(dirname(target), { recursive: true });
     await writeFile(target, flatten(await readFile(file, 'utf8')));
   }
+
   process.stdout.write(`copy-docs: ${files.length} pages -> docs/\n`);
 }

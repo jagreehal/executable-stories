@@ -25,17 +25,24 @@ const STORAGE_KEY = "es-collapsed-ids";
 /** Returns the persisted collapsed set, or null when the user has never set one
  *  (so the caller can fall back to a data-driven default like failures-first). */
 function readPersisted(): Set<string> | null {
-  if (typeof localStorage === "undefined") return null;
+  if (typeof localStorage === "undefined") {
+    return null;
+  }
+
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? new Set(JSON.parse(raw) as string[]) : null;
+
+    return raw ? new Set(JSON.parse(raw) as Array<string>) : null;
   } catch {
     return null;
   }
 }
 
 function persist(ids: Set<string>): void {
-  if (typeof localStorage === "undefined") return;
+  if (typeof localStorage === "undefined") {
+    return;
+  }
+
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify([...ids]));
   } catch {
@@ -61,17 +68,25 @@ export function useCollapseState(computeDefault?: () => Set<string>) {
   const toggle = useCallback((id: string) => {
     setCollapsed((prev) => {
       const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
+
+      if (next.has(id)) {
+        next.delete(id);
+      }
+      else {
+        next.add(id);
+      }
+
       persist(next);
+
       return next;
     });
   }, []);
 
-  const collapseAll = useCallback((ids: string[]) => {
+  const collapseAll = useCallback((ids: Array<string>) => {
     setCollapsed(() => {
       const next = new Set(ids);
       persist(next);
+
       return next;
     });
   }, []);
@@ -80,6 +95,7 @@ export function useCollapseState(computeDefault?: () => Set<string>) {
     setCollapsed(() => {
       const next = new Set<string>();
       persist(next);
+
       return next;
     });
   }, []);

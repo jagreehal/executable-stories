@@ -20,7 +20,7 @@ const isCode = (href: string) => {
 };
 
 /** Turn scenario network entries into MSW handlers. First match wins. */
-export function toHandlers(entries: NetworkEntry[] = []) {
+export function toHandlers(entries: Array<NetworkEntry> = []) {
   return entries.map((entry) => {
     const responses = entry.sequence ?? [entry.response!];
     let calls = 0;
@@ -28,28 +28,42 @@ export function toHandlers(entries: NetworkEntry[] = []) {
     return verbs[entry.method](entry.path, async ({ request }): Promise<Response | undefined> => {
       // Fixtures answer the app's requests, never a page load or code: a scenario from a shared
       // link could otherwise serve its own HTML or scripts (a lazy chunk) on the app's origin.
-      if (request.mode === 'navigate' || isCode(request.url)) return undefined;
+      if (request.mode === 'navigate' || isCode(request.url)) {
+        return undefined;
+      }
 
       if (entry.query) {
         const params = new URL(request.url).searchParams;
         const matches = Object.entries(entry.query).every(([k, v]) => params.get(k) === v);
 
-        if (!matches) return undefined; // fall through to the next handler
+        if (!matches) {
+          return undefined; // fall through to the next handler
+        }
       }
 
       const r = responses[Math.min(calls++, responses.length - 1)];
 
-      if (r.delay !== undefined) await delay(r.delay);
+      if (r.delay !== undefined) {
+        await delay(r.delay);
+      }
+
       // nosniff stops a browser running a fixture as a script, whatever URL loaded it.
       const headers = new Headers(r.headers);
       headers.set('x-content-type-options', 'nosniff');
 
-      if (/script|wasm/i.test(headers.get('content-type') ?? '')) return undefined;
+      if (/script|wasm/i.test(headers.get('content-type') ?? '')) {
+        return undefined;
+      }
+
       const init = { status: r.status, headers };
 
-      if (r.text !== undefined) return HttpResponse.text(r.text, init);
+      if (r.text !== undefined) {
+        return HttpResponse.text(r.text, init);
+      }
 
-      if (r.body === undefined) return new HttpResponse(null, init);
+      if (r.body === undefined) {
+        return new HttpResponse(null, init);
+      }
 
       return HttpResponse.json(r.body, init);
     });

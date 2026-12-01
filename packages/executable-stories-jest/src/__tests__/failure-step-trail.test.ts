@@ -22,7 +22,10 @@ function failWith(key: string, err: Error): void {
 }
 
 afterEach(() => {
-  if (!pending) return;
+  if (!pending) {
+    return;
+  }
+
   const errors = _internal.currentCircusTest()!.errors;
   errors.splice(errors.indexOf(pending.err), 1);
   seen[pending.key] = pending.err;
@@ -41,6 +44,7 @@ describe("failure step trail", () => {
   it("wrapped step: the body that threw is marked", () => {
     story.init();
     story.given("setup", () => {});
+
     try {
       story.when("it breaks", () => {
         throw new Error("kaput");
@@ -69,6 +73,7 @@ describe("failure step trail", () => {
 
   it("nested steps mark the inner one that threw", () => {
     story.init();
+
     try {
       story.when("the order is placed", () => {
         story.and("payment is taken", () => {

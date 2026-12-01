@@ -16,10 +16,11 @@ const fixtureDir = path.resolve(__dirname, "fixtures", "assertions");
 const fixtureConfig = path.resolve(__dirname, "fixtures", "jest.assertions.config.mjs");
 
 interface RawStep { text: string; assertions?: number }
-interface RawCase { title: string; story: { steps: RawStep[] } }
+
+interface RawCase { title: string; story: { steps: Array<RawStep> } }
 
 describe("assertions observed per step", () => {
-  let byTitle: Map<string, RawStep[]>;
+  let byTitle: Map<string, Array<RawStep>>;
 
   beforeAll(async () => {
     await fs.rm(path.join(fixtureDir, "dist"), { recursive: true, force: true });
@@ -28,9 +29,11 @@ describe("assertions observed per step", () => {
       GITHUB_SHA: undefined,
       NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ""} --experimental-vm-modules`.trim(),
     });
+
     const raw = JSON.parse(
       await fs.readFile(path.join(fixtureDir, "dist", "raw-run.json"), "utf-8"),
-    ) as { testCases: RawCase[] };
+    ) as { testCases: Array<RawCase> };
+
     // Jest's title carries the describe prefix; match on the it() name.
     byTitle = new Map(raw.testCases.map((tc) => [tc.title.replace(/^Calculator /, ""), tc.story.steps]));
   }, 120_000);

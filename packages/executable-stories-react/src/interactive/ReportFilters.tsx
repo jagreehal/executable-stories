@@ -15,8 +15,8 @@ export interface ReportFiltersProps {
   statuses: Array<{ key: StatusFilter; label: string; count: number }>;
   status: StatusFilter;
   onStatus: (status: StatusFilter) => void;
-  tags: string[];
-  activeTags: string[];
+  tags: Array<string>;
+  activeTags: Array<string>;
   onToggleTag: (tag: string) => void;
 }
 
@@ -32,15 +32,21 @@ export function ReportFilters({
   // owns the domain filters — selected status and active tags — so this doesn't
   // break the component's presentational contract.
   const [showAllTags, setShowAllTags] = useState(false);
-  if (statuses.length === 0 && tags.length === 0) return null;
+
+  if (statuses.length === 0 && tags.length === 0) {
+    return null;
+  }
+
   const tagsCollapsed = tags.length > TAG_LIMIT && !showAllTags;
   const visibleTags = tagsCollapsed ? tags.slice(0, TAG_LIMIT) : tags;
+
   return (
     <div className="flex flex-col gap-2">
       {statuses.length > 0 ? (
         <div role="group" aria-label="Filter by status" className="flex flex-wrap gap-1">
           {statuses.map((opt) => {
             const active = status === opt.key;
+
             return (
               <button
                 key={opt.key}
@@ -68,6 +74,7 @@ export function ReportFilters({
         <ul aria-label="Filter by tag" className="flex flex-wrap items-center gap-1.5">
           {visibleTags.map((tag) => {
             const active = activeTags.includes(tag);
+
             return (
               <li key={tag} className="max-w-full">
                 <button

@@ -14,8 +14,8 @@ interface CardElement {
   fontType?: string;
   text?: string;
   isSubtle?: boolean;
-  facts?: { title?: string; value?: string }[];
-  items?: CardElement[];
+  facts?: Array<{ title?: string; value?: string }>;
+  items?: Array<CardElement>;
 }
 
 
@@ -86,6 +86,7 @@ describe("sendTeamsNotification", () => {
 
   it("includes FactSet with all summary fields", async () => {
     const mockFetch = createMockFetch();
+
     const summary = createSummary({
       total: 20,
       passed: 15,
@@ -118,6 +119,7 @@ describe("sendTeamsNotification", () => {
   it("lists failures with truncated errors", async () => {
     const mockFetch = createMockFetch();
     const longError = "x".repeat(600);
+
     const summary = createSummary({
       failed: 2,
       failedTests: [
@@ -140,6 +142,7 @@ describe("sendTeamsNotification", () => {
     const errorBlocks = container.items.filter(
       (item: CardElement) => item.fontType === "Monospace",
     );
+
     expect(errorBlocks).toHaveLength(2);
     // First error should be truncated
     expect(errorBlocks[0].text.length).toBeLessThanOrEqual(500);
@@ -150,6 +153,7 @@ describe("sendTeamsNotification", () => {
 
   it("strips ANSI codes from error text", async () => {
     const mockFetch = createMockFetch();
+
     const summary = createSummary({
       failed: 1,
       failedTests: [
@@ -179,9 +183,11 @@ describe("sendTeamsNotification", () => {
 
     const body = JSON.parse(mockFetch.mock.calls[0][1].body);
     const card = body.attachments[0].content;
+
     const ciFactSet = card.body.find(
       (item: CardElement) => item.type === "FactSet" && item.separator === true,
     );
+
     expect(ciFactSet).toBeDefined();
 
     const factTitles = ciFactSet.facts.map((f: { title?: string; value?: string }) => f.title);
@@ -229,10 +235,12 @@ describe("sendTeamsNotification", () => {
 
   it("caps failed tests list by maxFailedTests", async () => {
     const mockFetch = createMockFetch();
+
     const failedTests = Array.from({ length: 8 }, (_, i) => ({
       name: `test ${i + 1}`,
       error: `error ${i + 1}`,
     }));
+
     const summary = createSummary({ failed: 8, failedTests });
 
     await sendTeamsNotification(
@@ -248,31 +256,37 @@ describe("sendTeamsNotification", () => {
     const nameBlocks = container.items.filter(
       (item: CardElement) => item.text?.startsWith("**test"),
     );
+
     expect(nameBlocks).toHaveLength(2);
 
     const moreBlock = container.items.find(
       (item: CardElement) => item.isSubtle === true,
     );
+
     expect(moreBlock).toBeDefined();
     expect(moreBlock.text).toContain("6 more");
   });
 
   it("returns ok: true on successful send", async () => {
     const mockFetch = createMockFetch(200);
+
     const result = await sendTeamsNotification(
       { summary: createSummary(), webhookUrl: "https://teams.webhook.example/test" },
       { fetch: mockFetch, logger: createMockLogger() },
     );
+
     expect(result.ok).toBe(true);
   });
 
   it("returns ok: false and logs warning on HTTP error", async () => {
     const mockFetch = createMockFetch(400, "Bad Request", { "x-request-id": "req-123" });
     const logger = createMockLogger();
+
     const result = await sendTeamsNotification(
       { summary: createSummary(), webhookUrl: "https://teams.webhook.example/test" },
       { fetch: mockFetch, logger },
     );
+
     expect(result.ok).toBe(false);
     expect(result.error).toContain("Teams notifier failed");
     expect(result.error).toContain("400");
@@ -283,10 +297,12 @@ describe("sendTeamsNotification", () => {
   it("returns ok: false on network error without throwing", async () => {
     const mockFetch = vi.fn().mockRejectedValue(new Error("ECONNREFUSED"));
     const logger = createMockLogger();
+
     const result = await sendTeamsNotification(
       { summary: createSummary(), webhookUrl: "https://teams.webhook.example/test" },
       { fetch: mockFetch, logger },
     );
+
     expect(result.ok).toBe(false);
     expect(result.error).toContain("ECONNREFUSED");
   });
@@ -309,6 +325,7 @@ describe("sendTeamsNotification", () => {
 
   it("shows cross mark emoji for failed header", async () => {
     const mockFetch = createMockFetch();
+
     const summary = createSummary({
       failed: 1,
       failedTests: [{ name: "test", error: "fail" }],

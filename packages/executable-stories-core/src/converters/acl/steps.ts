@@ -23,10 +23,10 @@ import type { TestStatus, StepResult } from "../../types/test-result.js";
  * @returns Array of step results
  */
 export function deriveStepResults(
-  steps: StoryStep[],
+  steps: Array<StoryStep>,
   scenarioStatus: TestStatus,
   error?: { message?: string; stack?: string; expected?: string; actual?: string }
-): StepResult[] {
+): Array<StepResult> {
   if (steps.length === 0) {
     return [];
   }
@@ -88,7 +88,7 @@ export function deriveStepResults(
  * @returns Index of the failing step (0-based)
  */
 function findFailingStepIndex(
-  steps: StoryStep[],
+  steps: Array<StoryStep>,
   error?: { message?: string; stack?: string }
 ): number {
   if (!error || steps.length === 0) {
@@ -101,6 +101,7 @@ function findFailingStepIndex(
   // Try to find a step mentioned in the error
   for (let i = 0; i < steps.length; i++) {
     const stepText = steps[i].text.toLowerCase();
+
     if (errorText.includes(stepText)) {
       return i;
     }
@@ -121,7 +122,7 @@ function findFailingStepIndex(
  * @returns Merged step results
  */
 export function mergeStepResults(
-  derived: StepResult[],
+  derived: Array<StepResult>,
   events?: Array<{
     index?: number;
     stepId?: string;
@@ -129,7 +130,7 @@ export function mergeStepResults(
     durationMs?: number;
     errorMessage?: string;
   }>
-): StepResult[] {
+): Array<StepResult> {
   if (!events || events.length === 0) {
     return derived;
   }
@@ -137,10 +138,12 @@ export function mergeStepResults(
   // Create a map of actual results by index
   const actualByIndex = new Map<number, (typeof events)[0]>();
   const actualByStepId = new Map<string, (typeof events)[0]>();
+
   for (const event of events) {
     if (event.index !== undefined) {
       actualByIndex.set(event.index, event);
     }
+
     if (event.stepId) {
       actualByStepId.set(event.stepId, event);
     }
@@ -148,6 +151,7 @@ export function mergeStepResults(
 
   return derived.map((step) => {
     const actual = (step.stepId ? actualByStepId.get(step.stepId) : undefined) ?? actualByIndex.get(step.index);
+
     if (!actual) {
       return step;
     }
@@ -168,13 +172,27 @@ export function mergeStepResults(
  * Normalize step status string to TestStatus.
  */
 function normalizeStepStatus(status?: string): TestStatus | undefined {
-  if (!status) return undefined;
+  if (!status) {
+    return undefined;
+  }
 
   const lower = status.toLowerCase();
-  if (lower === "pass" || lower === "passed") return "passed";
-  if (lower === "fail" || lower === "failed") return "failed";
-  if (lower === "skip" || lower === "skipped") return "skipped";
-  if (lower === "pending") return "pending";
+
+  if (lower === "pass" || lower === "passed") {
+    return "passed";
+  }
+
+  if (lower === "fail" || lower === "failed") {
+    return "failed";
+  }
+
+  if (lower === "skip" || lower === "skipped") {
+    return "skipped";
+  }
+
+  if (lower === "pending") {
+    return "pending";
+  }
 
   return undefined;
 }

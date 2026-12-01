@@ -29,16 +29,24 @@ export interface TeamsNotificationResult {
 
 /** Truncate text to a maximum length, appending ellipsis if needed. */
 function truncate(text: string, maxLen: number): string {
-  if (text.length <= maxLen) return text;
+  if (text.length <= maxLen) {
+    return text;
+  }
+
   return text.slice(0, maxLen - 3) + "...";
 }
 
 /** Format milliseconds as a human-readable duration string. */
 function formatDuration(ms: number): string {
   const seconds = ms / 1000;
-  if (seconds < 60) return `${seconds.toFixed(1)}s`;
+
+  if (seconds < 60) {
+    return `${seconds.toFixed(1)}s`;
+  }
+
   const minutes = Math.floor(seconds / 60);
   const remainingSeconds = seconds % 60;
+
   return `${minutes}m ${remainingSeconds.toFixed(0)}s`;
 }
 
@@ -52,7 +60,7 @@ function buildTeamsPayload(
   const statusColor = allPassed ? "good" : "attention";
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const bodyItems: any[] = [];
+  const bodyItems: Array<any> = [];
 
   // Header with status
   bodyItems.push({
@@ -78,8 +86,9 @@ function buildTeamsPayload(
   // Failed tests container
   if (summary.failedTests.length > 0) {
     const displayedTests = summary.failedTests.slice(0, maxFailedTests);
+
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const failedItems: any[] = [
+    const failedItems: Array<any> = [
       {
         type: "TextBlock",
         text: "Failed Tests",
@@ -94,6 +103,7 @@ function buildTeamsPayload(
         text: `**${t.name}**`,
         wrap: true,
       });
+
       if (t.error) {
         const cleanError = truncate(stripAnsi(t.error), 500);
         failedItems.push({
@@ -125,17 +135,20 @@ function buildTeamsPayload(
   // CI info facts
   if (summary.ci) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const ciFacts: any[] = [];
+    const ciFacts: Array<any> = [];
 
     if (summary.ci.displayName) {
       ciFacts.push({ title: "CI", value: summary.ci.displayName });
     }
+
     if (summary.ci.branch) {
       ciFacts.push({ title: "Branch", value: summary.ci.branch });
     }
+
     if (summary.ci.commitSha) {
       ciFacts.push({ title: "Commit", value: summary.ci.commitSha.slice(0, 7) });
     }
+
     if (summary.ci.buildNumber) {
       ciFacts.push({ title: "Build", value: `#${summary.ci.buildNumber}` });
     }
@@ -205,15 +218,18 @@ export async function sendTeamsNotification(
     if (!response.ok) {
       const requestId = response.headers.get("x-request-id") ?? undefined;
       let bodyText = "";
+
       try {
         bodyText = await response.text();
       } catch {
         // ignore body read errors
       }
+
       const truncatedBody = truncate(bodyText, 200);
       const idPart = requestId ? ` x-request-id=${requestId}` : "";
       const errorMsg = `Teams notifier failed: HTTP ${response.status}${idPart} ${truncatedBody}`;
       logger.warn(errorMsg);
+
       return { ok: false, error: errorMsg };
     }
 
@@ -222,6 +238,7 @@ export async function sendTeamsNotification(
     const msg = err instanceof Error ? err.message : String(err);
     const errorMsg = `Teams notifier failed: ${msg}`;
     logger.warn(errorMsg);
+
     return { ok: false, error: errorMsg };
   }
 }

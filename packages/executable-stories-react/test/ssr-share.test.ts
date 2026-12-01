@@ -27,6 +27,7 @@ describe("share button", () => {
       share: true,
       shareCommand: "npx executable-stories share reports/",
     });
+
     expect(html).toContain('data-es-share-cmd="npx executable-stories share reports/"');
   });
 
@@ -36,6 +37,7 @@ describe("share button", () => {
       share: true,
       shareCommand: 'share "a b" & <c>',
     });
+
     expect(html).toContain('data-es-share-cmd="share &quot;a b&quot; &amp; &lt;c&gt;"');
   });
 

@@ -13,7 +13,11 @@ function getStoryMeta(testInfo: {
   annotations: Array<{ type: string; description?: string }>;
 }): StoryMeta | undefined {
   const annotation = testInfo.annotations.find((a) => a.type === "story-meta");
-  if (!annotation?.description) return undefined;
+
+  if (!annotation?.description) {
+    return undefined;
+  }
+
   return JSON.parse(annotation.description);
 }
 

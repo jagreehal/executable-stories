@@ -49,18 +49,22 @@ export class SpanGraphFormatter {
   }
 
   format(run: TestRunResult): string {
-    const scenarios: SpanGraphScenario[] = run.testCases.map((tc) => ({
+    const scenarios: Array<SpanGraphScenario> = run.testCases.map((tc) => ({
       id: tc.id,
       title: tc.story.scenario,
       ...(tc.story.otelSpans ? { otelSpans: tc.story.otelSpans } : {}),
     }));
+
     const titleById = new Map(run.testCases.map((tc) => [tc.id, tc.story.scenario]));
 
     const graph = deriveSpanGraph(scenarios, this.delta);
     const mermaid = spanGraphToMermaid(graph);
-    if (mermaid === "") return "";
 
-    const lines: string[] = [`# ${this.title}`, ""];
+    if (mermaid === "") {
+      return "";
+    }
+
+    const lines: Array<string> = [`# ${this.title}`, ""];
     lines.push(
       "Every component below is here because a span named it while a scenario ran, and",
       "every arrow is a call one scenario actually made. Nothing on this diagram is",
@@ -73,17 +77,21 @@ export class SpanGraphFormatter {
     lines.push("## What each component is covered by", "");
     lines.push("| Component | Lane | Scenarios | Covered by |");
     lines.push("| --- | --- | --- | --- |");
+
     for (const node of graph.nodes) {
       // Same precedence as the diagram, from the same function, so the table
       // and the picture cannot describe one component two different ways.
       const marker = MARKERS[spanGraphNodeMark(node) ?? "none"];
+
       const covered = node.scenarioIds
         .map((id) => titleById.get(id) ?? id)
         .join("<br>");
+
       lines.push(
         `| \`${node.id}\`${marker} | ${node.kind} | ${node.scenarioIds.length} | ${covered} |`,
       );
     }
+
     lines.push("");
 
     return lines.join("\n");

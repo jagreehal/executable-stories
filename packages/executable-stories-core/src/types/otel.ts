@@ -9,9 +9,9 @@ export type OtelAttributeValue =
   | string
   | number
   | boolean
-  | string[]
-  | number[]
-  | boolean[];
+  | Array<string>
+  | Array<number>
+  | Array<boolean>;
 
 export interface OtelSpan {
   spanId: string;
@@ -27,7 +27,7 @@ export interface OtelSpan {
   statusMessage?: string;
   attributes?: Record<string, OtelAttributeValue>;
   /** Things that happened inside the span: a recorded exception, a console message. */
-  events?: OtelSpanEvent[];
+  events?: Array<OtelSpanEvent>;
   /** Server or client side of a call, when the source recorded it; API coverage counts only server spans. */
   kind?: OtelSpanKind;
 }

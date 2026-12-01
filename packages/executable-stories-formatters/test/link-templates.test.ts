@@ -25,7 +25,11 @@ function written(deps: GenerateDeps, filePath: string): string {
   const call = (deps.writeFile as ReturnType<typeof vi.fn>).mock.calls.find(
     (c) => c[0] === filePath,
   );
-  if (!call) throw new Error(`writeFile was not called with ${filePath}`);
+
+  if (!call) {
+    throw new Error(`writeFile was not called with ${filePath}`);
+  }
+
   return call[1] as string;
 }
 
@@ -51,11 +55,14 @@ const RAW_RUN = {
 
 async function markdownFrom(options: Record<string, unknown>): Promise<string> {
   const deps = createMockDeps();
+
   const generator = new ReportGenerator(
     { formats: ["markdown"], outputDir: "reports", outputName: "index", ...options },
     deps,
   );
+
   await generator.generate(canonicalizeRun(RAW_RUN as never));
+
   return written(deps, "reports/index.md");
 }
 
@@ -64,6 +71,7 @@ describe("top-level link templates", () => {
     const md = await markdownFrom({
       ticketUrlTemplate: "https://jira.example.com/browse/{ticket}",
     });
+
     expect(md).toContain("[PAY-1042](https://jira.example.com/browse/PAY-1042)");
   });
 
@@ -71,6 +79,7 @@ describe("top-level link templates", () => {
     const md = await markdownFrom({
       permalinkBaseUrl: "https://github.com/org/repo/blob/main",
     });
+
     expect(md).toContain("https://github.com/org/repo/blob/main/src/pay.story.test.ts#L12");
   });
 
@@ -79,6 +88,7 @@ describe("top-level link templates", () => {
       ticketUrlTemplate: "https://jira.example.com/browse/{ticket}",
       markdown: { ticketUrlTemplate: "https://linear.app/team/issue/{ticket}" },
     });
+
     expect(md).toContain("[PAY-1042](https://linear.app/team/issue/PAY-1042)");
     expect(md).not.toContain("jira.example.com");
   });

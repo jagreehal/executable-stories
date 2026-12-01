@@ -34,7 +34,9 @@ export interface CapturedScenario {
 export function captureScenario(session: ScenarioSession, options: CaptureOptions): CapturedScenario {
   const params: Record<string, string> = {};
   new URLSearchParams(location.search).forEach((v, k) => {
-    if (!SCENARIO_PARAMS.has(k)) params[k] = v;
+    if (!SCENARIO_PARAMS.has(k)) {
+      params[k] = v;
+    }
   });
   // A page URL can carry a token or a magic-link code; it is saved like recorded traffic.
   const url = withoutSecretParams(params, 'the captured URL');
@@ -42,7 +44,10 @@ export function captureScenario(session: ScenarioSession, options: CaptureOption
   const state = Object.fromEntries(
     session.keys().flatMap((key) => {
       const live = session.read(key);
-      if (live === undefined) return [];
+
+      if (live === undefined) {
+        return [];
+      }
 
       // A store or cache can hold a session token; captured scenarios get committed and shared,
       // so they get the same redaction as recorded responses.
@@ -75,7 +80,9 @@ export function captureScenario(session: ScenarioSession, options: CaptureOption
   const flatBase = options.base ? session.catalog.resolve(options.base) : undefined;
   const forCatalog = diffScenario(flat, flatBase);
 
-  if (options.schemaPath) forCatalog.$schema = options.schemaPath;
+  if (options.schemaPath) {
+    forCatalog.$schema = options.schemaPath;
+  }
 
   return { flat, forCatalog };
 }

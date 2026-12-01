@@ -49,6 +49,7 @@ describe("error handling", () => {
     it("error message includes usage example", () => {
       // Verify the error message format contains a usage example
       const expectedPattern = /it\('.*', \(\{ task \}\) => \{ story\.init\(task\);/;
+
       const errorMessage =
         "story.init(task) must be called first. Use: it('name', ({ task }) => { story.init(task); ... });";
 
@@ -130,15 +131,15 @@ describe("error handling", () => {
       story.given("second test step");
 
       // task1 should have its own metadata
-      expect((task1.meta.story as { steps: unknown[] }).steps).toHaveLength(1);
+      expect((task1.meta.story as { steps: Array<unknown> }).steps).toHaveLength(1);
       expect(
-        ((task1.meta.story as { steps: { text: string }[] }).steps[0] as { text: string }).text
+        ((task1.meta.story as { steps: Array<{ text: string }> }).steps[0] as { text: string }).text
       ).toBe("first step");
 
       // task2 should have its own metadata
-      expect((task2.meta.story as { steps: unknown[] }).steps).toHaveLength(1);
+      expect((task2.meta.story as { steps: Array<unknown> }).steps).toHaveLength(1);
       expect(
-        ((task2.meta.story as { steps: { text: string }[] }).steps[0] as { text: string }).text
+        ((task2.meta.story as { steps: Array<{ text: string }> }).steps[0] as { text: string }).text
       ).toBe("second test step");
     });
   });

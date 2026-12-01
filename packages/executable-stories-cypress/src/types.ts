@@ -65,16 +65,16 @@ export interface FeatureInput {
   /** Markdown explaining why the feature exists and who it serves. */
   narrative?: string;
   /** Tags applied to every scenario in the file. */
-  tags?: string[];
+  tags?: Array<string>;
   /** Terms this feature defines, linked wherever they appear in the report. */
-  glossary?: GlossaryTerm[];
+  glossary?: Array<GlossaryTerm>;
 }
 
 export interface RecordMetaPayload {
   specRelative: string;
-  titlePath: string[];
+  titlePath: Array<string>;
   meta: StoryMeta;
-  attachments?: ScopedAttachment[];
+  attachments?: Array<ScopedAttachment>;
   otelSpans?: ReadonlyArray<Record<string, unknown>>;
   /** Feature declaration from story.feature(), when the spec made one. */
   feature?: FeatureInput;
@@ -87,7 +87,7 @@ export interface RecordMetaPayload {
 /** All inline doc options that can be passed to step markers. */
 export interface StoryDocs {
   note?: string;
-  tag?: string | string[];
+  tag?: string | Array<string>;
   kv?: Record<string, unknown>;
   json?: JsonOptions;
   state?: StateOptions;
@@ -104,10 +104,10 @@ export interface StoryDocs {
 
 /** Options for story.init(). */
 export interface StoryOptions {
-  tags?: string[];
-  ticket?: TicketInput | TicketInput[];
+  tags?: Array<string>;
+  ticket?: TicketInput | Array<TicketInput>;
   /** Product-code paths/globs this scenario exercises (project-root-relative). */
-  covers?: string[];
+  covers?: Array<string>;
   meta?: Record<string, unknown>;
   traceUrlTemplate?: string;
 }
@@ -145,8 +145,8 @@ export interface CodeOptions {
 
 export interface TableOptions {
   label: string;
-  columns: string[];
-  rows: string[][];
+  columns: Array<string>;
+  rows: Array<Array<string>>;
 }
 
 export interface LinkOptions {

@@ -11,6 +11,7 @@ import { story } from '../index';
 import { STEP_TRAIL_MARKER } from '../step-trail';
 
 const messages: Record<string, string> = {};
+
 const capture = (key: string) =>
   onTestFailed(({ task }) => {
     messages[key] = String(task.result?.errors?.[0]?.message);

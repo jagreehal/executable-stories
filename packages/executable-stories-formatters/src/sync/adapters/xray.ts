@@ -59,9 +59,11 @@ export interface XrayAuth {
 
 const DEFAULT_XRAY_BASE = "https://xray.cloud.getxray.app";
 const DEFAULT_TEST_TYPE = "Manual";
+
 /** Xray embeds evidence as base64 in the results payload, so keep files modest. */
 const DEFAULT_MAX_ATTACHMENT_BYTES = 32 * 1024 * 1024;
 const PAGE_LIMIT = 100;
+
 /** Step statuses are their own list in Xray, so `statuses` does not apply to them. */
 const STEP_STATUS = { passed: "PASSED", failed: "FAILED", skipped: "TODO" } as const;
 const JIRA_KEY = /^[A-Z][A-Z0-9_]*-\d+$/;
@@ -76,7 +78,7 @@ interface XrayStep {
 interface XrayTest {
   issueId: string;
   jira?: { key?: string; summary?: string; description?: unknown };
-  steps?: XrayStep[];
+  steps?: Array<XrayStep>;
 }
 
 /**
@@ -86,6 +88,7 @@ interface XrayTest {
  */
 function toAdf(text: string): Record<string, unknown> {
   const paragraphs = text.split("\n\n").filter((block) => block.trim() !== "");
+
   return {
     version: 1,
     type: "doc",
@@ -100,19 +103,34 @@ function toAdf(text: string): Record<string, unknown> {
 }
 
 function fromAdf(value: unknown): string {
-  if (typeof value === "string") return value;
-  if (!value || typeof value !== "object") return "";
+  if (typeof value === "string") {
+    return value;
+  }
 
-  const blocks: string[] = [];
-  const walk = (node: unknown, collected: string[]): void => {
-    if (!node || typeof node !== "object") return;
-    const typed = node as { type?: string; text?: string; content?: unknown[] };
-    if (typed.type === "text" && typeof typed.text === "string") collected.push(typed.text);
-    for (const child of typed.content ?? []) walk(child, collected);
+  if (!value || typeof value !== "object") {
+    return "";
+  }
+
+  const blocks: Array<string> = [];
+
+  const walk = (node: unknown, collected: Array<string>): void => {
+    if (!node || typeof node !== "object") {
+      return;
+    }
+
+    const typed = node as { type?: string; text?: string; content?: Array<unknown> };
+
+    if (typed.type === "text" && typeof typed.text === "string") {
+      collected.push(typed.text);
+    }
+
+    for (const child of typed.content ?? []) {
+      walk(child, collected);
+    }
   };
 
-  for (const node of ((value as { content?: unknown[] }).content ?? [])) {
-    const collected: string[] = [];
+  for (const node of ((value as { content?: Array<unknown> }).content ?? [])) {
+    const collected: Array<string> = [];
     walk(node, collected);
     blocks.push(collected.join(""));
   }
@@ -133,13 +151,18 @@ export function createXrayProvider(
   let token: string | undefined;
 
   async function authenticate(): Promise<string> {
-    if (token) return token;
+    if (token) {
+      return token;
+    }
+
     const response = await deps.fetch(`${xrayBase}/api/v2/authenticate`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ client_id: auth.clientId, client_secret: auth.clientSecret }),
     });
+
     const text = await response.text();
+
     if (!response.ok) {
       // The commonest cause is reaching for the wrong pair of credentials: Jira
       // API tokens and Xray API keys look alike and are not interchangeable.
@@ -148,13 +171,16 @@ export function createXrayProvider(
           `  XRAY_CLIENT_ID and XRAY_CLIENT_SECRET come from Jira -> Apps -> Xray -> API Keys. A Jira API token is a different credential and is rejected here.`,
       );
     }
+
     // The endpoint answers with a quoted JSON string, not an object.
     token = (JSON.parse(text) as string).replace(/^"|"$/g, "");
+
     return token;
   }
 
   async function graphql(query: string, variables?: Record<string, unknown>): Promise<unknown> {
     const bearer = await authenticate();
+
     const response = await deps.fetch(`${xrayBase}/api/v2/graphql`, {
       method: "POST",
       headers: {
@@ -165,12 +191,17 @@ export function createXrayProvider(
     });
 
     const text = await response.text();
-    if (!response.ok) throw new Error(`Xray GraphQL failed (${response.status}): ${text}`);
+
+    if (!response.ok) {
+      throw new Error(`Xray GraphQL failed (${response.status}): ${text}`);
+    }
 
     const payload = JSON.parse(text) as { data?: unknown; errors?: Array<{ message: string }> };
+
     if (payload.errors?.length) {
       throw new Error(`Xray GraphQL error: ${payload.errors.map((e) => e.message).join("; ")}`);
     }
+
     return payload.data;
   }
 
@@ -180,6 +211,7 @@ export function createXrayProvider(
 
   function toRemoteCase(test: XrayTest): RemoteCase {
     const key = test.jira?.key ?? test.issueId;
+
     if (!key) {
       // Named here rather than left to fail later inside the engine's hashing,
       // where the message would point at nothing.
@@ -187,7 +219,10 @@ export function createXrayProvider(
         `Xray returned a test with neither a Jira key nor an issue id: ${JSON.stringify(test)?.slice(0, 200)}`,
       );
     }
-    if (test.jira?.key) issueIds.set(test.jira.key, test.issueId);
+
+    if (test.jira?.key) {
+      issueIds.set(test.jira.key, test.issueId);
+    }
 
     const { description, links } = decodeDescription(fromAdf(test.jira?.description));
 
@@ -209,24 +244,33 @@ export function createXrayProvider(
       deps.logger.warn(
         `Xray: summary/description for ${key} left unchanged. Set JIRA_EMAIL and JIRA_TOKEN to update Jira fields (steps are updated either way).`,
       );
+
       return false;
     }
+
     const basic = Buffer.from(`${auth.jiraEmail}:${auth.jiraToken}`).toString("base64");
+
     const response = await deps.fetch(`${jiraBase}/rest/api/3/issue/${key}`, {
       method: "PUT",
       headers: { Authorization: `Basic ${basic}`, "Content-Type": "application/json" },
       body: JSON.stringify({ fields }),
     });
+
     if (!response.ok) {
       throw new Error(`Jira update of ${key} failed (${response.status}): ${await response.text()}`);
     }
+
     return true;
   }
 
   /** Links requirements on an existing test without touching its steps. */
   function testInfoFor(result: CaseResult): { testInfo?: Record<string, unknown> } {
     const keys = result.requirements?.keys.filter((key) => JIRA_KEY.test(key)) ?? [];
-    if (!result.requirements || keys.length === 0) return {};
+
+    if (!result.requirements || keys.length === 0) {
+      return {};
+    }
+
     return {
       testInfo: {
         projectKey: config.projectKey,
@@ -247,7 +291,8 @@ export function createXrayProvider(
     },
 
     async listCases() {
-      const tests: XrayTest[] = [];
+      const tests: Array<XrayTest> = [];
+
       for (let start = 0; ; start += PAGE_LIMIT) {
         const data = (await graphql(
           `query($jql: String!, $limit: Int!, $start: Int!) {
@@ -261,11 +306,14 @@ export function createXrayProvider(
              }
            }`,
           { jql, limit: PAGE_LIMIT, start },
-        )) as { getTests?: { total?: number; results?: XrayTest[] } };
+        )) as { getTests?: { total?: number; results?: Array<XrayTest> } };
 
         const page = data.getTests?.results ?? [];
         tests.push(...page);
-        if (page.length < PAGE_LIMIT) break;
+
+        if (page.length < PAGE_LIMIT) {
+          break;
+        }
       }
 
       return tests.map(toRemoteCase);
@@ -291,17 +339,24 @@ export function createXrayProvider(
             },
           },
         },
-      )) as { createTest?: { test?: XrayTest; warnings?: string[] } };
+      )) as { createTest?: { test?: XrayTest; warnings?: Array<string> } };
 
       const created = data.createTest?.test;
-      if (!created) throw new Error(`Xray createTest returned no test for "${body.title}"`);
-      for (const warning of data.createTest?.warnings ?? []) deps.logger.warn(`Xray: ${warning}`);
+
+      if (!created) {
+        throw new Error(`Xray createTest returned no test for "${body.title}"`);
+      }
+
+      for (const warning of data.createTest?.warnings ?? []) {
+        deps.logger.warn(`Xray: ${warning}`);
+      }
 
       return toRemoteCase(created);
     },
 
     async updateCase(id, body) {
       const issueId = issueIds.get(id);
+
       if (!issueId) {
         throw new Error(`Xray: no internal issue id cached for ${id}. Run listCases first.`);
       }
@@ -321,7 +376,9 @@ export function createXrayProvider(
          }`,
         { issueId },
       )) as { getTest?: { steps?: Array<{ id: string }>; jira?: XrayTest["jira"] } };
+
       const existing = current.getTest?.steps ?? [];
+
       const held = {
         title: current.getTest?.jira?.summary ?? body.title,
         ...decodeDescription(fromAdf(current.getTest?.jira?.description)),
@@ -330,6 +387,7 @@ export function createXrayProvider(
       for (const [index, step] of body.steps.entries()) {
         const action = encodeStepText(step);
         const target = existing[index];
+
         if (target) {
           await graphql(
             `mutation($stepId: String!, $step: UpdateStepInput!) {
@@ -359,6 +417,7 @@ export function createXrayProvider(
       // credentials then would warn about nothing.
       const jiraChanged =
         held.title !== body.title || encodeDescription(held) !== encodeDescription(body);
+
       if (jiraChanged) {
         await jiraUpdate(id, { summary: body.title, description: toAdf(encodeDescription(body)) });
       }
@@ -370,7 +429,11 @@ export function createXrayProvider(
          }`,
         { issueId },
       )) as { getTest?: XrayTest };
-      if (!stored.getTest) throw new Error(`Xray getTest returned no test for ${id}`);
+
+      if (!stored.getTest) {
+        throw new Error(`Xray getTest returned no test for ${id}`);
+      }
+
       return toRemoteCase(stored.getTest);
     },
 
@@ -382,9 +445,11 @@ export function createXrayProvider(
       };
 
       let attachmentsUploaded = 0;
+
       const tests = results.map((result) => {
         const evidence = (result.attachments ?? []).map((attachment) => {
           attachmentsUploaded += 1;
+
           return {
             data: Buffer.from(attachment.body).toString("base64"),
             filename: attachment.filename,
@@ -414,6 +479,7 @@ export function createXrayProvider(
       });
 
       const bearer = await authenticate();
+
       const payloadFor = (entries: Array<Record<string, unknown>>) => ({
         ...(config.testExecutionKey ? { testExecutionKey: config.testExecutionKey } : {}),
         info: {
@@ -423,6 +489,7 @@ export function createXrayProvider(
         },
         tests: entries,
       });
+
       const send = (entries: Array<Record<string, unknown>>) =>
         deps.fetch(`${xrayBase}/api/v2/import/execution`, {
           method: "POST",
@@ -449,6 +516,7 @@ export function createXrayProvider(
       }
 
       const imported = JSON.parse(text) as { id?: string; key?: string };
+
       return {
         runId: imported.key,
         runUrl: imported.key ? issueUrl(imported.key) : undefined,

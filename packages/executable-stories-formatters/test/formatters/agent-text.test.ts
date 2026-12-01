@@ -83,6 +83,7 @@ describe("AgentTextFormatter", () => {
 
   it("says what changed on screen between screenshots that recorded it", () => {
     const shot = (aria: string) => ({ kind: "screenshot" as const, phase: "runtime" as const, path: "s.png", aria });
+
     const text = new AgentTextFormatter().format(
       stubs.testRunResult({
         testCases: [
@@ -99,6 +100,7 @@ describe("AgentTextFormatter", () => {
         ],
       }),
     );
+
     expect(text).toContain('screen changes:\n        − columnheader "Composer"');
     expect(text).toContain("screen unchanged since the last screenshot");
     expect(text.match(/screen (changes|unchanged)/g)).toHaveLength(2);

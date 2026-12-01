@@ -59,6 +59,7 @@ describe("Report — server-side rendering", () => {
         report={err({ message: "boom", code: "VALIDATION_FAILED", issues: [{ path: "/a", message: "bad" }] })}
       />,
     );
+
     expect(html).toContain("Report could not be displayed");
     expect(html).toContain("boom");
   });

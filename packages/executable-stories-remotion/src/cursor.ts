@@ -11,25 +11,34 @@ import type { Click } from './zoom.js';
 
 const MOVE = 400;
 const PULSE = 250;
+
 /** Idle wander while parked, as a share of the width (about 6px on a 1440px frame). */
 const DRIFT = 0.004;
+
 /** Wander fades in after arriving and out before leaving, so it is exact at both ends. */
 const DRIFT_RAMP = 600;
+
 /** Parked this long, the pointer fades out over `FADE`; a shorter wait never dims it. */
 const IDLE_AFTER = 2500;
 const FADE = 300;
 
 /** 1, or less while parked from `since` until `until` (undefined: parked to the end). */
 function presence(ms: number, since: number, until?: number) {
-  if (until !== undefined && until - since < IDLE_AFTER + 2 * FADE + 500) return 1;
+  if (until !== undefined && until - since < IDLE_AFTER + 2 * FADE + 500) {
+    return 1;
+  }
+
   const out = clamp((since + IDLE_AFTER + FADE - ms) / FADE);
   const back = until === undefined ? 0 : clamp(1 - (until - ms) / FADE);
+
   return Math.max(out, back);
 }
 
 const clamp = (p: number) => Math.min(1, Math.max(0, p));
+
 /** Zero speed at both ends. */
 const smooth = (p: number) => p * p * (3 - 2 * p);
+
 /** Ends at 1 after passing it briefly; c = 0 is a plain ease-out. */
 const backOut = (p: number, c: number) => {
   const q = p - 1;
@@ -47,12 +56,13 @@ const drift = (ms: number, seed: number) => ({
  * to 0, and `opacity`: 0 while it is hidden for being idle. It starts in the middle of the
  * frame, or on a point at the very start.
  */
-export function cursorAt(clicks: Click[], ms: number, { width, height }: { width: number; height: number }) {
+export function cursorAt(clicks: Array<Click>, ms: number, { width, height }: { width: number; height: number }) {
   // A point as the video starts is where the pointer starts.
   const start = clicks.findLast((c) => c.t <= 0) ?? { x: width / 2, y: height / 2 };
   const points = [{ t: 0, x: start.x, y: start.y }, ...clicks.filter((c) => c.t > 0)];
   const last = clicks.findLast((c) => c.kind !== 'focus' && c.t <= ms);
   const press = last && ms - last.t < PULSE ? 1 - (ms - last.t) / PULSE : 0;
+
   const parked = (at: { x: number; y: number }, seed: number, k: number, opacity: number) => {
     const { dx, dy } = drift(ms, seed);
 
@@ -60,6 +70,7 @@ export function cursorAt(clicks: Click[], ms: number, { width, height }: { width
   };
 
   const i = points.findIndex((p) => p.t > ms);
+
   if (i === -1) {
     const end = points.at(-1)!;
 
@@ -105,14 +116,19 @@ const TOUCH_HOLD = 450;
  * The fingertip for a recording made on a touch device: no pointer travels, a dot appears
  * where each tap lands and fades. `undefined` between taps. `press` is 1 as the tap lands.
  */
-export function touchAt(clicks: Click[], ms: number) {
+export function touchAt(clicks: Array<Click>, ms: number) {
   const taps = clicks.filter((c) => c.touch && c.kind !== 'focus');
+
   // A tap that has landed wins, the latest of them, so a quick second tap takes over as it lands
   // and never before; only with none on screen does the next one fade in ahead of its landing.
   const tap =
     taps.findLast((c) => c.t <= ms && ms <= c.t + TOUCH_HOLD) ??
     taps.find((c) => c.t > ms && ms >= c.t - TOUCH_LEAD);
-  if (!tap) return undefined;
+
+  if (!tap) {
+    return undefined;
+  }
+
   const opacity = ms < tap.t ? clamp(1 - (tap.t - ms) / TOUCH_LEAD) : clamp(1 - (ms - tap.t) / TOUCH_HOLD);
   const press = ms >= tap.t && ms - tap.t < PULSE ? 1 - (ms - tap.t) / PULSE : 0;
 

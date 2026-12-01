@@ -59,8 +59,8 @@ export interface CodeOptions {
 
 export interface TableOptions {
   label: string;
-  columns: string[];
-  rows: string[][];
+  columns: Array<string>;
+  rows: Array<Array<string>>;
 }
 
 export interface LinkOptions {
@@ -103,12 +103,12 @@ export interface ScreenshotOptions {
    * Outline these elements in the capture, e.g. the button the next step clicks.
    * Only with `page`; the page itself is left unchanged.
    */
-  highlight?: Locator | Locator[];
+  highlight?: Locator | Array<Locator>;
   /**
    * Cover these elements with a grey box, so dates, IDs and avatars don't change
    * the image between runs. Forwarded to `page.screenshot({ mask })`. Only with `page`.
    */
-  mask?: Locator[];
+  mask?: Array<Locator>;
   /**
    * Milliseconds to stay on this screen after the capture, so a recorded walkthrough
    * holds it long enough to read. Only with `page`, and only while Playwright is
@@ -160,7 +160,7 @@ export interface HtmlOptions {
 /** All inline doc options that can be passed to step markers. */
 export interface StoryDocs {
   note?: string;
-  tag?: string | string[];
+  tag?: string | Array<string>;
   kv?: Record<string, unknown>;
   json?: JsonOptions;
   state?: StateOptions;
@@ -197,16 +197,16 @@ export interface FeatureInput {
   /** Markdown explaining why the feature exists and who it serves. */
   narrative?: string;
   /** Tags applied to every scenario in the file. */
-  tags?: string[];
+  tags?: Array<string>;
   /** Terms this feature defines, linked wherever they appear in the report. */
-  glossary?: GlossaryTerm[];
+  glossary?: Array<GlossaryTerm>;
 }
 
 export interface StoryOptions {
-  tags?: string[];
-  ticket?: TicketInput | TicketInput[];
+  tags?: Array<string>;
+  ticket?: TicketInput | Array<TicketInput>;
   /** Product-code paths/globs this scenario exercises (project-root-relative). */
-  covers?: string[];
+  covers?: Array<string>;
   meta?: Record<string, unknown>;
   /** URL template for OTel trace links. Uses {traceId} placeholder. Also settable via OTEL_TRACE_URL_TEMPLATE env var. */
   traceUrlTemplate?: string;
@@ -246,7 +246,7 @@ export interface ObservePageErrorsOptions {
   /** Label shown in docs. Defaults to "Browser Runtime Errors". */
   label?: string;
   /** Regexes for messages to suppress (known non-actionable noise). */
-  ignore?: RegExp[];
+  ignore?: Array<RegExp>;
 }
 
 /** Options for story.attach(). */

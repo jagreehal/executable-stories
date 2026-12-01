@@ -23,7 +23,9 @@ export function visibleCrop(box: Crop, viewport: { width: number; height: number
   const width = Math.min(viewport.width, box.x + box.width) - x;
   const height = Math.min(viewport.height, box.y + box.height) - y;
 
-  if (width < 2 || height < 2) return undefined;
+  if (width < 2 || height < 2) {
+    return undefined;
+  }
 
   return { crop: { x, y, width, height }, clipped: width < box.width || height < box.height };
 }
@@ -48,7 +50,7 @@ export function ffmpegArgs(
     /** Output width in pixels; height follows the aspect ratio. */
     width?: number;
   },
-): string[] {
+): Array<string> {
   // yuv420p needs even sizes; -2 keeps the scaled height even.
   const filters = [
     ...(crop
@@ -107,14 +109,18 @@ export function encodeVideo(options: Parameters<typeof ffmpegArgs>[0]) {
     );
   }
 
-  if (result.status !== 0) throw new Error(`ffmpeg failed: ${result.stderr.trim()}`);
+  if (result.status !== 0) {
+    throw new Error(`ffmpeg failed: ${result.stderr.trim()}`);
+  }
 
   return { start: options.start };
 }
 
 /** The size ffmpeg writes: the crop or viewport, capped at `width`, height rounded to even as `-2` does. */
 export function outputSize(source: { width: number; height: number; }, width?: number) {
-  if (!width) return source;
+  if (!width) {
+    return source;
+  }
 
   const w = even(Math.min(width, source.width));
 
@@ -138,7 +144,7 @@ export function videoManifest(
     start: number;
     end: number;
     /** Epoch ms and page coordinates of each pointerdown. */
-    clicks: { at: number; x: number; y: number; cover?: number; }[];
+    clicks: Array<{ at: number; x: number; y: number; cover?: number; }>;
   },
 ) {
   // Playwright records at even sizes, and the crop is cut even.
@@ -176,14 +182,18 @@ export function videoManifest(
  * Scales and translations map exactly; a rotated or skewed iframe maps to its bounding box.
  */
 export async function pagePoint(frame: Frame, x: number, y: number) {
-  if (!frame.parentFrame()) return { x, y };
+  if (!frame.parentFrame()) {
+    return { x, y };
+  }
 
   const element = await frame.frameElement();
 
   const [box, layout] = await Promise.all([
     element.boundingBox(),
     element.evaluate((node) => {
-      if (!(node instanceof HTMLElement)) return undefined;
+      if (!(node instanceof HTMLElement)) {
+        return undefined;
+      }
 
       const style = getComputedStyle(node);
 
@@ -196,7 +206,9 @@ export async function pagePoint(frame: Frame, x: number, y: number) {
     }),
   ]);
 
-  if (!box || !layout?.width || !layout.height) throw new Error('The iframe is not visible');
+  if (!box || !layout?.width || !layout.height) {
+    throw new Error('The iframe is not visible');
+  }
 
   const scaleX = box.width / layout.width;
   const scaleY = box.height / layout.height;

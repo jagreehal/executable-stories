@@ -16,7 +16,7 @@ export interface ExplorerScenario {
   id: string;
   title: string;
   status: ExplorerStatus;
-  tags: string[];
+  tags: Array<string>;
   /** Source file / feature label shown on the right. */
   feature: string;
   /** Resolved href to the scenario detail page. */
@@ -24,7 +24,7 @@ export interface ExplorerScenario {
 }
 
 export interface ScenarioExplorerProps {
-  scenarios: ExplorerScenario[];
+  scenarios: Array<ExplorerScenario>;
   summary?: { total: number; passed: number; failed: number };
 }
 

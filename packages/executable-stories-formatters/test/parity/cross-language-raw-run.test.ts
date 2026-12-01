@@ -38,6 +38,7 @@ describe("cross-language RawRun parity", () => {
         { testCases: canonical.testCases, format: "json" },
         {},
       );
+
       const index = JSON.parse(indexJson) as Array<Record<string, unknown>>;
       expect(index.length).toBeGreaterThan(0);
       expect(index[0]).toHaveProperty("steps");
@@ -60,6 +61,7 @@ describe("cross-language assertion observability", () => {
       ) as RawRun;
 
       const canonical = canonicalizeRun(raw);
+
       for (const testCase of canonical.testCases) {
         expect(assertionState(testCase.story.steps)).not.toBe("unasserted");
       }
@@ -71,7 +73,10 @@ describe("cross-language assertion observability", () => {
       ) as RawRun;
 
       for (const testCase of canonicalizeRun(raw).testCases) {
-        if (testCase.status !== "passed") continue;
+        if (testCase.status !== "passed") {
+          continue;
+        }
+
         expect(gradeEvidence(testCase, "engineer").strength).not.toBe("none");
       }
     });

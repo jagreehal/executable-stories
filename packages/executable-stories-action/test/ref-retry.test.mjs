@@ -16,14 +16,20 @@ describe("withRefRetry", () => {
   it("retries on a lost ref race and returns the winning attempt's result", async () => {
     let calls = 0;
     const retries = [];
+
     const result = await withRefRetry(
       async () => {
         calls++;
-        if (calls < 3) throw conflict();
+
+        if (calls < 3) {
+          throw conflict();
+        }
+
         return "sha-3";
       },
       { onRetry: (n) => retries.push(n) },
     );
+
     assert.equal(result, "sha-3");
     assert.deepEqual(retries, [1, 2]);
   });

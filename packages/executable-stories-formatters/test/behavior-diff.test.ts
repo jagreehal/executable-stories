@@ -42,6 +42,7 @@ describe("diffStoryReports", () => {
       { id: "heals", status: "failed" },
       { id: "gone", status: "passed" },
     ]);
+
     const current = report([
       { id: "stable", status: "passed" },
       { id: "breaks", status: "failed" },

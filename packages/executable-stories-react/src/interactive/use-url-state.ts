@@ -32,16 +32,21 @@ export function useUrlState(): [ReportUrlState, (patch: Partial<ReportUrlState>)
     ready.current = true;
     // Back/forward and in-page anchor jumps both surface as hashchange.
     window.addEventListener("hashchange", read);
+
     return () => window.removeEventListener("hashchange", read);
   }, []);
 
   useEffect(() => {
     // Never write before the first read, or mount would erase incoming filters.
-    if (!ready.current) return;
+    if (!ready.current) {
+      return;
+    }
+
     const timer = setTimeout(
       () => writeHash(splitHash(window.location.hash).anchor, encodeUrlState(state)),
       WRITE_DELAY_MS,
     );
+
     return () => clearTimeout(timer);
   }, [state]);
 

@@ -148,6 +148,7 @@ const EXECUTION_ONLY_FORMATS = new Set([
   'cucumber-html',
   'release-manifest',
 ]);
+
 const EXIT_GENERATION = 3;
 const EXIT_USAGE = 4;
 const EXIT_COMPARE_GATE = 5;
@@ -479,7 +480,7 @@ interface CliArgs {
   baselineMode: 'explicit' | 'auto';
   baselineDir?: string;
   stdin: boolean;
-  formats: OutputFormat[];
+  formats: Array<OutputFormat>;
   /** --open: reveal the generated HTML report in the default browser. */
   open: boolean;
   inputType: 'raw' | 'canonical' | 'ndjson';
@@ -487,10 +488,10 @@ interface CliArgs {
   outputName: string;
   outputNameTimestamp: boolean;
   sortTestCases: 'id' | 'source' | 'none';
-  include: string[];
-  exclude: string[];
-  includeTags: string[];
-  excludeTags: string[];
+  include: Array<string>;
+  exclude: Array<string>;
+  includeTags: Array<string>;
+  excludeTags: Array<string>;
   synthesizeStories: boolean;
   htmlTitle: string;
   htmlNoSyntaxHighlighting: boolean;
@@ -538,9 +539,9 @@ interface CliArgs {
   maxSkipped?: number;
   /** (check) Fail when a scenario runs longer than this many ms. Unset = no budget. */
   maxDurationMs?: number;
-  requireTags: string[];
-  requireTickets: string[];
-  requireScenarios: string[];
+  requireTags: Array<string>;
+  requireTickets: Array<string>;
+  requireScenarios: Array<string>;
   noRegressions: boolean;
   noRatchet: boolean;
   goalFormat: 'text' | 'json';
@@ -561,7 +562,7 @@ interface CliArgs {
   maxFailedTests: number;
   historyFile?: string;
   maxHistoryRuns: number;
-  webhookUrls: string[];
+  webhookUrls: Array<string>;
   webhookHeaders: Record<string, string>;
   webhookMethod: 'POST' | 'PUT';
   webhookHmacSecret?: string;
@@ -596,6 +597,7 @@ function parseTextJsonFormat(flag: string, value: string): 'text' | 'json' {
     console.error(`Error: ${flag} must be "text" or "json", got "${value}".`);
     process.exit(EXIT_USAGE);
   }
+
   return value;
 }
 
@@ -703,11 +705,11 @@ const CLI_OPTIONS = {
 } as const satisfies Record<string, { type: 'string' | 'boolean'; multiple?: boolean; default?: unknown }>;
 
 async function parseCliArgs(
-  argv: string[],
+  argv: Array<string>,
 ): Promise<{
   args: CliArgs;
   pluginConfig: Awaited<ReturnType<typeof loadConfig>>;
-  customRequested: string[];
+  customRequested: Array<string>;
 }> {
   // Strip node + script path
   const args = argv.slice(2);
@@ -726,6 +728,7 @@ async function parseCliArgs(
   }
 
   const subcommand = args[0];
+
   if (
     subcommand !== 'format' &&
     subcommand !== 'watch' &&
@@ -770,11 +773,13 @@ async function parseCliArgs(
     const target = args.slice(1).find((a) => !a.startsWith('-'));
     const report = diagnoseRunFile(target);
     const asJson = args.includes('--json');
+
     if (asJson) {
       console.log(JSON.stringify(report, null, 2));
     } else {
       console.log(formatDoctorReport(report));
     }
+
     process.exit(report.healthy ? EXIT_SUCCESS : EXIT_USAGE);
   }
 
@@ -784,6 +789,7 @@ async function parseCliArgs(
     const action = args[1];
     const outputDirFlag = args.indexOf('--output-dir');
     const outputDir = outputDirFlag >= 0 ? args[outputDirFlag + 1] : undefined;
+
     const deps = {
       readFile: (filePath: string) => fs.readFileSync(filePath, 'utf8'),
       listDir: (dir: string) => {
@@ -806,10 +812,12 @@ async function parseCliArgs(
       );
       process.exit(EXIT_SUCCESS);
     }
+
     if (action === 'reset') {
       console.log(runsReset({ outputDir: outputDir ?? 'reports' }, deps).text);
       process.exit(EXIT_SUCCESS);
     }
+
     console.error(
       `Error: unknown "runs" action ${action ? `"${action}"` : '(none given)'}. Expected "status" or "reset".`,
     );
@@ -835,14 +843,27 @@ async function parseCliArgs(
 
   // Docs-site subcommands have their own arg shapes — each owns its parsing and
   // exit code, mirroring runPublishConfluence/runPublishJira below.
-  if (subcommand === 'check-links')
+  if (subcommand === 'check-links') {
     process.exit(await runCheckLinks(args.slice(1)));
-  if (subcommand === 'push') process.exit(await runPush(args.slice(1)));
-  if (subcommand === 'share') process.exit(await runShare(args.slice(1)));
-  if (subcommand === 'docs') process.exit(await runDocs(args.slice(1)));
-  if (subcommand === 'sync')
+  }
+
+  if (subcommand === 'push') {
+    process.exit(await runPush(args.slice(1)));
+  }
+
+  if (subcommand === 'share') {
+    process.exit(await runShare(args.slice(1)));
+  }
+
+  if (subcommand === 'docs') {
+    process.exit(await runDocs(args.slice(1)));
+  }
+
+  if (subcommand === 'sync') {
     process.exit(await runSyncCommand('sync', args.slice(1)));
-  if (subcommand === 'coverage' && args[1] === 'api')
+  }
+
+  if (subcommand === 'coverage' && args[1] === 'api') {
     process.exit(
       runApiCoverage(args.slice(2), {
         readFile: (p) => fs.readFileSync(path.resolve(p), 'utf8'),
@@ -859,8 +880,11 @@ async function parseCliArgs(
         error: (msg) => console.error(msg),
       }),
     );
-  if (subcommand === 'coverage')
+  }
+
+  if (subcommand === 'coverage') {
     process.exit(await runSyncCommand('coverage', args.slice(1)));
+  }
 
   // Parse remaining args with node:util parseArgs. `tokens` records which
   // flags were actually typed, which is how a config default knows to yield.
@@ -885,11 +909,13 @@ async function parseCliArgs(
   // so keep the sequence as well as the set.
   const typedOrder = tokens.flatMap((t) => (t.kind === 'option' ? [t.name] : []));
   const typedFlags = new Set(typedOrder);
+
   const configured = resolveConfigDefaults({
     defaults: pluginConfig.defaults,
     options: CLI_OPTIONS,
     typed: typedFlags,
   });
+
   Object.assign(values, configured.values);
 
   // Two spellings of one setting, resolved together.
@@ -898,7 +924,9 @@ async function parseCliArgs(
     positive: values['synthesize-stories'],
     negative: values['no-synthesize-stories'],
   });
+
   const configErrors = [...configured.errors, ...synthesize.errors];
+
   if (configErrors.length > 0) {
     console.error(
       `Error: invalid "defaults" in the config file:\n` +
@@ -915,11 +943,13 @@ async function parseCliArgs(
   // only a format the user actually typed joins the preset's set.
   const userSetFormat =
     typedFlags.has('format') || configured.values['format'] !== undefined;
+
   const preset = expandPreset(
     values.preset as string | undefined,
     (values.format as string).split(',').map((f) => f.trim()),
     userSetFormat,
   );
+
   if (preset.error) {
     console.error(`Error: ${preset.error}`);
     process.exit(EXIT_USAGE);
@@ -928,9 +958,12 @@ async function parseCliArgs(
   const useStdin = values.stdin as boolean;
   const baselineValue = values.baseline as string | undefined;
   const baselineMode = baselineValue === 'auto' ? 'auto' : 'explicit';
+
   const isCompareLike =
     subcommand === 'compare' || subcommand === 'gate-release';
+
   const inputFile = isCompareLike ? undefined : positionals[0];
+
   const baselineFile = isCompareLike
     ? baselineMode === 'auto'
       ? baselineValue && baselineValue !== 'auto'
@@ -944,6 +977,7 @@ async function parseCliArgs(
           ? positionals[0]
           : undefined
     : undefined;
+
   const currentFile = isCompareLike
     ? positionals.length > 1
       ? positionals[1]
@@ -957,12 +991,14 @@ async function parseCliArgs(
       );
       process.exit(EXIT_USAGE);
     }
+
     if (!currentFile) {
       console.error(
         `Error: ${subcommand} requires <current-file>, and either <baseline-file> or --baseline auto.`,
       );
       process.exit(EXIT_USAGE);
     }
+
     if (baselineMode === 'explicit' && !baselineFile) {
       console.error(
         `Error: ${subcommand} requires <baseline-file> and <current-file>, or use --baseline auto.`,
@@ -978,8 +1014,10 @@ async function parseCliArgs(
   // the most-typed argument in the tool. Announced on stderr so it is never
   // silent magic, and skipped entirely when a path or --stdin was given.
   let resolvedInputFile = inputFile;
+
   if (!isCompareLike && !useStdin && !resolvedInputFile) {
     const found = findDefaultRunFile();
+
     if (found) {
       resolvedInputFile = found;
       console.error(`Using ${found} (no input file given).`);
@@ -995,6 +1033,7 @@ async function parseCliArgs(
   }
 
   const inputType = values['input-type'] as string;
+
   if (
     inputType !== 'raw' &&
     inputType !== 'canonical' &&
@@ -1028,10 +1067,15 @@ async function parseCliArgs(
     'scenario-index-json',
     'story-report-json',
   ]);
+
   // The behavior changelog is a two-run diff, so it only exists for the
   // compare-like subcommands; `format` keeps rejecting it as unknown.
-  if (isCompareLike) builtInFormats.add('changelog');
+  if (isCompareLike) {
+    builtInFormats.add('changelog');
+  }
+
   const requestedFormats = preset.formats;
+
   // `astro` is the old name for the Starlight-Markdown format. Accept it as a deprecated
   // alias here, at the (untyped) CLI boundary, so everything downstream only ever sees "astro-markdown".
   if (requestedFormats.includes('astro')) {
@@ -1040,15 +1084,19 @@ async function parseCliArgs(
         "  removed in a future major; use 'astro-markdown'.",
     );
   }
+
   const allRequestedFormats = requestedFormats.map((f) =>
     f === 'astro' ? 'astro-markdown' : f,
   );
+
   const builtInRequested = allRequestedFormats.filter((f) =>
     builtInFormats.has(f),
-  ) as OutputFormat[];
+  ) as Array<OutputFormat>;
+
   const customRequested = allRequestedFormats.filter((f) =>
     customFormatterNames.has(f),
   );
+
   const unknownFormats = allRequestedFormats.filter(
     (f) => !builtInFormats.has(f) && !customFormatterNames.has(f),
   );
@@ -1058,6 +1106,7 @@ async function parseCliArgs(
       customFormatterNames.size > 0
         ? `, ${[...customFormatterNames].join(', ')}`
         : '';
+
     console.error(
       `Error: Unknown format(s): ${unknownFormats.join(', ')}. Valid built-in: agent-text, astro-markdown, behavior-manifest-json, confluence, html, markdown, release-manifest, traceability-matrix, traceability-csv, junit, cucumber-json, cucumber-messages, cucumber-html, scenario-index-json, span-graph, story-report-json${knownCustom}.`,
     );
@@ -1066,7 +1115,7 @@ async function parseCliArgs(
 
   const formats = builtInRequested;
 
-  const parseGlobs = (v: string | undefined): string[] =>
+  const parseGlobs = (v: string | undefined): Array<string> =>
     v
       ? v
           .split(',')
@@ -1077,42 +1126,58 @@ async function parseCliArgs(
   // A budget of 0 is meaningful ("nothing may be switched off"), so undefined
   // is the only "no budget" — never fall back to a truthiness check here.
   const parseMaxDuration = (v: string | undefined): number | undefined => {
-    if (v === undefined) return undefined;
+    if (v === undefined) {
+      return undefined;
+    }
+
     const n = Number(v);
+
     if (!Number.isFinite(n) || n <= 0) {
       console.error(
         `Error: --max-duration must be a positive number of milliseconds, got "${v}".`,
       );
       process.exit(EXIT_USAGE);
     }
+
     return n;
   };
 
   const parseLimit = (v: string | undefined): number | undefined => {
-    if (v === undefined) return undefined;
+    if (v === undefined) {
+      return undefined;
+    }
+
     const n = Number(v);
+
     if (!Number.isInteger(n) || n < 1) {
       console.error(`Error: --limit must be a positive integer, got "${v}".`);
       process.exit(EXIT_USAGE);
     }
+
     return n;
   };
 
   const parseMaxSkipped = (v: string | undefined): number | undefined => {
-    if (v === undefined) return undefined;
+    if (v === undefined) {
+      return undefined;
+    }
+
     const n = Number(v);
+
     if (!Number.isInteger(n) || n < 0) {
       console.error(
         `Error: --max-skipped must be a non-negative integer, got "${v}".`,
       );
       process.exit(EXIT_USAGE);
     }
+
     return n;
   };
 
   // Validate --notify
   const notifyValue = values.notify as string;
   const validNotifyConditions = new Set(['always', 'on-failure', 'never']);
+
   if (!validNotifyConditions.has(notifyValue)) {
     console.error(
       `Error: --notify must be "always", "on-failure", or "never", got "${notifyValue}".`,
@@ -1122,9 +1187,11 @@ async function parseCliArgs(
 
   // Parse --max-failed-tests
   const maxFailedTestsStr = values['max-failed-tests'] as string | undefined;
+
   const maxFailedTests = maxFailedTestsStr
     ? parseInt(maxFailedTestsStr, 10)
     : 5;
+
   if (maxFailedTestsStr && (isNaN(maxFailedTests) || maxFailedTests < 0)) {
     console.error(
       `Error: --max-failed-tests must be a non-negative integer, got "${maxFailedTestsStr}".`,
@@ -1136,9 +1203,11 @@ async function parseCliArgs(
   const htmlStaleAfterDaysStr = values['html-stale-after-days'] as
     | string
     | undefined;
+
   const htmlStaleAfterDays = htmlStaleAfterDaysStr
     ? parseInt(htmlStaleAfterDaysStr, 10)
     : 7;
+
   if (
     htmlStaleAfterDaysStr &&
     (isNaN(htmlStaleAfterDays) || htmlStaleAfterDays < 0)
@@ -1154,47 +1223,57 @@ async function parseCliArgs(
   const teamsWebhook = values['teams-webhook'] as string | undefined;
 
   // Parse --webhook-url (repeatable)
-  const webhookUrls = (values['webhook-url'] as string[] | undefined) ?? [];
+  const webhookUrls = (values['webhook-url'] as Array<string> | undefined) ?? [];
 
   // Parse --webhook-header (repeatable) "Key: Value"
   const webhookHeaders: Record<string, string> = {};
-  const rawHeaders = (values['webhook-header'] as string[] | undefined) ?? [];
+  const rawHeaders = (values['webhook-header'] as Array<string> | undefined) ?? [];
+
   for (const h of rawHeaders) {
     const colonIdx = h.indexOf(':');
+
     if (colonIdx <= 0) {
       console.error(
         `Warning: ignoring invalid --webhook-header "${h}" (expected "Key: Value")`,
       );
       continue;
     }
+
     const key = h.slice(0, colonIdx).trim();
     const value = h.slice(colonIdx + 1).trim();
+
     if (!key) {
       console.error(`Warning: ignoring --webhook-header with empty key`);
       continue;
     }
+
     webhookHeaders[key] = value;
   }
 
   // Parse --webhook-method
   const webhookMethodRaw = values['webhook-method'] as string | undefined;
   let webhookMethod: 'POST' | 'PUT' = 'POST';
+
   if (webhookMethodRaw) {
     const upper = webhookMethodRaw.toUpperCase();
+
     if (upper !== 'POST' && upper !== 'PUT') {
       console.error(
         `Error: --webhook-method must be "POST" or "PUT", got "${webhookMethodRaw}".`,
       );
       process.exit(EXIT_USAGE);
     }
+
     webhookMethod = upper as 'POST' | 'PUT';
   }
 
   // Parse --max-history-runs
   const maxHistoryRunsStr = values['max-history-runs'] as string | undefined;
+
   const maxHistoryRuns = maxHistoryRunsStr
     ? parseInt(maxHistoryRunsStr, 10)
     : 10;
+
   if (maxHistoryRunsStr && (isNaN(maxHistoryRuns) || maxHistoryRuns < 1)) {
     console.error(
       `Error: --max-history-runs must be a positive integer, got "${maxHistoryRunsStr}".`,
@@ -1203,10 +1282,12 @@ async function parseCliArgs(
   }
 
   const maxRegressionsStr = values['max-regressions'] as string | undefined;
+
   const maxRegressions =
     maxRegressionsStr !== undefined
       ? parseInt(maxRegressionsStr, 10)
       : undefined;
+
   if (
     maxRegressionsStr !== undefined &&
     (isNaN(maxRegressions as number) || (maxRegressions as number) < 0)
@@ -1219,6 +1300,7 @@ async function parseCliArgs(
 
   const sortTestCasesRaw = values['sort-test-cases'] as string;
   const validSortModes = new Set(['id', 'source', 'none']);
+
   if (!validSortModes.has(sortTestCasesRaw)) {
     console.error(
       `Error: --sort-test-cases must be id, source, or none, got "${sortTestCasesRaw}".`,
@@ -1228,6 +1310,7 @@ async function parseCliArgs(
 
   const assetModeRaw = values['asset-mode'] as string;
   const validAssetModes = new Set(['none', 'copy']);
+
   if (!validAssetModes.has(assetModeRaw)) {
     console.error(
       `Error: --asset-mode must be "none" or "copy", got "${assetModeRaw}".`,
@@ -1236,6 +1319,7 @@ async function parseCliArgs(
   }
 
   const failOnRaw = values['fail-on'] as string | undefined;
+
   if (
     failOnRaw !== undefined &&
     failOnRaw !== 'uncovered' &&
@@ -1246,8 +1330,10 @@ async function parseCliArgs(
     );
     process.exit(EXIT_USAGE);
   }
+
   const minEvidenceRaw = values['min-evidence'] as string | undefined;
   const validMinEvidence = new Set(['weak', 'moderate', 'strong']);
+
   if (minEvidenceRaw !== undefined && !validMinEvidence.has(minEvidenceRaw)) {
     console.error(
       `Error: --min-evidence must be "weak", "moderate", or "strong", got "${minEvidenceRaw}".`,
@@ -1259,10 +1345,12 @@ async function parseCliArgs(
     '--check-format',
     values['check-format'] as string,
   );
+
   const goalFormat = parseTextJsonFormat(
     '--goal-format',
     values['goal-format'] as string,
   );
+
   const triageFormat = parseTextJsonFormat(
     '--triage-format',
     values['triage-format'] as string,
@@ -1401,9 +1489,14 @@ async function readOtelSource(flag: string, source: string): Promise<string> {
   try {
     if (/^https?:\/\//.test(source)) {
       const res = await fetch(source);
-      if (!res.ok) throw new Error(`HTTP ${res.status} from ${source}`);
+
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status} from ${source}`);
+      }
+
       return await res.text();
     }
+
     return fs.readFileSync(path.resolve(source), 'utf8');
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
@@ -1436,10 +1529,14 @@ async function applyOtelTraces(
     ['--otel-traces', args.otelTraces],
     ['--otel-logs', args.otelLogs],
   ].filter((entry): entry is [string, string] => Boolean(entry[1]));
-  if (sources.length === 0) return run;
 
-  let spans: ImportedSpan[] = [];
-  let logs: ImportedLog[] = [];
+  if (sources.length === 0) {
+    return run;
+  }
+
+  let spans: Array<ImportedSpan> = [];
+  let logs: Array<ImportedLog> = [];
+
   for (const [flag, source] of sources) {
     const parsed = parseOtelSource(flag, source, await readOtelSource(flag, source));
     spans = spans.concat(parsed.spans);
@@ -1447,6 +1544,7 @@ async function applyOtelTraces(
   }
 
   let joined = run;
+
   // Spans join from whichever flag brought them: a mixed export handed to --otel-logs alone counts.
   if (args.otelTraces || spans.length > 0) {
     const traced = attachTraces(joined, spans);
@@ -1457,15 +1555,23 @@ async function applyOtelTraces(
         ? `--otel-traces: no spans in ${args.otelTraces} (expected OTLP JSON, OTLP NDJSON, or OTLP HTTP /v1/traces).`
         : `OTel: ${traced.attached} of ${spans.length} span(s) joined to scenarios.`,
     );
+
     if (traced.unlinked.length > 0) {
       const lines = describeUnlinked(traced.unlinked);
       console.error(
         `${traced.unlinked.length} trace(s) started during the run without a scenario's context: a hop that dropped traceparent, or work no scenario caused (health checks, jobs):`,
       );
-      for (const line of lines.slice(0, 10)) console.error(`  ${line}`);
-      if (lines.length > 10) console.error(`  ...and ${lines.length - 10} more`);
+
+      for (const line of lines.slice(0, 10)) {
+        console.error(`  ${line}`);
+      }
+
+      if (lines.length > 10) {
+        console.error(`  ...and ${lines.length - 10} more`);
+      }
     }
   }
+
   if (logs.length > 0 || args.otelLogs) {
     const logged = attachLogs(joined, logs);
     joined = logged.run;
@@ -1473,6 +1579,7 @@ async function applyOtelTraces(
       `--otel-logs: ${logged.attached} of ${logs.length} trace-correlated log(s) joined to scenarios.`,
     );
   }
+
   return joined;
 }
 
@@ -1480,11 +1587,14 @@ async function readInput(args: CliArgs): Promise<string> {
   if (args.stdin) {
     return readStdin();
   }
+
   const filePath = path.resolve(args.inputFile!);
+
   if (!fs.existsSync(filePath)) {
     console.error(`Error: File not found: ${filePath}`);
     process.exit(EXIT_USAGE);
   }
+
   return fs.readFileSync(filePath, 'utf8');
 }
 
@@ -1495,28 +1605,40 @@ async function readInput(args: CliArgs): Promise<string> {
  */
 function validateReportsDirectory(args: CliArgs): number | undefined {
   const input = args.inputFile;
-  if (!input || args.stdin) return undefined;
-  const resolved = path.resolve(input);
-  if (!fs.existsSync(resolved) || !fs.statSync(resolved).isDirectory())
+
+  if (!input || args.stdin) {
     return undefined;
+  }
+
+  const resolved = path.resolve(input);
+
+  if (!fs.existsSync(resolved) || !fs.statSync(resolved).isDirectory()) {
+    return undefined;
+  }
 
   const names = fs
     .readdirSync(resolved)
     .filter((n) => n.endsWith('.json'))
     .sort();
+
   if (names.length === 0) {
     console.error(`Error: no per-file reports (*.json) in ${input}.`);
+
     return EXIT_USAGE;
   }
 
-  const problems: string[] = [];
+  const problems: Array<string> = [];
+
   for (const name of names) {
     const filePath = path.join(resolved, name);
+
     try {
       const run = JSON.parse(
         fs.readFileSync(filePath, 'utf8'),
       ) as TestRunResult;
+
       const result = validateCanonicalRun(run);
+
       if (!result.valid) {
         problems.push(`${name}: ${result.errors.join('; ')}`);
       }
@@ -1529,11 +1651,16 @@ function validateReportsDirectory(args: CliArgs): number | undefined {
 
   if (problems.length > 0) {
     console.error(`Invalid report(s) in ${input}:`);
-    for (const problem of problems) console.error(`  ${problem}`);
+
+    for (const problem of problems) {
+      console.error(`  ${problem}`);
+    }
+
     return EXIT_CANONICAL_VALIDATION;
   }
 
   console.log(`Valid: ${names.length} per-file report(s) in ${input}.`);
+
   return EXIT_SUCCESS;
 }
 
@@ -1544,13 +1671,22 @@ function validateReportsDirectory(args: CliArgs): number | undefined {
  */
 function readAggregateInput(args: CliArgs): TestRunResult | undefined {
   const input = args.inputFile;
-  if (!input || args.stdin) return undefined;
+
+  if (!input || args.stdin) {
+    return undefined;
+  }
+
   // `validate` answers "is this well formed", which a combined view cannot
   // answer for its inputs: it checks each report on its own.
-  if (args.subcommand === 'validate') return undefined;
-  const resolved = path.resolve(input);
-  if (!fs.existsSync(resolved) || !fs.statSync(resolved).isDirectory())
+  if (args.subcommand === 'validate') {
     return undefined;
+  }
+
+  const resolved = path.resolve(input);
+
+  if (!fs.existsSync(resolved) || !fs.statSync(resolved).isDirectory()) {
+    return undefined;
+  }
 
   const result = aggregateReports(
     { dir: resolved.replace(/\\/g, '/') },
@@ -1573,28 +1709,35 @@ function readAggregateInput(args: CliArgs): TestRunResult | undefined {
     );
     process.exit(EXIT_USAGE);
   }
+
   return result.run;
 }
 
 /** Read either one run file or a directory of persistent per-source reports. */
 async function readRunInput(args: CliArgs): Promise<TestRunResult> {
   const aggregated = readAggregateInput(args);
-  if (aggregated) return aggregated;
+
+  if (aggregated) {
+    return aggregated;
+  }
+
   return normalizeRunFromText(await readInput(args), args).run;
 }
 
 function readFileInput(filePath: string): string {
   const resolved = path.resolve(filePath);
+
   if (!fs.existsSync(resolved)) {
     console.error(`Error: File not found: ${resolved}`);
     process.exit(EXIT_USAGE);
   }
+
   return fs.readFileSync(resolved, 'utf8');
 }
 
 function readStdin(): Promise<string> {
   return new Promise((resolve, reject) => {
-    const chunks: string[] = [];
+    const chunks: Array<string> = [];
     process.stdin.setEncoding('utf8');
     process.stdin.on('data', (chunk) => chunks.push(chunk as string));
     process.stdin.on('end', () => resolve(chunks.join('')));
@@ -1608,7 +1751,10 @@ function readStdin(): Promise<string> {
 
 /** Print one note when `format` skipped fields or doc kinds from a newer adapter. */
 function warnIgnoredUnknown(result: { ignoredUnknown?: boolean }): void {
-  if (!result.ignoredUnknown) return;
+  if (!result.ignoredUnknown) {
+    return;
+  }
+
   console.error(
     'Note: skipped fields or doc kinds from a newer adapter. `executable-stories validate <file>` lists them.',
   );
@@ -1652,6 +1798,7 @@ function normalizeRunFromJsonData(
   }
 
   const obj = data as Record<string, unknown>;
+
   if (obj.schemaVersion !== 1) {
     console.error(
       `Unsupported schemaVersion ${obj.schemaVersion}. Supported: 1.`,
@@ -1660,13 +1807,17 @@ function normalizeRunFromJsonData(
   }
 
   const schemaResult = validateRawRun(data, { tolerateUnknown: true });
+
   if (!schemaResult.valid) {
     console.error('Schema validation failed:');
+
     for (const err of schemaResult.errors) {
       console.error(`  ${err}`);
     }
+
     process.exit(EXIT_SCHEMA_VALIDATION);
   }
+
   warnIgnoredUnknown(schemaResult);
 
   let raw = data as RawRun;
@@ -1681,6 +1832,7 @@ function normalizeRunFromJsonData(
   }
 
   const canonical = canonicalizeRun(raw);
+
   try {
     assertValidRun(canonical);
   } catch (err) {
@@ -1721,28 +1873,34 @@ function warnLargeStateDocs(
   testCases: Array<{
     story?: {
       scenario?: string;
-      docs?: DocEntry[];
-      steps?: Array<{ docs?: DocEntry[] }>;
+      docs?: Array<DocEntry>;
+      steps?: Array<{ docs?: Array<DocEntry> }>;
     } | null;
   }>,
 ): void {
-  const check = (title: string, docs: DocEntry[] | undefined): void => {
+  const check = (title: string, docs: Array<DocEntry> | undefined): void => {
     for (const doc of docs ?? []) {
       if (doc.kind === 'state') {
         const bytes = JSON.stringify(doc.value)?.length ?? 0;
+
         if (bytes > 100_000) {
           console.error(
             `notice: scenario "${title}" state "${doc.label ?? 'State'}" is ${Math.round(bytes / 1024)}KB — large snapshots slow reports`,
           );
         }
       }
+
       check(title, doc.children);
     }
   };
+
   for (const tc of testCases) {
     const title = tc.story?.scenario ?? 'unknown';
     check(title, tc.story?.docs);
-    for (const step of tc.story?.steps ?? []) check(title, step.docs);
+
+    for (const step of tc.story?.steps ?? []) {
+      check(title, step.docs);
+    }
   }
 }
 
@@ -1775,11 +1933,15 @@ function tryNormalizeRunFromText(
   }
 
   const data = tryParseJson(text);
-  if (data === undefined) return undefined;
+
+  if (data === undefined) {
+    return undefined;
+  }
 
   if (args.inputType === 'canonical') {
     try {
       assertValidRun(data as TestRunResult);
+
       return data as TestRunResult;
     } catch {
       return undefined;
@@ -1787,29 +1949,39 @@ function tryNormalizeRunFromText(
   }
 
   const obj = data as Record<string, unknown>;
-  if (obj.schemaVersion !== 1) return undefined;
+
+  if (obj.schemaVersion !== 1) {
+    return undefined;
+  }
 
   const schemaResult = validateRawRun(data, { tolerateUnknown: true });
-  if (!schemaResult.valid) return undefined;
+
+  if (!schemaResult.valid) {
+    return undefined;
+  }
 
   let raw = data as RawRun;
+
   if (args.synthesizeStories) {
     raw = synthesizeStories(raw);
   }
 
   const canonical = canonicalizeRun(raw);
+
   try {
     assertValidRun(canonical);
+
     return canonical;
   } catch {
     return undefined;
   }
 }
 
-function listBaselineCandidates(currentFile: string, args: CliArgs): string[] {
+function listBaselineCandidates(currentFile: string, args: CliArgs): Array<string> {
   const baselineDir = path.resolve(
     args.baselineDir ?? path.dirname(currentFile),
   );
+
   const currentResolved = path.resolve(currentFile);
 
   if (!fs.existsSync(baselineDir)) {
@@ -1818,6 +1990,7 @@ function listBaselineCandidates(currentFile: string, args: CliArgs): string[] {
   }
 
   const entries = fs.readdirSync(baselineDir, { withFileTypes: true });
+
   return entries
     .filter((entry) => entry.isFile())
     .map((entry) => path.join(baselineDir, entry.name))
@@ -1842,6 +2015,7 @@ function resolveBaselineAuto(
       fs.readFileSync(candidate, 'utf8'),
       args,
     );
+
     if (run) {
       comparable.push({ file: candidate, run });
     }
@@ -1855,10 +2029,12 @@ function resolveBaselineAuto(
   }
 
   const picked = pickAutoBaseline(currentRun, comparable);
+
   if (!picked) {
     console.error('Error: unable to choose an automatic baseline.');
     process.exit(EXIT_USAGE);
   }
+
   return picked.file;
 }
 
@@ -1875,9 +2051,13 @@ function resolveBaselineAuto(
 function spanGraphDelta(
   args: CliArgs,
   currentRun: TestRunResult,
-): { added: string[]; changed: string[] } | undefined {
+): { added: Array<string>; changed: Array<string> } | undefined {
   const baseline = resolveBaselineRun(args, currentRun);
-  if (!baseline) return undefined;
+
+  if (!baseline) {
+    return undefined;
+  }
+
   const shape = (run: TestRunResult) =>
     run.testCases.map((tc) => ({
       id: tc.id,
@@ -1888,6 +2068,7 @@ function spanGraphDelta(
         ...(tc.story.covers ? { covers: tc.story.covers } : {}),
       }),
     }));
+
   return spanGraphDeltaFromRuns(shape(baseline), shape(currentRun));
 }
 
@@ -1895,8 +2076,12 @@ function resolveBaselineRun(
   args: CliArgs,
   currentRun: TestRunResult,
 ): TestRunResult | undefined {
-  if (!args.baselineArg) return undefined;
+  if (!args.baselineArg) {
+    return undefined;
+  }
+
   let baselineFile: string;
+
   if (args.baselineArg === 'auto') {
     if (!args.inputFile) {
       console.error(
@@ -1904,10 +2089,12 @@ function resolveBaselineRun(
       );
       process.exit(EXIT_USAGE);
     }
+
     baselineFile = resolveBaselineAuto(args.inputFile, currentRun, args);
   } else {
     baselineFile = args.baselineArg;
   }
+
   return applySelection(
     normalizeRunFromText(readFileInput(baselineFile), args).run,
     args,
@@ -1920,6 +2107,7 @@ function resolveBaselineStatusMap(
   currentRun: TestRunResult,
 ): Map<string, TestStatus> | undefined {
   const baselineRun = resolveBaselineRun(args, currentRun);
+
   return baselineRun
     ? new Map(baselineRun.testCases.map((tc) => [tc.id, tc.status]))
     : undefined;
@@ -1932,7 +2120,7 @@ function resolveBaselineStatusMap(
 interface CliContext {
   args: CliArgs;
   pluginConfig: Awaited<ReturnType<typeof loadConfig>>;
-  customRequested: string[];
+  customRequested: Array<string>;
   startMs: number;
 }
 
@@ -1957,29 +2145,36 @@ async function main() {
   const { args, pluginConfig, customRequested } = await parseCliArgs(
     process.argv,
   );
+
   const ctx: CliContext = {
     args,
     pluginConfig,
     customRequested,
     startMs: Date.now(),
   };
+
   const handler =
     SUBCOMMAND_HANDLERS[args.subcommand ?? ''] ?? runFormatOrValidate;
+
   await handler(ctx);
 }
 
 async function runCompare(ctx: CliContext): Promise<void> {
   const { args, startMs } = ctx;
   const currentText = readFileInput(args.currentFile!);
+
   const current = applySelection(
     normalizeRunFromText(currentText, args).run,
     args,
   );
+
   const baselineFile =
     args.baselineMode === 'auto'
       ? resolveBaselineAuto(args.currentFile!, current, args)
       : args.baselineFile!;
+
   const baselineText = readFileInput(baselineFile);
+
   const baseline = applySelection(
     normalizeRunFromText(baselineText, args).run,
     args,
@@ -1992,14 +2187,18 @@ async function runCompare(ctx: CliContext): Promise<void> {
       baselineFile,
       args,
     );
+
     printCompareResult(result, args, startMs);
     const gateFailures = evaluateCompareGate(result, args);
+
     if (gateFailures.length > 0) {
       for (const failure of gateFailures) {
         console.error(`Compare gate failed: ${failure}`);
       }
+
       process.exit(EXIT_COMPARE_GATE);
     }
+
     process.exit(EXIT_SUCCESS);
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
@@ -2010,6 +2209,7 @@ async function runCompare(ctx: CliContext): Promise<void> {
 
 async function runGateRelease(ctx: CliContext): Promise<void> {
   const { args, startMs } = ctx;
+
   // Gate-release enforces stricter defaults: --fail-on-regression and --fail-on-removal
   const gatedArgs = {
     ...args,
@@ -2020,20 +2220,25 @@ async function runGateRelease(ctx: CliContext): Promise<void> {
 
   // Load release policy if specified
   let policy: ReleasePolicy | undefined;
+
   if (args.releasePolicy) {
     policy = loadReleasePolicy(args.releasePolicy);
   }
 
   const currentText = readFileInput(gatedArgs.currentFile!);
+
   const current = applySelection(
     normalizeRunFromText(currentText, gatedArgs).run,
     gatedArgs,
   );
+
   const baselineFile =
     gatedArgs.baselineMode === 'auto'
       ? resolveBaselineAuto(gatedArgs.currentFile!, current, gatedArgs)
       : gatedArgs.baselineFile!;
+
   const baselineText = readFileInput(baselineFile);
+
   const baseline = applySelection(
     normalizeRunFromText(baselineText, gatedArgs).run,
     gatedArgs,
@@ -2054,25 +2259,31 @@ async function runGateRelease(ctx: CliContext): Promise<void> {
 
     printCompareResult(effectiveResult, gatedArgs, startMs);
     const gateFailures = evaluateCompareGate(effectiveResult, gatedArgs);
+
     if (gateFailures.length > 0) {
       for (const failure of gateFailures) {
         console.error(`Release gate failed: ${failure}`);
       }
+
       if (policy) {
         console.error(`Release policy: ${args.releasePolicy}`);
+
         if (policy.allowedOmissions && policy.allowedOmissions.length > 0) {
           console.error(
             `  Allowed omissions: ${policy.allowedOmissions.join(', ')}`,
           );
         }
+
         if (policy.allowedRegressions && policy.allowedRegressions.length > 0) {
           console.error(
             `  Allowed regressions: ${policy.allowedRegressions.join(', ')}`,
           );
         }
       }
+
       process.exit(EXIT_RELEASE_GATE);
     }
+
     console.error('Release gate passed: RC matches dev baseline.');
     process.exit(EXIT_SUCCESS);
   } catch (err) {
@@ -2091,23 +2302,31 @@ async function runReview(ctx: CliContext): Promise<void> {
 
   try {
     const files = writeReviewReport(review, args);
+
     for (const f of files) {
       console.log(f);
     }
+
     const diffIssues = codeDiffDiagnostics(review);
+
     for (const issue of diffIssues) {
       console.error(`Code diff warning: ${issue}`);
     }
+
     const gateFailures = evaluateReviewGate(review, args);
+
     if (args.strictCodeDiff) {
       gateFailures.push(...diffIssues);
     }
+
     if (gateFailures.length > 0) {
       for (const failure of gateFailures) {
         console.error(`Review gate failed: ${failure}`);
       }
+
       process.exit(EXIT_REVIEW_GATE);
     }
+
     process.exit(EXIT_SUCCESS);
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
@@ -2124,12 +2343,14 @@ async function runList(ctx: CliContext): Promise<void> {
   // --json-summary is a deprecated alias for --list-format json
   const resolvedFormat = args.jsonSummary ? 'json' : args.listFormat;
   const validListFormats = new Set(['text', 'json', 'csv', 'markdown-table', 'feature-map']);
+
   if (!validListFormats.has(resolvedFormat)) {
     console.error(
       `Error: Unknown list format "${resolvedFormat}". Valid: text, json, csv, markdown-table, feature-map.`,
     );
     process.exit(EXIT_USAGE);
   }
+
   const output = listScenarios(
     {
       testCases: run.testCases,
@@ -2138,31 +2359,44 @@ async function runList(ctx: CliContext): Promise<void> {
     },
     {},
   );
+
   console.log(output);
   process.exit(EXIT_SUCCESS);
 }
 
 /** `--idle-speed`: a factor of 1 or more; anything else is a usage error rather than a silent default. */
 function parseIdleSpeed(raw: string | undefined): number | undefined {
-  if (raw === undefined) return undefined;
+  if (raw === undefined) {
+    return undefined;
+  }
+
   const n = Number(raw);
+
   if (!Number.isFinite(n) || n < 1) {
     console.error(`Error: --idle-speed must be a number of 1 or more (1 keeps real time), got "${raw}".`);
     process.exit(EXIT_USAGE);
   }
+
   return n;
 }
 
 /** Warn, on stderr, when Playwright ran without writing this run file (see `doctor`). */
 function warnStaleRun(args: CliArgs): void {
   const stale = args.stdin ? undefined : staleRunCheck(args.inputFile);
-  if (stale) console.error(`Warning: ${stale.detail}. ${stale.fix}`);
+
+  if (stale) {
+    console.error(`Warning: ${stale.detail}. ${stale.fix}`);
+  }
 }
 
 /** The embedded --sound WAVs, written to a temporary folder: the bun binary ships no assets folder. */
 function writeSounds(): string {
   const dir = fs.mkdtempSync(path.join(tmpdir(), 'executable-stories-sounds-'));
-  for (const [name, base64] of Object.entries(sounds)) fs.writeFileSync(path.join(dir, name), Buffer.from(base64, 'base64'));
+
+  for (const [name, base64] of Object.entries(sounds)) {
+    fs.writeFileSync(path.join(dir, name), Buffer.from(base64, 'base64'));
+  }
+
   return dir;
 }
 
@@ -2181,12 +2415,18 @@ async function runVideo(ctx: CliContext): Promise<void> {
   const run = applySelection(await readRunInput(args), args);
   const outputDir = path.join(args.outputDir, 'video');
   const apiKey = process.env.ELEVENLABS_API_KEY;
+
   if (args.narrate && !apiKey) {
     console.error('Error: --narrate needs ELEVENLABS_API_KEY.');
     process.exit(EXIT_USAGE);
   }
+
   const soundsDir = args.sound ? writeSounds() : undefined;
-  if (soundsDir) process.once('exit', () => fs.rmSync(soundsDir, { recursive: true, force: true }));
+
+  if (soundsDir) {
+    process.once('exit', () => fs.rmSync(soundsDir, { recursive: true, force: true }));
+  }
+
   try {
     const { written, skipped, warnings } = await writeVideos(
       {
@@ -2227,23 +2467,47 @@ async function runVideo(ctx: CliContext): Promise<void> {
           ),
       },
     );
-    for (const w of warnings ?? []) console.error(`Warning: ${w}`);
-    if (args.json) console.log(JSON.stringify({ written, skipped }, null, 2));
+
+    for (const w of warnings ?? []) {
+      console.error(`Warning: ${w}`);
+    }
+
+    if (args.json) {
+      console.log(JSON.stringify({ written, skipped }, null, 2));
+    }
     else {
       for (const w of written) {
         const idle = w.idleSavedMs > 0 ? `, idle ${(w.idleSavedMs / 1000).toFixed(1)}s sped up` : '';
         console.log(`${w.video}  (trimmed ${(w.trimmedMs / 1000).toFixed(1)}s${idle})  ${w.scenario}`);
-        if (w.framed) console.log(`  framed: ${w.framed}`);
-        if (w.contactSheet) console.log(`  contact sheet: ${w.contactSheet}`);
-        if (w.narration) console.log(`  narrated ${w.narration.lines} line(s), steps held ${(w.narration.heldMs / 1000).toFixed(1)}s for them`);
-        if (w.frames) console.log(`  ${w.frames.length} step still(s) in ${path.join(path.dirname(w.video), path.basename(w.video, '.mp4'))}`);
+
+        if (w.framed) {
+          console.log(`  framed: ${w.framed}`);
+        }
+
+        if (w.contactSheet) {
+          console.log(`  contact sheet: ${w.contactSheet}`);
+        }
+
+        if (w.narration) {
+          console.log(`  narrated ${w.narration.lines} line(s), steps held ${(w.narration.heldMs / 1000).toFixed(1)}s for them`);
+        }
+
+        if (w.frames) {
+          console.log(`  ${w.frames.length} step still(s) in ${path.join(path.dirname(w.video), path.basename(w.video, '.mp4'))}`);
+        }
+
         for (const o of w.overruns) {
           console.log(`  narration overrun: "${o.step}" takes ~${(o.needMs / 1000).toFixed(1)}s to say, on screen ${(o.haveMs / 1000).toFixed(1)}s`);
         }
       }
-      for (const s of skipped) console.log(`skipped: ${s.scenario} (${s.reason})`);
+
+      for (const s of skipped) {
+        console.log(`skipped: ${s.scenario} (${s.reason})`);
+      }
+
       console.log(`${written.length} video(s) written, ${skipped.length} scenario(s) skipped`);
     }
+
     process.exit(EXIT_SUCCESS);
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
@@ -2275,6 +2539,7 @@ async function runCheck(ctx: CliContext): Promise<void> {
     },
     {},
   );
+
   console.log(renderCheck(report, args.checkFormat));
 
   // Gojko Adzic calls this out in Specification by Example ch.11: a pack of
@@ -2282,6 +2547,7 @@ async function runCheck(ctx: CliContext): Promise<void> {
   // and the documentation quietly stops describing the system.
   const overBudget =
     args.maxSkipped !== undefined && report.turnedOff.length > args.maxSkipped;
+
   if (overBudget) {
     console.error(
       `${report.turnedOff.length} scenarios are turned off; the budget is ${args.maxSkipped}. Fix them, delete them, or raise --max-skipped deliberately.`,
@@ -2295,6 +2561,7 @@ async function runCheck(ctx: CliContext): Promise<void> {
   if ((report.summary.failed > 0 || overBudget || overTime) && !args.noFail) {
     process.exit(EXIT_AGENT_GATE);
   }
+
   process.exit(EXIT_SUCCESS);
 }
 
@@ -2307,12 +2574,14 @@ async function runCheck(ctx: CliContext): Promise<void> {
 // this only audits.
 async function runCheckExplainers(ctx: CliContext): Promise<void> {
   const { args } = ctx;
+
   if (!args.explainersDir) {
     console.error(
       'Error: check-explainers requires --explainers-dir <dir> (the folder of explainer markdown).',
     );
     process.exit(EXIT_USAGE);
   }
+
   if (
     !fs.existsSync(args.explainersDir) ||
     !fs.statSync(args.explainersDir).isDirectory()
@@ -2322,6 +2591,7 @@ async function runCheckExplainers(ctx: CliContext): Promise<void> {
     );
     process.exit(EXIT_USAGE);
   }
+
   const run = applySelection(await readRunInput(args), args);
 
   const report = buildExplainersReport({ run, dir: args.explainersDir });
@@ -2330,6 +2600,7 @@ async function runCheckExplainers(ctx: CliContext): Promise<void> {
   if (explainersGateFailed(report) && !args.noFail) {
     process.exit(EXIT_AGENT_GATE);
   }
+
   process.exit(EXIT_SUCCESS);
 }
 
@@ -2344,11 +2615,16 @@ async function runCheckExplainers(ctx: CliContext): Promise<void> {
  */
 async function withJev<T>(report: T, enrich: (jev: JevClient) => Promise<T>): Promise<T> {
   const jev = jevFromEnv();
-  if (!jev) return report;
+
+  if (!jev) {
+    return report;
+  }
+
   try {
     return await enrich(jev);
   } catch (err) {
     console.error(`Jev unavailable, deterministic output only: ${err instanceof Error ? err.message : String(err)}`);
+
     return report;
   }
 }
@@ -2368,6 +2644,7 @@ async function runGoal(ctx: CliContext): Promise<void> {
     enforceRatchet: !args.noRatchet,
     format: args.goalFormat,
   };
+
   const built = buildGoal(goalArgs, {});
   const report = await withJev(built, (jev) => enrichGoal(built, goalArgs, jev));
   console.log(renderGoal(report, args.goalFormat));
@@ -2382,15 +2659,17 @@ async function runGoal(ctx: CliContext): Promise<void> {
  * Missing file: every item is unowned, which the worklist says plainly rather
  * than failing the command.
  */
-function readCodeowners(): CodeownersRule[] | undefined {
+function readCodeowners(): Array<CodeownersRule> | undefined {
   for (const candidate of ['CODEOWNERS', '.github/CODEOWNERS', 'docs/CODEOWNERS']) {
     if (fs.existsSync(candidate)) {
       return parseCodeowners(fs.readFileSync(candidate, 'utf8'));
     }
   }
+
   console.error(
     'No CODEOWNERS file found (looked in ./, .github/, docs/). Every item will be unowned.',
   );
+
   return undefined;
 }
 
@@ -2400,6 +2679,7 @@ async function runTriage(ctx: CliContext): Promise<void> {
   const baseline = resolveBaselineStatusMap(args, run);
 
   const codeowners = args.byOwner ? readCodeowners() : undefined;
+
   const built = buildTriage(
     {
       testCases: run.testCases,
@@ -2411,6 +2691,7 @@ async function runTriage(ctx: CliContext): Promise<void> {
     },
     {},
   );
+
   const report = await withJev(built, (jev) => enrichTriage(built, run.testCases, jev, codeowners));
   console.log(renderTriage(report, args.triageFormat, { byOwner: args.byOwner }));
   process.exit(EXIT_SUCCESS);
@@ -2419,12 +2700,14 @@ async function runTriage(ctx: CliContext): Promise<void> {
 // === watch subcommand: keep agent artifacts fresh on every raw-run change ===
 async function runWatch(ctx: CliContext): Promise<void> {
   const { args } = ctx;
+
   if (!args.inputFile) {
     console.error(
       'Error: watch requires an input file (the raw-run JSON the framework writes).',
     );
     process.exit(EXIT_USAGE);
   }
+
   console.log(
     `Watching ${args.inputFile} → regenerating [${args.formats.join(', ')}] into ${args.outputDir}/ (Ctrl+C to stop)`,
   );
@@ -2436,6 +2719,7 @@ async function runWatch(ctx: CliContext): Promise<void> {
     inputType: args.inputType === 'canonical' ? 'canonical' : 'raw',
     synthesize: args.synthesizeStories,
   });
+
   return; // long-lived; do not exit
 }
 
@@ -2446,20 +2730,26 @@ async function runFormatOrValidate(ctx: CliContext): Promise<void> {
   // would hide exactly what the caller is asking about.
   if (args.subcommand === 'validate') {
     const dirResult = validateReportsDirectory(args);
-    if (dirResult !== undefined) process.exit(dirResult);
+
+    if (dirResult !== undefined) {
+      process.exit(dirResult);
+    }
   }
 
   // A directory of per-file reports aggregates into one run. This is the whole
   // of the combining step: no state, just a pure read of whatever reports are
   // on disk, so the same directory always renders the same document.
   const aggregated = readAggregateInput(args);
+
   if (aggregated) {
     try {
       const run = await applyOtelTraces(applySelection(aggregated, args), args);
       const history = runHistoryPipeline(run, args);
+
       const result = await generateReports(run, args, history, 0, {
         persist: false,
       });
+
       runCustomFormatters(
         run,
         customRequested,
@@ -2484,6 +2774,7 @@ async function runFormatOrValidate(ctx: CliContext): Promise<void> {
     if (args.subcommand === 'validate') {
       // Validate each line is valid JSON with exactly one envelope field
       const lines = text.trim().split('\n').filter(Boolean);
+
       const validKeys = new Set([
         'meta',
         'source',
@@ -2498,10 +2789,12 @@ async function runFormatOrValidate(ctx: CliContext): Promise<void> {
         'testRunFinished',
         'attachment',
       ]);
+
       for (let i = 0; i < lines.length; i++) {
         try {
           const obj = JSON.parse(lines[i]);
           const keys = Object.keys(obj);
+
           if (keys.length !== 1 || !validKeys.has(keys[0])) {
             console.error(
               `Line ${i + 1}: invalid envelope (keys: ${keys.join(', ')})`,
@@ -2513,12 +2806,14 @@ async function runFormatOrValidate(ctx: CliContext): Promise<void> {
           process.exit(EXIT_SCHEMA_VALIDATION);
         }
       }
+
       console.log(`Valid NDJSON (${lines.length} envelopes).`);
       process.exit(EXIT_SUCCESS);
     }
 
     // Parse NDJSON → TestRunResult
     let run;
+
     try {
       run = parseNdjson(text);
     } catch (err) {
@@ -2526,6 +2821,7 @@ async function runFormatOrValidate(ctx: CliContext): Promise<void> {
       console.error(`NDJSON parse failed: ${msg}`);
       process.exit(EXIT_SCHEMA_VALIDATION);
     }
+
     run = await applyOtelTraces(run, args);
 
     // Emit canonical if requested
@@ -2575,6 +2871,7 @@ async function runFormatOrValidate(ctx: CliContext): Promise<void> {
 
     // Check schemaVersion
     const obj = data as Record<string, unknown>;
+
     if (obj.schemaVersion !== 1) {
       console.error(
         `Unsupported schemaVersion ${obj.schemaVersion}. Supported: 1.`,
@@ -2583,11 +2880,14 @@ async function runFormatOrValidate(ctx: CliContext): Promise<void> {
     }
 
     const result = validateRawRun(data);
+
     if (!result.valid) {
       console.error('Schema validation failed:');
+
       for (const err of result.errors) {
         console.error(`  ${err}`);
       }
+
       process.exit(EXIT_SCHEMA_VALIDATION);
     }
 
@@ -2641,6 +2941,7 @@ async function runFormatOrValidate(ctx: CliContext): Promise<void> {
   // Raw input pipeline
   // 1. Check schemaVersion
   const obj = data as Record<string, unknown>;
+
   if (obj.schemaVersion !== 1) {
     console.error(
       `Unsupported schemaVersion ${obj.schemaVersion}. Supported: 1.`,
@@ -2650,13 +2951,17 @@ async function runFormatOrValidate(ctx: CliContext): Promise<void> {
 
   // 2. Ajv schema validation
   const schemaResult = validateRawRun(data, { tolerateUnknown: true });
+
   if (!schemaResult.valid) {
     console.error('Schema validation failed:');
+
     for (const err of schemaResult.errors) {
       console.error(`  ${err}`);
     }
+
     process.exit(EXIT_SCHEMA_VALIDATION);
   }
+
   warnIgnoredUnknown(schemaResult);
 
   // 3. Synthesize stories (optional)
@@ -2670,6 +2975,7 @@ async function runFormatOrValidate(ctx: CliContext): Promise<void> {
     const before = raw.testCases.length;
     const withStory = raw.testCases.filter((tc) => tc.story != null).length;
     droppedMissingStory = before - withStory;
+
     if (droppedMissingStory > 0) {
       console.error(
         `Dropped ${droppedMissingStory} test cases missing story (use --synthesize-stories to include)`,
@@ -2701,12 +3007,14 @@ async function runFormatOrValidate(ctx: CliContext): Promise<void> {
     // Update history first so the HTML report's per-scenario timeline
     // includes the current run as its latest entry.
     const history = runHistoryPipeline(canonical, args);
+
     const result = await generateReports(
       canonical,
       args,
       history,
       droppedMissingStory,
     );
+
     runCustomFormatters(
       canonical,
       customRequested,
@@ -2729,21 +3037,28 @@ async function runFormatOrValidate(ctx: CliContext): Promise<void> {
 
 function runCustomFormatters(
   run: TestRunResult,
-  customRequested: string[],
+  customRequested: Array<string>,
   formatters: Record<string, Formatter>,
   args: CliArgs,
 ): void {
-  if (customRequested.length === 0) return;
+  if (customRequested.length === 0) {
+    return;
+  }
+
   const outputDir = args.outputDir ?? '.';
+
   for (const formatName of customRequested) {
     const formatter = formatters[formatName];
+
     try {
       const content = formatter.format(run);
       const ext = formatter.fileExtension ?? formatName;
       const baseName = args.outputName ?? 'report';
+
       const filename = args.outputNameTimestamp
         ? `${baseName}-${Math.floor(run.startedAtMs / 1000)}.${ext}`
         : `${baseName}.${ext}`;
+
       const filepath = path.join(outputDir, filename);
       fs.mkdirSync(outputDir, { recursive: true });
       fs.writeFileSync(filepath, content, 'utf8');
@@ -2765,26 +3080,32 @@ async function dispatchNotifications(
   args: CliArgs,
 ): Promise<void> {
   // Build generic webhook configs from CLI flags
-  const webhooks: GenericWebhookNotifierOptions[] = args.webhookUrls.map(
+  const webhooks: Array<GenericWebhookNotifierOptions> = args.webhookUrls.map(
     (url) => {
       const opts: GenericWebhookNotifierOptions = { url };
+
       if (Object.keys(args.webhookHeaders).length > 0) {
         opts.headers = { ...args.webhookHeaders };
       }
+
       if (args.webhookMethod !== 'POST') {
         opts.method = args.webhookMethod;
       }
+
       if (args.webhookHmacSecret) {
         const signer: WebhookSignerHmac = {
           type: 'hmac-sha256',
           secret: args.webhookHmacSecret,
           header: args.webhookHmacHeader,
         };
+
         if (args.webhookHmacTimestamp) {
           signer.includeTimestamp = true;
         }
+
         opts.signer = signer;
       }
+
       return opts;
     },
   );
@@ -2817,7 +3138,9 @@ function runHistoryPipeline(
   run: TestRunResult,
   args: CliArgs,
 ): HistoryStore | undefined {
-  if (!args.historyFile) return undefined;
+  if (!args.historyFile) {
+    return undefined;
+  }
 
   const historyPath = path.resolve(args.historyFile);
 
@@ -2856,12 +3179,15 @@ function runHistoryPipeline(
 
   // Compute metrics (log summary for CLI users)
   let metricsCount = 0;
+
   for (const testId of Object.keys(updated.tests)) {
     const history = updated.tests[testId];
+
     if (history.entries.length >= 3) {
       metricsCount++;
     }
   }
+
   if (metricsCount > 0) {
     console.error(
       `History updated: ${historyPath} (${Object.keys(updated.tests).length} tests tracked)`,
@@ -2876,14 +3202,14 @@ function runHistoryPipeline(
 // ============================================================================
 
 interface CliSummaryGroup {
-  files: string[];
+  files: Array<string>;
   counts: SummaryCounts;
   /** Absent when the adapters represented here could not observe assertions. */
   unasserted?: number;
 }
 
 interface CliResult {
-  files: string[];
+  files: Array<string>;
   counts: SummaryCounts;
   /** How many scenarios this run produced, before accumulated ones were folded in. */
   ranCount: number;
@@ -2905,11 +3231,11 @@ interface CliResult {
 }
 
 interface CompareCliResult {
-  files: string[];
+  files: Array<string>;
   baselineFile: string;
   addedFailures: number;
   summary: RunDiffSummary;
-  scenarios: ScenarioDiff[];
+  scenarios: Array<ScenarioDiff>;
   prSummary?: string;
 }
 
@@ -2968,9 +3294,10 @@ async function generateReports(
   const resultMap = await generator.generate(run, generateOptions);
 
   // Collect all generated file paths
-  const files: string[] = [];
-  const documentationFiles: string[] = [];
-  const executionFiles: string[] = [];
+  const files: Array<string> = [];
+  const documentationFiles: Array<string> = [];
+  const executionFiles: Array<string> = [];
+
   for (const [format, paths] of resultMap) {
     files.push(...paths);
     (EXECUTION_ONLY_FORMATS.has(format)
@@ -2987,26 +3314,36 @@ async function generateReports(
   // execution formats render only what this build ran, so a run that produced
   // nothing but JUnit must not report the suite's totals beside it.
   const documented = generator.renderedRun ?? run;
+
   const wroteDocumentation = args.formats.some(
     (f) => !EXECUTION_ONLY_FORMATS.has(f),
   );
+
   const wroteExecution = args.formats.some((f) =>
     EXECUTION_ONLY_FORMATS.has(f),
   );
+
   // For execution-only output, count what those formats were handed — the run
   // after the same include/exclude they render through — not the raw input,
   // which still holds scenarios that were filtered out and never written.
   const rendered = wroteDocumentation
     ? documented
     : (generator.executedRun ?? run);
+
   const countStatuses = (source: TestRunResult) => {
     const result = { passed: 0, failed: 0, skipped: 0, pending: 0 };
+
     for (const tc of source.testCases) {
       const status = tc.status as keyof typeof result;
-      if (status in result) result[status]++;
+
+      if (status in result) {
+        result[status]++;
+      }
     }
+
     return result;
   };
+
   const counts = countStatuses(rendered);
 
   // How much of the report this run actually verified. Counting the run's own
@@ -3023,6 +3360,7 @@ async function generateReports(
     const observable = source.testCases.some(
       (tc) => assertionState(tc.story.steps) !== 'unobserved',
     );
+
     return observable
       ? source.testCases.filter(
           (tc) =>
@@ -3031,6 +3369,7 @@ async function generateReports(
         ).length
       : undefined;
   };
+
   const unasserted = countUnasserted(rendered);
 
   const mixed = wroteDocumentation && wroteExecution;
@@ -3083,21 +3422,22 @@ async function generateCompareReports(
 ): Promise<CompareCliResult> {
   // "changelog" is compare-only, so it never joins the OutputFormat union;
   // it reaches args.formats via the compare-aware CLI validation above.
-  const requestedFormats = args.formats as string[];
+  const requestedFormats = args.formats as Array<string>;
+
   const unsupportedCompareFormats = requestedFormats.filter(
     (format) =>
       format !== 'html' && format !== 'markdown' && format !== 'changelog',
   );
+
   if (unsupportedCompareFormats.length > 0) {
     throw new Error(
       `compare supports only "html", "markdown", and "changelog" formats (unsupported: ${unsupportedCompareFormats.join(', ')})`,
     );
   }
-  const compareFormats = requestedFormats as (
-    | 'html'
+
+  const compareFormats = requestedFormats as Array<| 'html'
     | 'markdown'
-    | 'changelog'
-  )[];
+    | 'changelog'>;
 
   const result = await generateRunComparison({
     baseline,
@@ -3139,30 +3479,57 @@ const STRENGTH_RANK: Record<EvidenceStrength, number> = {
 /** Map a `git diff` status code to a change kind. */
 function mapStatus(status: string): ChangedFile['changeKind'] {
   const letter = status.charAt(0).toUpperCase();
-  if (letter === 'A') return 'added';
-  if (letter === 'D') return 'deleted';
-  if (letter === 'R') return 'renamed';
-  if (letter === 'C') return 'added';
+
+  if (letter === 'A') {
+    return 'added';
+  }
+
+  if (letter === 'D') {
+    return 'deleted';
+  }
+
+  if (letter === 'R') {
+    return 'renamed';
+  }
+
+  if (letter === 'C') {
+    return 'added';
+  }
+
   return 'modified';
 }
 
 /** Parse `git diff --name-status` text into changed files. */
-function parseNameStatus(text: string): ChangedFile[] {
-  const files: ChangedFile[] = [];
+function parseNameStatus(text: string): Array<ChangedFile> {
+  const files: Array<ChangedFile> = [];
+
   for (const raw of text.split('\n')) {
     const line = raw.trim();
-    if (!line) continue;
+
+    if (!line) {
+      continue;
+    }
+
     const cols = line.includes('\t') ? line.split('\t') : line.split(/\s+/);
     const status = cols[0];
-    if (!status) continue;
+
+    if (!status) {
+      continue;
+    }
+
     // Renames/copies report old and new path; use the new (last) path.
     const filePath =
       /^[RC]/i.test(status) && cols.length >= 3
         ? cols[cols.length - 1]
         : cols[1];
-    if (!filePath) continue;
+
+    if (!filePath) {
+      continue;
+    }
+
     files.push({ path: filePath, changeKind: mapStatus(status) });
   }
+
   return files;
 }
 
@@ -3170,16 +3537,25 @@ const VALID_CHANGE_KINDS = new Set(['added', 'modified', 'deleted', 'renamed']);
 
 /** Coerce an arbitrary object into a ChangedFile (defaulting changeKind to "modified"). */
 function coerceChangedFile(value: unknown): ChangedFile | undefined {
-  if (typeof value !== 'object' || value === null) return undefined;
+  if (typeof value !== 'object' || value === null) {
+    return undefined;
+  }
+
   const obj = value as Record<string, unknown>;
-  if (typeof obj.path !== 'string') return undefined;
+
+  if (typeof obj.path !== 'string') {
+    return undefined;
+  }
+
   const kind =
     typeof obj.changeKind === 'string' && VALID_CHANGE_KINDS.has(obj.changeKind)
       ? (obj.changeKind as ChangedFile['changeKind'])
       : 'modified';
+
   const changedLines = Array.isArray(obj.changedLines)
     ? obj.changedLines.filter((n): n is number => typeof n === 'number')
     : undefined;
+
   return changedLines
     ? { path: obj.path, changeKind: kind, changedLines }
     : { path: obj.path, changeKind: kind };
@@ -3191,32 +3567,41 @@ function coerceChangedFile(value: unknown): ChangedFile | undefined {
  * `git diff --name-status` text — whichever the Action/CLI finds easiest.
  */
 function loadReviewContext(args: CliArgs): ReviewContext {
-  let changedFiles: ChangedFile[] = [];
+  let changedFiles: Array<ChangedFile> = [];
   let baseRef = args.baseRef;
   let headRef = args.headRef;
 
   if (args.changedFilesPath) {
     const text = readFileInput(args.changedFilesPath);
     const parsed = tryParseJson(text);
+
     if (Array.isArray(parsed)) {
       changedFiles = parsed
         .map(coerceChangedFile)
         .filter((f): f is ChangedFile => f !== undefined);
     } else if (parsed && typeof parsed === 'object') {
       const obj = parsed as Record<string, unknown>;
+
       if (Array.isArray(obj.changedFiles)) {
         changedFiles = obj.changedFiles
           .map(coerceChangedFile)
           .filter((f): f is ChangedFile => f !== undefined);
       }
-      if (typeof obj.baseRef === 'string') baseRef = baseRef ?? obj.baseRef;
-      if (typeof obj.headRef === 'string') headRef = headRef ?? obj.headRef;
+
+      if (typeof obj.baseRef === 'string') {
+        baseRef = baseRef ?? obj.baseRef;
+      }
+
+      if (typeof obj.headRef === 'string') {
+        headRef = headRef ?? obj.headRef;
+      }
     } else {
       changedFiles = parseNameStatus(text);
     }
   }
 
   let codeDiffs;
+
   if (args.codeDiffPath) {
     if (!args.patchPath) {
       console.error(
@@ -3224,14 +3609,18 @@ function loadReviewContext(args: CliArgs): ReviewContext {
       );
       process.exit(EXIT_USAGE);
     }
+
     const sidecar = JSON.parse(
       readFileInput(args.codeDiffPath),
     ) as CodeDiffSidecar;
+
     const patch = readFileInput(args.patchPath);
     const { input, warnings } = assembleCodeDiff({ sidecar, patch });
+
     for (const warning of warnings) {
       console.error(`Code diff warning: ${warning}`);
     }
+
     codeDiffs = [input];
   }
 
@@ -3247,11 +3636,12 @@ function loadReviewContext(args: CliArgs): ReviewContext {
 function writeReviewReport(
   review: ReturnType<typeof buildReview>,
   args: CliArgs,
-): string[] {
+): Array<string> {
   const title =
     args.htmlTitle && args.htmlTitle !== 'Test Results'
       ? args.htmlTitle
       : undefined;
+
   const titleOpt = title ? { title } : {};
 
   const markdown = new ReviewMarkdownFormatter(titleOpt).format(review);
@@ -3259,6 +3649,7 @@ function writeReviewReport(
 
   const outputDir = args.outputDir ?? 'reports';
   const baseName = args.outputName ?? 'evidence-review';
+
   const suffix = args.outputNameTimestamp
     ? `-${Math.floor(review.run.startedAtMs / 1000)}`
     : '';
@@ -3282,8 +3673,8 @@ function writeReviewReport(
 function evaluateReviewGate(
   review: ReturnType<typeof buildReview>,
   args: CliArgs,
-): string[] {
-  const failures: string[] = [];
+): Array<string> {
+  const failures: Array<string> = [];
   const { summary } = review;
 
   if (args.failOn === 'uncovered' && summary.uncovered > 0) {
@@ -3291,16 +3682,20 @@ function evaluateReviewGate(
       `${summary.uncovered} changed source file(s) have no evidence`,
     );
   }
+
   if (args.failOn === 'weak' && summary.uncovered + summary.weaklyCovered > 0) {
     failures.push(
       `${summary.uncovered + summary.weaklyCovered} changed source file(s) lack moderate+ evidence`,
     );
   }
+
   if (args.minEvidence) {
     const threshold = STRENGTH_RANK[args.minEvidence];
+
     const below = review.claims.filter(
       (c) => STRENGTH_RANK[c.strength] < threshold,
     );
+
     if (below.length > 0) {
       failures.push(
         `${below.length} claim(s) below "${args.minEvidence}" evidence strength`,
@@ -3327,25 +3722,31 @@ function printResult(
       ...(result.documented ? { documented: result.documented } : {}),
       ...(result.executed ? { executed: result.executed } : {}),
     };
+
     // `counts` spans the whole documented report; with mixed documentation and
     // execution-only formats that total belongs to the docs, not to the JUnit
     // beside them. `ranCount` says how much of it this run actually executed.
     summary.ranCount = result.ranCount;
+
     if (result.unasserted !== undefined) {
       summary.unasserted = result.unasserted;
     }
+
     if (droppedMissingStory > 0) {
       summary.droppedMissingStory = droppedMissingStory;
     }
+
     // Traces that started in the run with no scenario's context (--otel-traces).
     if (lostContextTraces !== undefined) {
       summary.lostContextTraces = lostContextTraces;
     }
+
     console.log(JSON.stringify(summary, null, 2));
   } else {
     for (const f of result.files) {
       console.log(f);
     }
+
     // Confirmation line: `format` used to succeed in silence, so a run that
     // produced an empty or all-failing report looked identical to a healthy
     // one. stderr keeps piped stdout (the file list) clean.
@@ -3379,6 +3780,7 @@ function printResult(
         }),
       );
     }
+
     // --attach-images left local paths in the markdown, which only resolve
     // once gh has uploaded the files. Print the command that does it rather
     // than leaving the caller to work out the flag order.
@@ -3387,6 +3789,7 @@ function printResult(
       console.error(result.ghAttachCommand);
       console.error('');
     }
+
     if (result.spansUnused) {
       console.error(
         'Tip: this run carries OTel spans, so it can draw the architecture it exercised: --format span-graph (a file), --html-architecture (a section in the HTML report)',
@@ -3429,18 +3832,22 @@ function printCompareResult(
         2,
       ),
     );
+
     return;
   }
 
   for (const f of result.files) {
     console.log(f);
   }
+
   console.log(`baseline: ${result.baselineFile}`);
+
   if (result.summary.notRun > 0) {
     console.error(
       `--partial: ${result.summary.notRun} baseline scenario(s) live in files this run did not cover and were left out of the diff.`,
     );
   }
+
   if (result.prSummary && args.prSummary) {
     console.log('');
     console.log(result.prSummary);
@@ -3448,19 +3855,22 @@ function printCompareResult(
 }
 
 interface ReleasePolicy {
-  allowedOmissions?: string[];
-  allowedRegressions?: string[];
+  allowedOmissions?: Array<string>;
+  allowedRegressions?: Array<string>;
   allowNewScenarios?: boolean;
 }
 
 function loadReleasePolicy(policyPath: string): ReleasePolicy {
   const resolved = path.resolve(policyPath);
+
   if (!fs.existsSync(resolved)) {
     console.error(`Error: release policy file not found: ${resolved}`);
     process.exit(EXIT_USAGE);
   }
+
   try {
     const raw = JSON.parse(fs.readFileSync(resolved, 'utf8'));
+
     return {
       allowedOmissions: Array.isArray(raw.allowedOmissions)
         ? raw.allowedOmissions
@@ -3483,10 +3893,12 @@ function applyReleasePolicy(
 ): CompareCliResult {
   const allowedOmissionSet = new Set(policy.allowedOmissions ?? []);
   const allowedRegressionSet = new Set(policy.allowedRegressions ?? []);
+
   const adjustedOmissions = result.scenarios.filter(
     (scenario) =>
       scenario.kind === 'removed' && !allowedOmissionSet.has(scenario.id),
   ).length;
+
   const adjustedRegressions = result.scenarios.filter(
     (scenario) =>
       scenario.kind === 'regressed' && !allowedRegressionSet.has(scenario.id),
@@ -3507,28 +3919,33 @@ function applyReleasePolicy(
 function evaluateCompareGate(
   result: CompareCliResult,
   args: CliArgs,
-): string[] {
-  const failures: string[] = [];
+): Array<string> {
+  const failures: Array<string> = [];
+
   if (args.failOnRegression && result.summary.regressed > 0) {
     failures.push(
       `regressions detected (${result.summary.regressed}) with --fail-on-regression`,
     );
   }
+
   if (args.failOnAddedFailures && result.addedFailures > 0) {
     failures.push(
       `new failing scenarios detected (${result.addedFailures}) with --fail-on-added-failures`,
     );
   }
+
   if (args.failOnRemoval && result.summary.removed > 0) {
     failures.push(
       `removed scenarios detected (${result.summary.removed}) with --fail-on-removal`,
     );
   }
+
   if (args.failOnNew && result.summary.added > 0) {
     failures.push(
       `new scenarios detected (${result.summary.added}) with --fail-on-new`,
     );
   }
+
   if (
     args.maxRegressions !== undefined &&
     result.summary.regressed > args.maxRegressions
@@ -3537,10 +3954,11 @@ function evaluateCompareGate(
       `regressions ${result.summary.regressed} exceed --max-regressions ${args.maxRegressions}`,
     );
   }
+
   return failures;
 }
 
-async function runPublishConfluence(rawArgs: string[]): Promise<void> {
+async function runPublishConfluence(rawArgs: Array<string>): Promise<void> {
   const { values, positionals } = parseArgs({
     args: rawArgs,
     options: {
@@ -3582,12 +4000,14 @@ Generate an API token at https://id.atlassian.com/manage-profile/security/api-to
   }
 
   const inputFile = positionals[0];
+
   if (!inputFile) {
     console.error(
       'Error: missing ADF file argument. Run with --help for usage.',
     );
     process.exit(EXIT_USAGE);
   }
+
   if (!fs.existsSync(inputFile)) {
     console.error(`Error: file not found: ${inputFile}`);
     process.exit(EXIT_USAGE);
@@ -3596,10 +4016,13 @@ Generate an API token at https://id.atlassian.com/manage-profile/security/api-to
   const baseUrl =
     (values['base-url'] as string | undefined) ??
     process.env.CONFLUENCE_BASE_URL;
+
   const email =
     (values.email as string | undefined) ?? process.env.CONFLUENCE_EMAIL;
+
   const token =
     (values.token as string | undefined) ?? process.env.CONFLUENCE_TOKEN;
+
   const pageId = values['page-id'] as string | undefined;
   const spaceId = values['space-id'] as string | undefined;
   const parentId = values['parent-id'] as string | undefined;
@@ -3612,12 +4035,14 @@ Generate an API token at https://id.atlassian.com/manage-profile/security/api-to
     );
     process.exit(EXIT_USAGE);
   }
+
   if (!pageId && !spaceId) {
     console.error(
       'Error: specify either --page-id (to update) or --space-id (to create)',
     );
     process.exit(EXIT_USAGE);
   }
+
   if (!pageId && !title) {
     console.error('Error: --title is required when creating a new page');
     process.exit(EXIT_USAGE);
@@ -3656,6 +4081,7 @@ Generate an API token at https://id.atlassian.com/manage-profile/security/api-to
       { adf, pageId, spaceId, parentId, title, baseUrl },
       { auth: { email, token } },
     );
+
     console.log(
       `${result.action === 'created' ? 'Created' : 'Updated'} "${result.title}" (v${result.version}) → ${result.url}`,
     );
@@ -3666,7 +4092,7 @@ Generate an API token at https://id.atlassian.com/manage-profile/security/api-to
   }
 }
 
-async function runPublishJira(rawArgs: string[]): Promise<void> {
+async function runPublishJira(rawArgs: Array<string>): Promise<void> {
   const { values, positionals } = parseArgs({
     args: rawArgs,
     options: {
@@ -3704,12 +4130,14 @@ Generate an API token at https://id.atlassian.com/manage-profile/security/api-to
   }
 
   const inputFile = positionals[0];
+
   if (!inputFile) {
     console.error(
       'Error: missing ADF file argument. Run with --help for usage.',
     );
     process.exit(EXIT_USAGE);
   }
+
   if (!fs.existsSync(inputFile)) {
     console.error(`Error: file not found: ${inputFile}`);
     process.exit(EXIT_USAGE);
@@ -3717,6 +4145,7 @@ Generate an API token at https://id.atlassian.com/manage-profile/security/api-to
 
   const baseUrl =
     (values['base-url'] as string | undefined) ?? process.env.JIRA_BASE_URL;
+
   const email = (values.email as string | undefined) ?? process.env.JIRA_EMAIL;
   const token = (values.token as string | undefined) ?? process.env.JIRA_TOKEN;
   const issueKey = values.issue as string | undefined;
@@ -3729,16 +4158,19 @@ Generate an API token at https://id.atlassian.com/manage-profile/security/api-to
     );
     process.exit(EXIT_USAGE);
   }
+
   if (!issueKey) {
     console.error('Error: --issue <KEY> is required (e.g. --issue PROJ-123)');
     process.exit(EXIT_USAGE);
   }
+
   if (modeRaw !== 'comment' && modeRaw !== 'description') {
     console.error(
       `Error: --mode must be "comment" or "description" (got "${modeRaw}")`,
     );
     process.exit(EXIT_USAGE);
   }
+
   const mode = modeRaw as JiraPublishMode;
 
   const adf = fs.readFileSync(path.resolve(inputFile), 'utf8');
@@ -3773,6 +4205,7 @@ Generate an API token at https://id.atlassian.com/manage-profile/security/api-to
       { adf, issueKey, baseUrl, mode },
       { auth: { email, token } },
     );
+
     if (result.action === 'comment-added') {
       console.log(
         `Added comment to ${result.issueKey} (comment ${result.commentId}) → ${result.url}`,
@@ -3780,14 +4213,16 @@ Generate an API token at https://id.atlassian.com/manage-profile/security/api-to
     } else {
       console.log(`Updated description for ${result.issueKey} → ${result.url}`);
     }
+
     process.exit(EXIT_SUCCESS);
   } catch (err) {
     console.error(`Error: ${(err as Error).message}`);
     process.exit(EXIT_GENERATION);
   }
 }
+
 /** `check-links <dir>` — fail on broken docs links. Returns a CI-friendly exit code. */
-async function runCheckLinks(rawArgs: string[]): Promise<number> {
+async function runCheckLinks(rawArgs: Array<string>): Promise<number> {
   const { values, positionals } = parseArgs({
     args: rawArgs,
     options: {
@@ -3801,7 +4236,8 @@ async function runCheckLinks(rawArgs: string[]): Promise<number> {
   });
 
   try {
-    const assets = values.assets as string[] | undefined;
+    const assets = values.assets as Array<string> | undefined;
+
     const report = await checkLinks({
       target: positionals[0] ?? '.',
       checkExternal: values.external as boolean,
@@ -3810,17 +4246,22 @@ async function runCheckLinks(rawArgs: string[]): Promise<number> {
         : {}),
       ...(assets && assets.length > 0 ? { assetRoots: assets } : {}),
     });
+
     console.log(
       values.json ? JSON.stringify(report, null, 2) : formatLinkReport(report),
     );
+
     return report.brokenCount > 0 ? EXIT_GENERATION : EXIT_SUCCESS;
   } catch (err) {
     console.error(`Error: ${(err as Error).message}`);
+
     return EXIT_USAGE;
   }
 }
-async function runDeploy(rawArgs: string[]): Promise<number> {
+
+async function runDeploy(rawArgs: Array<string>): Promise<number> {
   const mode = rawArgs[0];
+
   if (!mode || !['record', 'status', 'diff'].includes(mode)) {
     console.error(
       'Usage: executable-stories deploy <record|status|diff> [options]',
@@ -3830,6 +4271,7 @@ async function runDeploy(rawArgs: string[]): Promise<number> {
     );
     console.error('  deploy status [--ledger <path>] [--json]');
     console.error('  deploy diff <env-a> <env-b> [--ledger <path>] [--json]');
+
     return EXIT_USAGE;
   }
 
@@ -3862,6 +4304,7 @@ OPTIONS
   --tag <tag>       Optional Git tag for this deployment (e.g. v1.2.3)
   --ledger <path>   Path to deployment ledger JSON (default: .executable-stories/deployments.json)
   --json            Output as JSON instead of text`);
+
     return EXIT_SUCCESS;
   }
 
@@ -3869,22 +4312,29 @@ OPTIONS
 
   if (mode === 'record') {
     const inputFile = positionals[0];
+
     if (!inputFile) {
       console.error('Error: deploy record requires an input file.');
+
       return EXIT_USAGE;
     }
+
     const env = values.env as string | undefined;
+
     if (!env) {
       console.error('Error: deploy record requires --env <environment>.');
+
       return EXIT_USAGE;
     }
 
     const text = readFileInput(inputFile);
+
     const { run } = normalizeRunFromText(text, {
       ...createDefaultCliArgs(),
       inputType: 'raw',
       inputFile,
     });
+
     const applied = applySelection(run, createDefaultCliArgs());
 
     const result = recordDeployment({
@@ -3901,10 +4351,13 @@ OPTIONS
     console.error(
       `  Scenarios: ${result.entry.summary.total} (${result.entry.summary.passed} passed, ${result.entry.summary.failed} failed)`,
     );
+
     if (result.entry.tag) {
       console.error(`  Tag: ${result.entry.tag}`);
     }
+
     console.error(`  Ledger: ${result.ledgerPath}`);
+
     return EXIT_SUCCESS;
   }
 
@@ -3914,6 +4367,7 @@ OPTIONS
 
     if (envs.length === 0) {
       console.error('No deployments recorded yet.');
+
       return EXIT_SUCCESS;
     }
 
@@ -3922,7 +4376,11 @@ OPTIONS
     } else {
       for (const envName of envs) {
         const env = status.environments[envName];
-        if (!env) continue;
+
+        if (!env) {
+          continue;
+        }
+
         const e = env.latest;
         console.log(`${envName}:`);
         console.log(`  Deployed: ${e.timestamp}`);
@@ -3931,32 +4389,41 @@ OPTIONS
         console.log(
           `  Scenarios: ${e.summary.total} (${e.summary.passed} passed, ${e.summary.failed} failed, ${e.summary.skipped} skipped, ${e.summary.pending} pending)`,
         );
+
         if (env.previousDeployment) {
           const prev = env.previousDeployment;
+
           const added = e.scenarioIds.filter(
             (id) => !new Set(prev.scenarioIds).has(id),
           ).length;
+
           const removed = prev.scenarioIds.filter(
             (id) => !new Set(e.scenarioIds).has(id),
           ).length;
+
           if (added > 0 || removed > 0) {
             console.log(
               `  Drift from previous: +${added} added, -${removed} removed`,
             );
           }
         }
+
         console.log();
       }
+
       console.log(`Ledger: ${ledgerPath}`);
     }
+
     return EXIT_SUCCESS;
   }
 
   if (mode === 'diff') {
     const envA = positionals[0];
     const envB = positionals[1];
+
     if (!envA || !envB) {
       console.error('Error: deploy diff requires two environment names.');
+
       return EXIT_USAGE;
     }
 
@@ -3980,27 +4447,35 @@ OPTIONS
 
         if (drift.onlyInA.length > 0) {
           console.log(`\n  Only in ${envA}:`);
+
           for (const id of drift.onlyInA.slice(0, 20)) {
             console.log(`    - ${id}`);
           }
+
           if (drift.onlyInA.length > 20) {
             console.log(`    ... and ${drift.onlyInA.length - 20} more`);
           }
         }
+
         if (drift.onlyInB.length > 0) {
           console.log(`\n  Only in ${envB}:`);
+
           for (const id of drift.onlyInB.slice(0, 20)) {
             console.log(`    - ${id}`);
           }
+
           if (drift.onlyInB.length > 20) {
             console.log(`    ... and ${drift.onlyInB.length - 20} more`);
           }
         }
+
         if (drift.statusChanged.length > 0) {
           console.log('\n  Status changed:');
+
           for (const item of drift.statusChanged.slice(0, 20)) {
             console.log(`    - ${item.id}: ${item.statusA} -> ${item.statusB}`);
           }
+
           if (drift.statusChanged.length > 20) {
             console.log(`    ... and ${drift.statusChanged.length - 20} more`);
           }
@@ -4008,8 +4483,10 @@ OPTIONS
       }
     } catch (err) {
       console.error(`Error: ${(err as Error).message}`);
+
       return EXIT_USAGE;
     }
+
     return EXIT_SUCCESS;
   }
 

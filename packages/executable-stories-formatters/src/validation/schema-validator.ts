@@ -11,7 +11,7 @@ import schema from "../../schemas/raw-run.schema.json" with { type: "json" };
 /** Validation result with JSON-path-based error messages */
 export interface SchemaValidationResult {
   valid: boolean;
-  errors: string[];
+  errors: Array<string>;
   /** With `tolerateUnknown`: the strict contract failed, but only on fields or doc kinds it does not know. */
   ignoredUnknown?: boolean;
 }
@@ -27,14 +27,17 @@ const validate = ajv.compile(schema);
  */
 const knownDocKinds = (schema.$defs.DocEntry.oneOf as Array<{ properties: { kind: { const: string } } }>)
   .map((branch) => branch.properties.kind.const);
+
 const tolerantSchema = JSON.parse(JSON.stringify(schema), (key, value) =>
   key === "additionalProperties" && value === false ? undefined : value,
 );
+
 tolerantSchema.$defs.DocEntry.oneOf.push({
   type: "object",
   required: ["kind"],
   properties: { kind: { type: "string", not: { enum: knownDocKinds } } },
 });
+
 const validateTolerant = new Ajv({ allErrors: true }).compile(tolerantSchema);
 
 /**
@@ -62,7 +65,7 @@ export function validateRawRun(
   return { valid: false, errors: formatErrors(validate.errors) };
 }
 
-function formatErrors(errors: typeof validate.errors): string[] {
+function formatErrors(errors: typeof validate.errors): Array<string> {
   return (errors ?? []).map((err: { instancePath?: string; message?: string; keyword?: string; params?: Record<string, unknown> }) => {
     const path = err.instancePath || "/";
     const message = err.message ?? "unknown error";
@@ -70,12 +73,14 @@ function formatErrors(errors: typeof validate.errors): string[] {
     if (err.keyword === "additionalProperties") {
       const extra = (err.params as { additionalProperty?: string })
         .additionalProperty;
+
       return `${path}: ${message} — '${extra}'`;
     }
 
     if (err.keyword === "enum") {
-      const allowed = (err.params as { allowedValues?: unknown[] })
+      const allowed = (err.params as { allowedValues?: Array<unknown> })
         .allowedValues;
+
       return `${path}: ${message} — allowed: ${JSON.stringify(allowed)}`;
     }
 

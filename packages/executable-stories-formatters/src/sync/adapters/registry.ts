@@ -28,15 +28,19 @@ export interface BuiltProvider {
   engineDefaults: SyncEngineConfig;
 }
 
-export const PROVIDER_NAMES: ProviderName[] = ["testrail", "xray"];
+export const PROVIDER_NAMES: Array<ProviderName> = ["testrail", "xray"];
 
 export function isProviderName(value: string): value is ProviderName {
-  return (PROVIDER_NAMES as string[]).includes(value);
+  return (PROVIDER_NAMES as Array<string>).includes(value);
 }
 
 function required(env: Record<string, string | undefined>, name: string, hint: string): string {
   const value = env[name];
-  if (!value) throw new Error(`Missing ${name}. ${hint}`);
+
+  if (!value) {
+    throw new Error(`Missing ${name}. ${hint}`);
+  }
+
   return value;
 }
 
@@ -48,11 +52,13 @@ export function buildProvider(
 
   if (name === "testrail") {
     const config = targets.testrail;
+
     if (!config) {
       throw new Error(
         'No TestRail config found. Add a `sync: { testrail: { url, projectId } }` block to executable-stories.config.mjs, or run "executable-stories sync testrail --init".',
       );
     }
+
     const provider = createTestRailProvider(
       config,
       {
@@ -65,6 +71,7 @@ export function buildProvider(
       },
       deps,
     );
+
     return {
       provider,
       // TestRail ids are numeric and conventionally written "C1234" in a ticket,
@@ -74,11 +81,13 @@ export function buildProvider(
   }
 
   const config = targets.xray;
+
   if (!config) {
     throw new Error(
       'No Xray config found. Add a `sync: { xray: { jiraBaseUrl, projectKey } }` block to executable-stories.config.mjs, or run "executable-stories sync xray --init".',
     );
   }
+
   const provider = createXrayProvider(
     config,
     {
@@ -89,6 +98,7 @@ export function buildProvider(
     },
     deps,
   );
+
   return {
     provider,
     // An Xray case id is a Jira issue key, so the project prefix is part of the

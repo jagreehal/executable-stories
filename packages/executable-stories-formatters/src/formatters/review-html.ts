@@ -78,7 +78,8 @@ function inlineDoc(doc: DocEntry): string {
 
 /** Inline screenshots: embed image attachments, list screenshot-doc paths. */
 function renderEvidenceArtifacts(testCase: TestCaseResult): string {
-  const parts: string[] = [];
+  const parts: Array<string> = [];
+
   for (const att of testCase.attachments) {
     if (att.mediaType.startsWith("image/") && att.contentEncoding === "BASE64") {
       parts.push(
@@ -86,23 +87,31 @@ function renderEvidenceArtifacts(testCase: TestCaseResult): string {
       );
     }
   }
+
   if ((testCase.story.otelSpans?.length ?? 0) > 0) {
     parts.push(
       `<p class="trace-note">📡 ${testCase.story.otelSpans!.length} OTEL span(s) captured</p>`
     );
   }
+
   return parts.length > 0 ? `<div class="artifacts">${parts.join("")}</div>` : "";
 }
 
 function renderTicketPills(claim: ReviewClaim): string {
   const tickets = claim.testCase.story.tickets ?? [];
-  if (tickets.length === 0) return "";
+
+  if (tickets.length === 0) {
+    return "";
+  }
+
   return `<div class="ticket-row">${tickets
     .map((ticket) => {
       const label = escapeHtml(ticket.id);
+
       if (ticket.url) {
         return `<a class="ticket-pill" href="${escapeHtml(ticket.url)}" target="_blank" rel="noopener noreferrer">${label}</a>`;
       }
+
       return `<span class="ticket-pill">${label}</span>`;
     })
     .join("")}</div>`;
@@ -112,6 +121,7 @@ function renderClaimCard(claim: ReviewClaim): string {
   const ticketSearch = (claim.testCase.story.tickets ?? [])
     .map((ticket) => ticket.id)
     .join(" ");
+
   const search = escapeHtml(
     `${claim.scenario} ${claim.sourceFile} ${claim.changeType} ${claim.audience} ${claim.strength} ${ticketSearch}`
   ).toLowerCase();
@@ -140,6 +150,7 @@ function renderClaimCard(claim: ReviewClaim): string {
   const docs = (claim.testCase.story.docs ?? []).filter(
     (d) => d.kind === "section" || d.kind === "note"
   );
+
   const extraDocs =
     docs.length > 0 && claim.intent === undefined
       ? `<div class="intent">${docs.map(inlineDoc).join("<br>")}</div>`
@@ -174,6 +185,7 @@ function renderChangedFileRow(file: ChangedFileReview): string {
           .map((c) => `${escapeHtml(c.scenario)} <em>(${c.strength})</em>`)
           .join(", ")
       : "—";
+
   return `<tr data-band="${file.band}">
     <td><span class="band-dot band-${file.band}"></span></td>
     <td><code>${escapeHtml(file.path)}</code></td>
@@ -189,7 +201,9 @@ function renderScenarioRef(ref: CodeDiffScenarioRef): string {
   if (!ref.resolved) {
     return `<span class="scenario-ref unverified">⚠️ ${escapeHtml(ref.id)} (unverified reference)</span>`;
   }
+
   const icon = ref.status === "passed" ? "✅" : ref.status === "failed" ? "❌" : "⊘";
+
   return `<a class="scenario-ref" href="#claim-${escapeHtml(ref.id)}">${icon} ${escapeHtml(ref.scenario ?? ref.id)}</a>`;
 }
 
@@ -202,19 +216,24 @@ function renderDiffHunk(
 ): string {
   let oldLn = hunk.oldStart;
   let newLn = hunk.newStart;
+
   const rows = hunk.lines.map((line, i) => {
     const anchored =
       anchoredStart !== undefined &&
       anchoredCount !== undefined &&
       i >= anchoredStart &&
       i < anchoredStart + anchoredCount;
+
     const cls = `diff-${line.kind}${anchored ? " diff-anchored" : ""}`;
     const o = line.kind === "add" ? "" : String(oldLn++);
     const n = line.kind === "del" ? "" : String(newLn++);
     const sign = line.kind === "add" ? "+" : line.kind === "del" ? "-" : " ";
+
     return `<tr class="${cls}"><td class="diff-ln">${o}</td><td class="diff-ln">${n}</td><td class="diff-sign">${sign}</td><td class="diff-code">${escapeHtml(line.text)}</td></tr>`;
   });
+
   const path = file.newPath ?? file.oldPath ?? "";
+
   return `<div class="diff-hunk">
     <div class="diff-file-header"><code>${escapeHtml(path)}</code> <span class="subtle">@@ -${hunk.oldStart} +${hunk.newStart} @@ ${escapeHtml(hunk.header)}</span></div>
     <table class="diff-table"><tbody>${rows.join("")}</tbody></table>
@@ -234,6 +253,7 @@ function renderAnnotation(
 
   const res = annotation.resolution;
   let body: string;
+
   if (res.state === "anchored" && res.fileIndex !== undefined && res.hunkIndex !== undefined) {
     const file = evidence.files[res.fileIndex];
     body = renderDiffHunk(file, file.hunks[res.hunkIndex], res.lineIndex, res.lineCount);
@@ -257,6 +277,7 @@ function renderCodeDiffSection(evidence: CodeDiffEvidence, diffIndex: number): s
     evidence.baseLabel || evidence.headLabel
       ? `<p class="subtle">Comparing ${escapeHtml(evidence.baseLabel ?? "base")} → ${escapeHtml(evidence.headLabel ?? "head")}</p>`
       : "";
+
   // Only https: renders as a link; anything else (javascript:, file:, ...) stays inert text.
   const audit =
     evidence.patchUrl === undefined
@@ -264,6 +285,7 @@ function renderCodeDiffSection(evidence: CodeDiffEvidence, diffIndex: number): s
       : evidence.patchUrl.startsWith("https://")
         ? `<p class="subtle">Canonical patch: <a href="${escapeHtml(evidence.patchUrl)}" rel="noopener noreferrer">${escapeHtml(evidence.patchUrl)}</a></p>`
         : `<p class="subtle">Canonical patch: <code>${escapeHtml(evidence.patchUrl)}</code></p>`;
+
   const outline =
     evidence.annotations.length > 1
       ? `<ol class="diff-outline">${evidence.annotations
@@ -273,6 +295,7 @@ function renderCodeDiffSection(evidence: CodeDiffEvidence, diffIndex: number): s
           )
           .join("")}</ol>`
       : "";
+
   const rawPatch =
     Buffer.byteLength(evidence.patch, "utf8") <= MAX_PATCH_EMBED_BYTES
       ? `<details class="raw-patch"><summary>Raw patch (audit)</summary><pre><code>${escapeHtml(evidence.patch)}</code></pre></details>`
@@ -288,8 +311,11 @@ function renderCodeDiffSection(evidence: CodeDiffEvidence, diffIndex: number): s
   </section>`;
 }
 
-function renderAudienceSection(title: string, claims: ReviewClaim[]): string {
-  if (claims.length === 0) return "";
+function renderAudienceSection(title: string, claims: Array<ReviewClaim>): string {
+  if (claims.length === 0) {
+    return "";
+  }
+
   return `<section class="audience-section">
     <h2>${escapeHtml(title)} <span class="count">${claims.length}</span></h2>
     <div class="claim-list">${claims.map(renderClaimCard).join("\n")}</div>
@@ -419,9 +445,11 @@ export class ReviewHtmlFormatter {
     const themeToggleHtml = this.darkMode
       ? `<button type="button" class="theme-toggle" onclick="toggleTheme()" aria-label="Toggle theme"></button>`
       : "";
+
     const themeInitJs = this.darkMode
       ? `${JS_THEME_TOGGLE}\napplyTheme(getEffectiveTheme());`
       : "";
+
     const themeAttr = this.darkMode ? ' data-theme="light"' : "";
 
     const refsLine =

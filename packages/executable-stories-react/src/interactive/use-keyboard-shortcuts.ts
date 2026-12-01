@@ -13,10 +13,20 @@ export interface KeyboardShortcutHandlers {
 }
 
 function isEditableTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
+  if (!(target instanceof HTMLElement)) {
+    return false;
+  }
+
   const tag = target.tagName;
-  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return true;
-  if (target.isContentEditable) return true;
+
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") {
+    return true;
+  }
+
+  if (target.isContentEditable) {
+    return true;
+  }
+
   return false;
 }
 
@@ -33,38 +43,51 @@ export function useKeyboardShortcuts(handlers: KeyboardShortcutHandlers): void {
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       const h = ref.current;
+
       if (e.key === "Escape") {
         h.onEscape?.();
+
         return;
       }
 
-      if (isEditableTarget(e.target)) return;
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (isEditableTarget(e.target)) {
+        return;
+      }
+
+      if (e.metaKey || e.ctrlKey || e.altKey) {
+        return;
+      }
 
       switch (e.key) {
         case "/":
           h.onFocusSearch?.();
           e.preventDefault();
+
           return;
         case "?":
           h.onToggleHelp?.();
           e.preventDefault();
+
           return;
         case "f":
           h.onNextFailure?.();
           e.preventDefault();
+
           return;
         case "F":
           h.onPrevFailure?.();
           e.preventDefault();
+
           return;
         case "e":
           h.onExpandAll?.();
           e.preventDefault();
+
           return;
         case "c":
           h.onCollapseAll?.();
           e.preventDefault();
+
           return;
         default:
           return;
@@ -72,6 +95,7 @@ export function useKeyboardShortcuts(handlers: KeyboardShortcutHandlers): void {
     }
 
     window.addEventListener("keydown", onKeyDown);
+
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 }

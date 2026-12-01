@@ -14,6 +14,7 @@ describe('eslint-plugin-executable-stories-playwright', () => {
         rules: {},
       },
     ];
+
     const messages = linter.verify('const x = 1;', config);
     expect(messages).toHaveLength(0);
   });

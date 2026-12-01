@@ -70,6 +70,7 @@ describe("CucumberHtmlFormatter", () => {
           meta: { toolName: "my-tool", toolVersion: "2.0.0" },
         },
       });
+
       const raw = createRawRun();
       const run = canonicalizeRun(raw);
 

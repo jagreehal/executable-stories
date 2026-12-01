@@ -17,6 +17,7 @@ const meta: Meta = {
     },
   },
 };
+
 export default meta;
 
 const screenshot: Attachment = {
@@ -26,7 +27,7 @@ const screenshot: Attachment = {
   contentEncoding: 'BASE64',
 };
 
-const changedFiles: ChangedFile[] = [
+const changedFiles: Array<ChangedFile> = [
   { path: 'src/checkout/payment.ts', changeKind: 'modified' },
   { path: 'src/checkout/geo-routing.ts', changeKind: 'added' },
   { path: 'src/checkout/currency.ts', changeKind: 'modified' },
@@ -38,6 +39,7 @@ function inIframe(html: string): HTMLElement {
   iframe.style.minHeight = '100vh';
   iframe.style.border = '0';
   iframe.srcdoc = html;
+
   return iframe;
 }
 
@@ -87,6 +89,7 @@ function reviewRun() {
 export const WithTicketProvenance: StoryObj = {
   render: () => {
     const formatter = new ReviewHtmlFormatter({ title: 'Evidence Review' });
+
     const html = formatter.format(
       buildReview(reviewRun(), {
         changedFiles,
@@ -94,6 +97,7 @@ export const WithTicketProvenance: StoryObj = {
         headRef: 'feature/geo-checkout',
       }),
     );
+
     return inIframe(html);
   },
 };
@@ -104,6 +108,7 @@ export const ClaimsOnly: StoryObj = {
   render: () => {
     const formatter = new ReviewHtmlFormatter({ title: 'Evidence Review' });
     const html = formatter.format(buildReview(reviewRun(), { changedFiles: [] }));
+
     return inIframe(html);
   },
 };
@@ -113,6 +118,7 @@ export const UncoveredRisk: StoryObj = {
   name: 'Uncovered changes (risk)',
   render: () => {
     const formatter = new ReviewHtmlFormatter({ title: 'Evidence Review' });
+
     const html = formatter.format(
       buildReview(reviewRun(), {
         changedFiles: [
@@ -125,6 +131,7 @@ export const UncoveredRisk: StoryObj = {
         headRef: 'feature/geo-checkout',
       }),
     );
+
     return inIframe(html);
   },
 };
@@ -171,7 +178,9 @@ export const EvidenceSpectrum: StoryObj = {
         },
       }),
     ]);
+
     const formatter = new ReviewHtmlFormatter({ title: 'Evidence Review' });
+
     const html = formatter.format(
       buildReview(run, {
         changedFiles: [
@@ -183,6 +192,7 @@ export const EvidenceSpectrum: StoryObj = {
         headRef: 'feature/geo-checkout',
       }),
     );
+
     return inIframe(html);
   },
 };
@@ -214,7 +224,9 @@ export const FailingClaim: StoryObj = {
         },
       }),
     ]);
+
     const formatter = new ReviewHtmlFormatter({ title: 'Evidence Review' });
+
     const html = formatter.format(
       buildReview(run, {
         changedFiles,
@@ -222,6 +234,7 @@ export const FailingClaim: StoryObj = {
         headRef: 'feature/geo-checkout',
       }),
     );
+
     return inIframe(html);
   },
 };

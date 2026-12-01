@@ -17,7 +17,7 @@ export const JEV_MODEL = "jev-latest";
 export type JevQuestion =
   | { type: "noul"; instructions: string }
   | { type: "choice"; instructions: string; criteria: Record<string, string | null> }
-  | { type: "score"; instructions: string; criteria: string[] };
+  | { type: "score"; instructions: string; criteria: Array<string> };
 
 export type JevAnswer =
   | { type: "noul"; noul: number }
@@ -45,6 +45,7 @@ export function createJevClient(options: JevClientOptions): JevClient {
     fetch = globalThis.fetch,
     timeoutMs = 10_000,
   } = options;
+
   return {
     model,
     // One attempt per question set; add backoff on 429/529 if a loop hits rate limits.
@@ -55,9 +56,17 @@ export function createJevClient(options: JevClientOptions): JevClient {
         body: JSON.stringify({ model, state, questions }),
         signal: AbortSignal.timeout(timeoutMs),
       });
-      if (!response.ok) throw new Error(`Jev ${response.status}: ${(await response.text()).slice(0, 200)}`);
+
+      if (!response.ok) {
+        throw new Error(`Jev ${response.status}: ${(await response.text()).slice(0, 200)}`);
+      }
+
       const body = (await response.json()) as { answers?: Record<string, JevAnswer> };
-      if (!body.answers) throw new Error("Jev response has no answers");
+
+      if (!body.answers) {
+        throw new Error("Jev response has no answers");
+      }
+
       return body.answers;
     },
   };
@@ -66,7 +75,11 @@ export function createJevClient(options: JevClientOptions): JevClient {
 /** A client when `JEV_API_KEY` is set, else undefined (deterministic output only). */
 export function jevFromEnv(env: NodeJS.ProcessEnv = process.env): JevClient | undefined {
   const apiKey = env.JEV_API_KEY;
-  if (!apiKey) return undefined;
+
+  if (!apiKey) {
+    return undefined;
+  }
+
   return createJevClient({
     apiKey,
     ...(env.JEV_MODEL ? { model: env.JEV_MODEL } : {}),

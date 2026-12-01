@@ -37,12 +37,15 @@ describe("ACL Canonicalization Pipeline", () => {
     story.init(task);
 
     story.given("test cases with adapter-specific statuses (pass, fail, skip)");
+
     const passingRun = createRawRun({
       testCases: [createPassingTestCase()],
     });
+
     const failingRun = createRawRun({
       testCases: [createFailingTestCase()],
     });
+
     const skippedRun = createRawRun({
       testCases: [createSkippedTestCase()],
     });

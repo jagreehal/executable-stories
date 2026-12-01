@@ -121,15 +121,15 @@ export interface AttachmentSummary {
 export interface SyncAnalysis {
   provider: string;
   target?: string;
-  local: LocalBehaviour[];
-  remote: ClassifiedCase[];
-  create: PlanCreate[];
-  update: PlanUpdate[];
-  unchanged: PlanUpdate[];
+  local: Array<LocalBehaviour>;
+  remote: Array<ClassifiedCase>;
+  create: Array<PlanCreate>;
+  update: Array<PlanUpdate>;
+  unchanged: Array<PlanUpdate>;
   /** Human-authored cases bound via `story.tickets`. Executions only, body untouched. */
-  adopted: PlanUpdate[];
-  skipped: PlanSkip[];
-  orphaned: PlanOrphan[];
+  adopted: Array<PlanUpdate>;
+  skipped: Array<PlanSkip>;
+  orphaned: Array<PlanOrphan>;
   /** Stories whose steps changed but keep their case. Applying moves the binding. */
   rebound: Array<{ from: string; to: string }>;
   /** Bound stories whose ticket now names a different existing case. The ticket wins. */
@@ -142,12 +142,12 @@ export interface SyncAnalysis {
     retiredFingerprint?: string;
   }>;
   /** Bound stories whose ticket names no case. They keep their binding and their results. */
-  ticketWarnings: string[];
+  ticketWarnings: Array<string>;
   /** Results for behaviours already bound. Newly created cases add theirs at apply time. */
-  results: CaseResult[];
+  results: Array<CaseResult>;
   attachments: AttachmentSummary;
   /** Capabilities this provider lacks that the plan would otherwise use. */
-  unsupported: string[];
+  unsupported: Array<string>;
   /**
    * Bound cases the provider would not hand back a body for, so a human edit to
    * them cannot be detected. Reported rather than assumed safe.
@@ -164,7 +164,7 @@ export interface SyncApplyResult {
   resultsSkipped: Array<{ caseId: string; reason: string }>;
   attachmentsUploaded: number;
   runUrl?: string;
-  errors: string[];
+  errors: Array<string>;
 }
 
 /**
@@ -178,6 +178,7 @@ export interface SyncApplyResult {
  * nobody ever retires, which is the cost this whole report exists to remove.
  */
 const DEFAULT_DUPLICATE_THRESHOLD = 0.7;
+
 /** Above this share of bindings orphaning at once, assume a filtered run, not deletions. */
 const PARTIAL_RUN_ORPHAN_RATIO = 0.25;
 
@@ -192,9 +193,12 @@ function normalizeTitle(text: string): string {
 }
 
 /** Render doc entries to markdown-ish plain text. Adapters convert to their own markup. */
-export function renderDocs(docs: readonly DocEntry[] | undefined, depth = 0): string {
-  if (!docs || docs.length === 0) return "";
-  const lines: string[] = [];
+export function renderDocs(docs: ReadonlyArray<DocEntry> | undefined, depth = 0): string {
+  if (!docs || docs.length === 0) {
+    return "";
+  }
+
+  const lines: Array<string> = [];
 
   for (const doc of docs) {
     switch (doc.kind) {
@@ -249,48 +253,70 @@ export function renderDocs(docs: readonly DocEntry[] | undefined, depth = 0): st
     }
 
     const children = renderDocs(doc.children, depth + 1);
-    if (children) lines.push(children);
+
+    if (children) {
+      lines.push(children);
+    }
   }
 
   return lines.join("\n");
 }
 
 function formatValue(value: unknown): string {
-  if (typeof value === "string") return value;
+  if (typeof value === "string") {
+    return value;
+  }
+
   return JSON.stringify(value);
 }
 
 /** Link into the published report, deep-linked when an anchor function is supplied. */
 function scenarioUrl(config: SyncEngineConfig, tc: TestCaseResult): string | undefined {
-  if (!config.reportUrl) return undefined;
+  if (!config.reportUrl) {
+    return undefined;
+  }
+
   const base = config.reportUrl.replace(/\/$/, "");
   const anchor = config.scenarioAnchor?.(tc);
+
   return anchor ? `${base}#${anchor}` : base;
 }
 
 /** Project one canonical test case into provider-neutral case content. */
 export function toCaseBody(tc: TestCaseResult, config: SyncEngineConfig): CaseBody {
-  const sections: string[] = [];
+  const sections: Array<string> = [];
 
   const docs = renderDocs(tc.story.docs);
-  if (docs) sections.push(docs);
+
+  if (docs) {
+    sections.push(docs);
+  }
 
   const tickets = tc.story.tickets ?? [];
+
   if (tickets.length > 0) {
     sections.push(
       `**Requirements:** ${tickets.map((t) => (t.url ? `[${t.id}](${t.url})` : t.id)).join(", ")}`,
     );
   }
+
   if (tc.story.covers?.length) {
     sections.push(`**Covers:** ${tc.story.covers.join(", ")}`);
   }
+
   sections.push(`_Generated from ${tc.sourceFile}:${tc.sourceLine} by executable-stories. Edit the test, not this case._`);
 
   const links: Array<{ label: string; url: string }> = [];
   const report = scenarioUrl(config, tc);
-  if (report) links.push({ label: "Living documentation", url: report });
+
+  if (report) {
+    links.push({ label: "Living documentation", url: report });
+  }
+
   for (const ticket of tickets) {
-    if (ticket.url) links.push({ label: ticket.id, url: ticket.url });
+    if (ticket.url) {
+      links.push({ label: ticket.id, url: ticket.url });
+    }
   }
 
   return {
@@ -312,7 +338,7 @@ export function toCaseBody(tc: TestCaseResult, config: SyncEngineConfig): CaseBo
 export function projectBehaviours(
   run: TestRunResult,
   config: SyncEngineConfig,
-): LocalBehaviour[] {
+): Array<LocalBehaviour> {
   const fingerprints = run.testCases.map((tc) =>
     behaviourFingerprint({
       scenario: tc.story.scenario,
@@ -323,13 +349,17 @@ export function projectBehaviours(
   );
 
   const counts = new Map<string, number>();
+
   for (const fp of fingerprints) {
-    if (fp) counts.set(fp, (counts.get(fp) ?? 0) + 1);
+    if (fp) {
+      counts.set(fp, (counts.get(fp) ?? 0) + 1);
+    }
   }
 
   return run.testCases.map((tc, index) => {
     const fp = fingerprints[index]!;
     const unique = fp !== "" && counts.get(fp) === 1;
+
     return {
       fingerprint: unique ? fp : tc.id,
       testCase: tc,
@@ -342,9 +372,19 @@ export function projectBehaviours(
 
 function roleFor(attachment: Attachment): ResultAttachment["role"] {
   const type = attachment.mediaType.toLowerCase();
-  if (type.startsWith("image/")) return "screenshot";
-  if (type.startsWith("video/")) return "video";
-  if (attachment.name.toLowerCase().includes("trace")) return "trace";
+
+  if (type.startsWith("image/")) {
+    return "screenshot";
+  }
+
+  if (type.startsWith("video/")) {
+    return "video";
+  }
+
+  if (attachment.name.toLowerCase().includes("trace")) {
+    return "trace";
+  }
+
   return "log";
 }
 
@@ -357,20 +397,28 @@ function decode(attachment: Attachment): Uint8Array {
 /** Attachments for one test, filtered by policy and the provider's size limit. */
 export function collectAttachments(
   args: { testCase: TestCaseResult; policy: AttachPolicy; maxBytes?: number },
-): { attachments: ResultAttachment[]; oversized: Array<{ filename: string; bytes: number; limit: number }> } {
+): { attachments: Array<ResultAttachment>; oversized: Array<{ filename: string; bytes: number; limit: number }> } {
   const { testCase, policy, maxBytes } = args;
-  if (policy === "none") return { attachments: [], oversized: [] };
-  if (policy === "failed" && testCase.status !== "failed") return { attachments: [], oversized: [] };
 
-  const attachments: ResultAttachment[] = [];
+  if (policy === "none") {
+    return { attachments: [], oversized: [] };
+  }
+
+  if (policy === "failed" && testCase.status !== "failed") {
+    return { attachments: [], oversized: [] };
+  }
+
+  const attachments: Array<ResultAttachment> = [];
   const oversized: Array<{ filename: string; bytes: number; limit: number }> = [];
 
   for (const raw of testCase.attachments) {
     const body = decode(raw);
+
     if (maxBytes !== undefined && body.byteLength > maxBytes) {
       oversized.push({ filename: raw.name, bytes: body.byteLength, limit: maxBytes });
       continue;
     }
+
     attachments.push({
       filename: raw.name,
       mediaType: raw.mediaType,
@@ -387,6 +435,7 @@ function stepOutcomes(tc: TestCaseResult): CaseResult["steps"] {
   if (tc.stepResults.length === 0 || tc.stepResults.length !== tc.story.steps.length) {
     return undefined;
   }
+
   return tc.stepResults.map((step) => ({
     status: step.status === "passed" || step.status === "failed" ? step.status : "skipped",
     ...(step.errorMessage ? { message: step.errorMessage } : {}),
@@ -398,10 +447,14 @@ function requirementsFor(
   caseId: string,
   provider: SyncProvider,
 ): CaseResult["requirements"] {
-  if (!provider.linksRequirements) return undefined;
+  if (!provider.linksRequirements) {
+    return undefined;
+  }
+
   const keys = (behaviour.testCase.story.tickets ?? [])
     .map((ticket) => ticket.id)
     .filter((id) => id !== caseId);
+
   return keys.length > 0 ? { title: behaviour.body.title, keys } : undefined;
 }
 
@@ -410,10 +463,13 @@ function toCaseResult(
 ): { result: CaseResult; oversized: Array<{ filename: string; bytes: number; limit: number }> } | undefined {
   const { behaviour, caseId, provider, config, ours } = args;
   const tc = behaviour.testCase;
+
   // "pending" is a planned scenario (it.todo) — no execution happened, so there
   // is nothing to record. Reporting it as skipped would misrepresent a spec as a
   // test that ran and was ignored.
-  if (tc.status === "pending") return undefined;
+  if (tc.status === "pending") {
+    return undefined;
+  }
 
   const { attachments, oversized } = collectAttachments({
     testCase: tc,
@@ -450,10 +506,15 @@ function ticketBinding(
   boundCaseId: string | undefined,
 ): string | undefined {
   const prefix = config.ticketPrefix;
-  if (!prefix) return undefined;
+
+  if (!prefix) {
+    return undefined;
+  }
+
   const ids = (tc.story.tickets ?? [])
     .filter((t) => t.id.startsWith(prefix))
     .map((t) => (config.ticketPrefixStrip === false ? t.id : t.id.slice(prefix.length)));
+
   return ids.find((id) => id === boundCaseId) ?? ids.find((id) => remoteIds.has(id)) ?? ids[0];
 }
 
@@ -465,32 +526,43 @@ function ticketBinding(
  * A story that changes its title and its steps in one commit gets a new case.
  */
 function findRebinds(
-  local: LocalBehaviour[],
+  local: Array<LocalBehaviour>,
   locked: Record<string, LockEntry>,
   remoteIds: Set<string>,
 ): Map<string, string> {
   const current = new Set(local.map((b) => b.fingerprint));
-  const orphans = new Map<string, string[]>();
+  const orphans = new Map<string, Array<string>>();
+
   for (const [fingerprint, entry] of Object.entries(locked)) {
-    if (current.has(fingerprint) || !remoteIds.has(entry.caseId)) continue;
+    if (current.has(fingerprint) || !remoteIds.has(entry.caseId)) {
+      continue;
+    }
+
     const title = normalizeTitle(entry.title);
     orphans.set(title, [...(orphans.get(title) ?? []), fingerprint]);
   }
 
-  const unbound = new Map<string, string[]>();
+  const unbound = new Map<string, Array<string>>();
+
   for (const behaviour of local) {
-    if (locked[behaviour.fingerprint]) continue;
+    if (locked[behaviour.fingerprint]) {
+      continue;
+    }
+
     const title = normalizeTitle(behaviour.body.title);
     unbound.set(title, [...(unbound.get(title) ?? []), behaviour.fingerprint]);
   }
 
   const rebinds = new Map<string, string>();
+
   for (const [title, fingerprints] of unbound) {
     const candidates = orphans.get(title) ?? [];
+
     if (fingerprints.length === 1 && candidates.length === 1) {
       rebinds.set(fingerprints[0]!, candidates[0]!);
     }
   }
+
   return rebinds;
 }
 
@@ -511,16 +583,16 @@ export async function analyzeSync(args: AnalyzeSyncArgs): Promise<SyncAnalysis> 
   const remoteById = new Map(remoteCases.map((c) => [c.id, c]));
   const locked = entriesFor(lockfile, provider.name);
 
-  const create: PlanCreate[] = [];
-  const update: PlanUpdate[] = [];
-  const unchanged: PlanUpdate[] = [];
-  const adopted: PlanUpdate[] = [];
-  const skipped: PlanSkip[] = [];
-  const results: CaseResult[] = [];
+  const create: Array<PlanCreate> = [];
+  const update: Array<PlanUpdate> = [];
+  const unchanged: Array<PlanUpdate> = [];
+  const adopted: Array<PlanUpdate> = [];
+  const skipped: Array<PlanSkip> = [];
+  const results: Array<CaseResult> = [];
   const oversized: AttachmentSummary["oversized"] = [];
   const boundCaseIds = new Set<string>();
   const moved: SyncAnalysis["moved"] = [];
-  const ticketWarnings: string[] = [];
+  const ticketWarnings: Array<string> = [];
   let driftUncheckable = 0;
 
   const rebinds = findRebinds(local, locked, new Set(remoteById.keys()));
@@ -531,6 +603,7 @@ export async function analyzeSync(args: AnalyzeSyncArgs): Promise<SyncAnalysis> 
     const ticket = ticketBinding(behaviour.testCase, config, remoteById, bound?.caseId);
     const ticketDisagrees = bound !== undefined && ticket !== undefined && ticket !== bound.caseId;
     const ticketWins = ticketDisagrees && remoteById.has(ticket);
+
     if (ticketWins) {
       moved.push({
         scenario: behaviour.body.title,
@@ -545,10 +618,12 @@ export async function analyzeSync(args: AnalyzeSyncArgs): Promise<SyncAnalysis> 
         `"${behaviour.body.title}": ticket names case ${ticket}, which ${provider.name} does not have. Staying on ${bound.caseId}.`,
       );
     }
+
     const entry = ticketWins ? undefined : bound;
     const ticketCase = entry ? undefined : ticket;
     const caseId = entry?.caseId ?? ticketCase;
     const remote = caseId ? remoteById.get(caseId) : undefined;
+
     const ticketIsRequirement =
       ticketCase !== undefined && !remote && provider.linksRequirements === true;
 
@@ -588,6 +663,7 @@ export async function analyzeSync(args: AnalyzeSyncArgs): Promise<SyncAnalysis> 
       config,
       ours: entry?.owned === true && !drifted,
     });
+
     if (pending) {
       results.push(pending.result);
       oversized.push(...pending.oversized);
@@ -627,25 +703,34 @@ export async function analyzeSync(args: AnalyzeSyncArgs): Promise<SyncAnalysis> 
     // detect a human edit — only the provider's own copy can do that — so the
     // plan says so rather than implying a guarantee it is not making.
     const baseline = remoteHash ?? entry.hash;
+
     if (baseline !== "" && hashCaseBody(behaviour.body) === baseline) {
       unchanged.push(planned);
     } else {
       update.push(planned);
     }
-    if (remoteHash === undefined) driftUncheckable += 1;
+
+    if (remoteHash === undefined) {
+      driftUncheckable += 1;
+    }
   }
 
   // Classify everything the provider holds that no story claims.
   const byNormalizedTitle = new Map<string, LocalBehaviour>();
-  for (const behaviour of local) byNormalizedTitle.set(normalizeTitle(behaviour.body.title), behaviour);
+
+  for (const behaviour of local) {
+    byNormalizedTitle.set(normalizeTitle(behaviour.body.title), behaviour);
+  }
+
   const threshold = config.duplicateThreshold ?? DEFAULT_DUPLICATE_THRESHOLD;
 
-  const remote: ClassifiedCase[] = remoteCases.map((remoteCase) => {
+  const remote: Array<ClassifiedCase> = remoteCases.map((remoteCase) => {
     if (boundCaseIds.has(remoteCase.id)) {
       return { case: remoteCase, classification: "automated" as const };
     }
 
     const titleMatch = byNormalizedTitle.get(normalizeTitle(remoteCase.title));
+
     if (titleMatch) {
       return {
         case: remoteCase,
@@ -658,6 +743,7 @@ export async function analyzeSync(args: AnalyzeSyncArgs): Promise<SyncAnalysis> 
     // how these tools corrupt someone's instance.
     if (remoteCase.body && remoteCase.body.steps.length > 0) {
       let best: { behaviour: LocalBehaviour; score: number } | undefined;
+
       for (const behaviour of local) {
         const score = behaviourSimilarity(
           {
@@ -671,8 +757,12 @@ export async function analyzeSync(args: AnalyzeSyncArgs): Promise<SyncAnalysis> 
             steps: behaviour.body.steps,
           },
         );
-        if (!best || score > best.score) best = { behaviour, score };
+
+        if (!best || score > best.score) {
+          best = { behaviour, score };
+        }
       }
+
       if (best && best.score >= threshold) {
         return {
           case: remoteCase,
@@ -688,11 +778,13 @@ export async function analyzeSync(args: AnalyzeSyncArgs): Promise<SyncAnalysis> 
 
   // Orphans: bindings whose behaviour no longer exists in the codebase.
   const localFingerprints = new Set(local.map((b) => b.fingerprint));
+
   const reboundFrom = new Set([
     ...rebinds.values(),
     ...moved.flatMap((move) => move.retiredFingerprint ?? []),
   ]);
-  const orphaned: PlanOrphan[] = Object.entries(locked)
+
+  const orphaned: Array<PlanOrphan> = Object.entries(locked)
     .filter(([fingerprint]) => !localFingerprints.has(fingerprint) && !reboundFrom.has(fingerprint))
     .map(([fingerprint, entry]) => ({
       fingerprint,
@@ -702,19 +794,30 @@ export async function analyzeSync(args: AnalyzeSyncArgs): Promise<SyncAnalysis> 
     }));
 
   const lockedCount = Object.keys(locked).length;
+
   const partialRunWarning =
     lockedCount > 0 && orphaned.length / lockedCount > PARTIAL_RUN_ORPHAN_RATIO
       ? `${orphaned.length} of ${lockedCount} bindings have no matching story. If this run was filtered (a -t/--grep flag, a single file), those are not deletions. Nothing is removed either way.`
       : undefined;
 
-  const unsupported: string[] = [];
-  if (create.length > 0 && !provider.createCase) unsupported.push("createCase");
-  if (update.length > 0 && !provider.updateCase) unsupported.push("updateCase");
-  if (results.length > 0 && !provider.recordResults) unsupported.push("recordResults");
+  const unsupported: Array<string> = [];
+
+  if (create.length > 0 && !provider.createCase) {
+    unsupported.push("createCase");
+  }
+
+  if (update.length > 0 && !provider.updateCase) {
+    unsupported.push("updateCase");
+  }
+
+  if (results.length > 0 && !provider.recordResults) {
+    unsupported.push("recordResults");
+  }
 
   const byRole: Record<string, number> = {};
   let files = 0;
   let bytes = 0;
+
   for (const result of results) {
     for (const attachment of result.attachments ?? []) {
       files += 1;
@@ -784,9 +887,14 @@ export async function applySync(
   const results = [...analysis.results];
 
   // First, so a failed update below still leaves the story bound to its case.
-  for (const { from, to } of analysis.rebound) moveEntry(lockfile, provider.name, from, to);
+  for (const { from, to } of analysis.rebound) {
+    moveEntry(lockfile, provider.name, from, to);
+  }
+
   for (const { retiredFingerprint, fingerprint } of analysis.moved) {
-    if (retiredFingerprint) moveEntry(lockfile, provider.name, retiredFingerprint, fingerprint);
+    if (retiredFingerprint) {
+      moveEntry(lockfile, provider.name, retiredFingerprint, fingerprint);
+    }
   }
 
   if (analysis.create.length > 0 && provider.createCase) {
@@ -806,6 +914,7 @@ export async function applySync(
         result.created.push({ scenario: planned.scenario, caseId: created.id, url: created.url });
 
         const behaviour = byFingerprint.get(planned.fingerprint);
+
         if (behaviour) {
           const pending = toCaseResult({
             behaviour,
@@ -814,7 +923,10 @@ export async function applySync(
             config,
             ours: true,
           });
-          if (pending) results.push(pending.result);
+
+          if (pending) {
+            results.push(pending.result);
+          }
         }
       } catch (err) {
         result.errors.push(`create "${planned.scenario}": ${(err as Error).message}`);
@@ -851,12 +963,15 @@ export async function applySync(
   const unwritten = provider.updateCase
     ? analysis.update.filter((planned) => staleSteps.has(planned.caseId))
     : [];
+
   if (unwritten.length > 0) {
     try {
       const current = new Map((await provider.listCases()).map((c) => [c.id, c]));
+
       for (const planned of unwritten) {
         const body = current.get(planned.caseId)?.body;
         const existing = entriesFor(lockfile, provider.name)[planned.fingerprint];
+
         if (body && existing) {
           setEntry(lockfile, provider.name, planned.fingerprint, { ...existing, hash: hashCaseBody(body) });
         }
@@ -873,6 +988,7 @@ export async function applySync(
   // stored hash the drift guard compares against.
   for (const planned of analysis.unchanged) {
     const existing: LockEntry | undefined = entriesFor(lockfile, provider.name)[planned.fingerprint];
+
     if (existing) {
       setEntry(lockfile, provider.name, planned.fingerprint, { ...existing, url: planned.url });
     }
@@ -896,6 +1012,7 @@ export async function applySync(
       const summary = await provider.recordResults(
         results.map((r) => (staleSteps.has(r.caseId) ? { ...r, steps: undefined } : r)),
       );
+
       result.resultsRecorded = summary.recorded;
       result.resultsSkipped = summary.skipped;
       result.attachmentsUploaded = summary.attachmentsUploaded;

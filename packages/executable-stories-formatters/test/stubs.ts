@@ -44,7 +44,7 @@ export function createStep(overrides: Partial<StoryStep> = {}): StoryStep {
 /**
  * Create a set of BDD steps (Given, When, Then).
  */
-export function createBddSteps(): StoryStep[] {
+export function createBddSteps(): Array<StoryStep> {
   return [
     { keyword: "Given", text: faker.lorem.sentence() },
     { keyword: "When", text: faker.lorem.sentence() },
@@ -109,6 +109,7 @@ export function createStoryMeta(overrides: Partial<StoryMeta> = {}): StoryMeta {
  */
 export function createRawTestCase(overrides: Partial<RawTestCase> = {}): RawTestCase {
   const story = overrides.story ?? createStoryMeta();
+
   return {
     title: story.scenario,
     titlePath: story.suitePath ? [...story.suitePath, story.scenario] : [story.scenario],
@@ -165,6 +166,7 @@ export function createSkippedRawTestCase(overrides: Partial<RawTestCase> = {}): 
  */
 export function createRawRun(overrides: Partial<RawRun> = {}): RawRun {
   const startedAtMs = faker.date.recent().getTime();
+
   return {
     testCases: [createRawTestCase()],
     startedAtMs,
@@ -181,6 +183,7 @@ export function createRawRun(overrides: Partial<RawRun> = {}): RawRun {
  */
 export function createMultiTestCaseRun(count: number = 3, overrides: Partial<RawRun> = {}): RawRun {
   const testCases = Array.from({ length: count }, () => createRawTestCase());
+
   return createRawRun({
     testCases,
     ...overrides,
@@ -205,9 +208,11 @@ export function createMixedStatusRun(overrides: Partial<RawRun> = {}): RawRun {
  * Create a raw run with multiple source files.
  */
 export function createMultiFileRun(fileCount: number = 2, testsPerFile: number = 2): RawRun {
-  const testCases: RawTestCase[] = [];
+  const testCases: Array<RawTestCase> = [];
+
   for (let i = 0; i < fileCount; i++) {
     const sourceFile = `src/features/feature-${i + 1}.test.ts`;
+
     for (let j = 0; j < testsPerFile; j++) {
       testCases.push(
         createRawTestCase({
@@ -221,6 +226,7 @@ export function createMultiFileRun(fileCount: number = 2, testsPerFile: number =
       );
     }
   }
+
   return createRawRun({ testCases });
 }
 
@@ -234,6 +240,7 @@ export function createMultiFileRun(fileCount: number = 2, testsPerFile: number =
 export function createTestCaseResult(overrides: Partial<TestCaseResult> = {}): TestCaseResult {
   const story = overrides.story ?? createStoryMeta();
   const status: TestStatus = (overrides.status as TestStatus) ?? "passed";
+
   return {
     id: faker.string.hexadecimal({ length: 12, casing: "lower" }).slice(2),
     story,
@@ -265,6 +272,7 @@ export function createTestCaseResult(overrides: Partial<TestCaseResult> = {}): T
 export function createTestRunResult(overrides: Partial<TestRunResult> = {}): TestRunResult {
   const startedAtMs = faker.date.recent().getTime();
   const finishedAtMs = startedAtMs + faker.number.int({ min: 100, max: 5000 });
+
   return {
     testCases: [createTestCaseResult()],
     startedAtMs,
@@ -288,6 +296,7 @@ export function createTestRunWithCoverage(overrides: Partial<TestRunResult> = {}
     functionsPct: faker.number.int({ min: 70, max: 100 }),
     linesPct: faker.number.int({ min: 65, max: 100 }),
   };
+
   return createTestRunResult({
     coverage,
     ...overrides,

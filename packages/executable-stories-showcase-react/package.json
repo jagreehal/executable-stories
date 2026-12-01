@@ -27,8 +27,7 @@
   "scripts": {
     "build": "tsup && tsc -p tsconfig.json --noEmit false --declaration --emitDeclarationOnly --outDir dist",
     "dev": "tsup --watch",
-    "type-check": "tsc --noEmit",
-    "lint": "eslint ."
+    "type-check": "tsc --noEmit"
   },
   "peerDependencies": {
     "executable-stories-showcase": "workspace:^",
@@ -37,7 +36,6 @@
   },
   "devDependencies": {
     "@types/react": "19.3.0",
-    "eslint-config-executable-stories": "workspace:*",
     "executable-stories-showcase": "workspace:*",
     "react": "19.3.1",
     "tsup": "^9.0.0",

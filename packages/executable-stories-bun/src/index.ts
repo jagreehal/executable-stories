@@ -42,10 +42,10 @@ export type { StoryMeta, StoryStep, DocEntry, StepKeyword } from "executable-sto
 export type TicketInput = string | { id: string; url?: string };
 
 export interface StoryOptions {
-  tags?: string[];
-  ticket?: TicketInput | TicketInput[];
+  tags?: Array<string>;
+  ticket?: TicketInput | Array<TicketInput>;
   /** Product-code paths/globs this scenario exercises (project-root-relative). */
-  covers?: string[];
+  covers?: Array<string>;
   meta?: Record<string, unknown>;
 }
 
@@ -68,15 +68,24 @@ function callSite(): { file: string; line: number } {
   for (const frame of (new Error().stack ?? "").split("\n").slice(1)) {
     // Top-level frames in Bun carry no column: "at /path/file.ts:3".
     const match = /\(?((?:file:\/\/)?[^\s()]+?):(\d+)(?::\d+)?\)?\s*$/.exec(frame);
-    if (!match) continue;
+
+    if (!match) {
+      continue;
+    }
+
     const file = match[1].startsWith("file://") ? fileURLToPath(match[1]) : match[1];
-    if (file !== ownFile) return { file, line: Number(match[2]) };
+
+    if (file !== ownFile) {
+      return { file, line: Number(match[2]) };
+    }
   }
+
   return { file: "unknown", line: 1 };
 }
 
 function register(title: string, status?: "skip" | "todo", options?: TestOptions): TestRecord {
   const enclosing = describeStack.find((d) => d.mode)?.mode;
+
   const record: TestRecord = {
     title,
     suitePath: describeStack.map((d) => d.name),
@@ -87,11 +96,14 @@ function register(title: string, status?: "skip" | "todo", options?: TestOptions
     attempts: 0,
     retries: (typeof options === "object" && options.retry) || 0,
   };
+
   collector().records.push(record);
+
   return record;
 }
 
 type TestBody = () => void | Promise<unknown>;
+
 type TestOptions = Parameters<typeof bunTest>[2];
 
 const toError = (err: unknown) =>
@@ -105,17 +117,27 @@ const toError = (err: unknown) =>
  */
 function stepTrail(record: TestRecord): string {
   const steps = record.story?.steps ?? [];
-  if (steps.length === 0) return "";
+
+  if (steps.length === 0) {
+    return "";
+  }
+
   const last = steps[steps.length - 1];
   const failed = record.failedStep ?? (last.wrapped ? undefined : last);
   const lines = steps.map((s) => `  ${s === failed ? "✗" : "✓"} ${s.keyword} ${s.text}`);
-  if (!failed) lines.push("  ✗ (failed after the last step)");
+
+  if (!failed) {
+    lines.push("  ✗ (failed after the last step)");
+  }
+
   return "\n\nStory steps:\n" + lines.join("\n");
 }
 
 /** Append the trail to the error bun prints (bun prints `message`, not the stack's first line). */
 function annotate(err: unknown, record: TestRecord): void {
-  if (err instanceof Error) err.message += stepTrail(record);
+  if (err instanceof Error) {
+    err.message += stepTrail(record);
+  }
 }
 
 /**
@@ -131,6 +153,7 @@ function wrap(record: TestRecord, body: TestBody): TestBody {
     Object.assign(record, { ran: true, status: undefined, error: undefined, story: undefined, stepCounter: 0, concurrent: undefined, failedStep: undefined });
     record.attempts++;
     const start = performance.now();
+
     const settle = () => {
       const { assertions, expected } = collector();
       const unmet = expected && (expected.exact ? assertions !== expected.count : assertions < expected.count);
@@ -139,6 +162,7 @@ function wrap(record: TestRecord, body: TestBody): TestBody {
         ? { message: `expected ${expected.exact ? "" : "at least "}${expected.count} assertion(s), but test ended with ${assertions}` }
         : undefined;
     };
+
     // Chained rather than caught, so bun receives the original error and points at the test.
     const outcome = current.run(record, async () => body());
     outcome.catch((err: unknown) => {
@@ -148,12 +172,14 @@ function wrap(record: TestRecord, body: TestBody): TestBody {
       record.error = toError(err);
       annotate(err, record);
     });
+
     // Chained outside current.run, so onTestFinished registers from bun's own context.
     return outcome.then(() => {
       record.durationMs = performance.now() - start;
       // settle() replaces this when bun runs the callback below.
       record.status = "fail";
       record.error = { message: "the test body passed, but an afterEach hook or onTestFinished callback failed" };
+
       try {
         onTestFinished(settle);
       } catch {
@@ -193,6 +219,7 @@ function describeWith(run: (name: string, fn: () => void) => void, mode?: "skip"
   return (name: string, fn: () => void) =>
     run(name, () => {
       describeStack.push({ name, mode });
+
       try {
         fn();
       } finally {
@@ -215,16 +242,21 @@ export const describe = Object.assign(describeWith(bunDescribe), {
 
 function active(): TestRecord & { story: NonNullable<TestRecord["story"]> } {
   const record = current.getStore();
+
   if (!record?.story) {
     throw new Error(
       "story.init() must be called first, inside a test from executable-stories-bun: test('name', () => { story.init(); ... })",
     );
   }
+
   return record as TestRecord & { story: NonNullable<TestRecord["story"]> };
 }
 
-function normalizeTickets(ticket: StoryOptions["ticket"]): NormalizedTicket[] | undefined {
-  if (!ticket) return undefined;
+function normalizeTickets(ticket: StoryOptions["ticket"]): Array<NormalizedTicket> | undefined {
+  if (!ticket) {
+    return undefined;
+  }
+
   return (Array.isArray(ticket) ? ticket : [ticket]).map((t) => (typeof t === "string" ? { id: t } : t));
 }
 
@@ -232,9 +264,11 @@ let sourceOrder = 0;
 
 function init(options: StoryOptions = {}): void {
   const record = current.getStore();
+
   if (!record) {
     throw new Error("story.init() must run inside a test registered with executable-stories-bun's test/it.");
   }
+
   record.story = {
     scenario: record.title,
     steps: [],
@@ -254,11 +288,13 @@ function createStep(keyword: StepKeyword) {
   function step<T>(text: string, body?: () => T): T | void {
     const record = active();
     const { steps } = record.story;
+
     // A repeated Given/When/Then reads as "And", as in every other adapter.
     const resolved: StepKeyword =
       (keyword === "Given" || keyword === "When" || keyword === "Then") && steps.some((s) => s.keyword === keyword)
         ? "And"
         : keyword;
+
     const entry: StoryStep = {
       id: `step-${record.stepCounter++}`,
       startedAtMs: Date.now(),
@@ -267,39 +303,58 @@ function createStep(keyword: StepKeyword) {
       docs: [],
       ...(body ? { wrapped: true } : {}),
     };
+
     // A throw from an earlier wrapped step was caught if the test got here.
     record.failedStep = undefined;
     steps.push(entry);
-    if (!body) return;
+
+    if (!body) {
+      return;
+    }
+
     const start = performance.now();
     const done = () => (entry.durationMs = performance.now() - start);
     let sync = true;
+
     const threw = (err: unknown) => {
       // Nested steps keep the innermost one that threw.
       record.failedStep ??= entry;
       throw err;
     };
+
     try {
       const result = body();
+
       if (result instanceof Promise) {
         sync = false;
+
         return result.finally(done).catch(threw) as T;
       }
+
       return result;
     } catch (err) {
       return threw(err);
     } finally {
-      if (sync) done();
+      if (sync) {
+        done();
+      }
     }
   }
+
   return step;
 }
 
 function attach(entry: DocEntry): DocEntry {
   const { story } = active();
   const step = story.steps.at(-1);
-  if (step) (step.docs ??= []).push(entry);
-  else (story.docs ??= []).push(entry);
+
+  if (step) {
+    (step.docs ??= []).push(entry);
+  }
+  else {
+    (story.docs ??= []).push(entry);
+  }
+
   return entry;
 }
 
@@ -320,13 +375,13 @@ export const story = {
   assert: createStep("Then"),
 
   note: (text: string) => attach({ kind: "note", text, phase: "runtime" }),
-  tag: (names: string | string[]) =>
+  tag: (names: string | Array<string>) =>
     attach({ kind: "tag", names: Array.isArray(names) ? names : [names], phase: "runtime" }),
   kv: (options: { label: string; value: unknown }) => attach({ kind: "kv", ...options, phase: "runtime" }),
   json: (options: { label: string; value: unknown }) =>
     attach({ kind: "code", label: options.label, content: JSON.stringify(options.value, null, 2), lang: "json", phase: "runtime" }),
   code: (options: { label: string; content: string; lang?: string }) => attach({ kind: "code", ...options, phase: "runtime" }),
-  table: (options: { label: string; columns: string[]; rows: string[][] }) =>
+  table: (options: { label: string; columns: Array<string>; rows: Array<Array<string>> }) =>
     attach({ kind: "table", ...options, phase: "runtime" }),
   link: (options: { label: string; url: string }) => attach({ kind: "link", ...options, phase: "runtime" }),
 };

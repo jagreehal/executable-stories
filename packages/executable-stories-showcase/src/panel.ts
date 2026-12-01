@@ -47,9 +47,14 @@ export function mountPanel(session: ScenarioSession, options: PanelOptions = {})
   el.dataset.v = v;
   el.dataset.h = h;
 
-  if (options.zIndex !== undefined) el.style.zIndex = String(options.zIndex);
+  if (options.zIndex !== undefined) {
+    el.style.zIndex = String(options.zIndex);
+  }
 
-  if (options.theme && options.theme !== 'auto') el.dataset.theme = options.theme;
+  if (options.theme && options.theme !== 'auto') {
+    el.dataset.theme = options.theme;
+  }
+
   document.body.append(el);
 
   return el;
@@ -137,7 +142,9 @@ class ScenarioPanel extends Base {
     const find = <T extends Element>(selector: string, type: new() => T): T => {
       const el = root.querySelector(selector);
 
-      if (!(el instanceof type)) throw new Error(`executable-stories-showcase panel: missing ${selector}`);
+      if (!(el instanceof type)) {
+        throw new Error(`executable-stories-showcase panel: missing ${selector}`);
+      }
 
       return el;
     };
@@ -185,7 +192,10 @@ class ScenarioPanel extends Base {
     root.querySelectorAll<HTMLLIElement>('li[data-name]').forEach((li) => {
       const name = li.dataset.name!;
       li.querySelector('a')!.onclick = (e) => {
-        if (e.metaKey || e.ctrlKey || e.shiftKey) return; // let the browser open a new tab
+        if (e.metaKey || e.ctrlKey || e.shiftKey) {
+          return; // let the browser open a new tab
+        }
+
         e.preventDefault();
         void run(() => session.open(name))();
       };
@@ -339,7 +349,9 @@ class ScenarioPanel extends Base {
     const appTarget = (e: Event) => {
       const path = e.composedPath();
 
-      if (path.includes(this)) return undefined;
+      if (path.includes(this)) {
+        return undefined;
+      }
 
       return path.find((n): n is Element =>
         n instanceof Element && n !== document.documentElement && n !== document.body
@@ -363,28 +375,42 @@ class ScenarioPanel extends Base {
       let tone = 'muted';
       let message: string;
 
-      if (!check) message = READY_MESSAGES.empty;
-      else if (check.status === 'invalid') [tone, message] = ['bad', check.error];
-      else if (check.status === 'none') [tone, message] = ['bad', READY_MESSAGES.none];
-      else if (check.status === 'unchecked') message = READY_MESSAGES.unchecked;
+      if (!check) {
+        message = READY_MESSAGES.empty;
+      }
+      else if (check.status === 'invalid') {
+        [tone, message] = ['bad', check.error];
+      }
+      else if (check.status === 'none') {
+        [tone, message] = ['bad', READY_MESSAGES.none];
+      }
+      else if (check.status === 'unchecked') {
+        message = READY_MESSAGES.unchecked;
+      }
       else if (!check.visible) {
         message = 'Matches, but the first match is hidden: tests wait until it shows.';
       } else if (check.count > 1) {
         message = `Matches ${check.count} elements; tests wait for the first (outlined).`;
-      } else [tone, message] = ['ok', '✓ Matches 1 element on this page.'];
+      } else {
+        [tone, message] = ['ok', '✓ Matches 1 element on this page.'];
+      }
 
       readyCheck.dataset.tone = tone;
       readyCheck.textContent = message;
 
       // While the field has focus, show which element tests will wait on.
-      if (this.shadowRoot?.activeElement === saveReady && !this.stopPick) outline(readyMatch, 'ready');
+      if (this.shadowRoot?.activeElement === saveReady && !this.stopPick) {
+        outline(readyMatch, 'ready');
+      }
     };
 
     saveReady.oninput = updateReadyCheck;
     saveReady.onfocus = updateReadyCheck;
 
     saveReady.onblur = () => {
-      if (!this.stopPick) outline(undefined, '');
+      if (!this.stopPick) {
+        outline(undefined, '');
+      }
     };
 
     updateReadyCheck();
@@ -399,13 +425,20 @@ class ScenarioPanel extends Base {
         const target = appTarget(e);
         const hit = target && closestReadySelector(target);
 
-        if (hit) outline(hit.element, hit.selector);
-        else outline(target, 'No selector here: try text, a heading or a button');
+        if (hit) {
+          outline(hit.element, hit.selector);
+        }
+        else {
+          outline(target, 'No selector here: try text, a heading or a button');
+        }
       };
 
       // Swallow presses so the app doesn't react (open menus, follow links) while picking.
       const block = (e: Event) => {
-        if (!appTarget(e)) return;
+        if (!appTarget(e)) {
+          return;
+        }
+
         e.preventDefault();
         e.stopPropagation();
       };
@@ -413,12 +446,17 @@ class ScenarioPanel extends Base {
       const onClick = (e: MouseEvent) => {
         const target = appTarget(e);
 
-        if (!target) return;
+        if (!target) {
+          return;
+        }
+
         block(e);
         const hit = closestReadySelector(target);
 
         // Stay in pick mode so the user can try another element; the outline says why.
-        if (!hit) return;
+        if (!hit) {
+          return;
+        }
 
         saveReady.value = hit.selector;
         updateReadyCheck();
@@ -427,7 +465,10 @@ class ScenarioPanel extends Base {
       };
 
       const onKey = (e: KeyboardEvent) => {
-        if (e.key !== 'Escape') return;
+        if (e.key !== 'Escape') {
+          return;
+        }
+
         // Esc only cancels picking; without this the drawer's Esc handler also closes the panel.
         e.stopPropagation();
         stopPickMode();
@@ -439,14 +480,18 @@ class ScenarioPanel extends Base {
       document.addEventListener('click', onClick, true);
       document.addEventListener('keydown', onKey, true);
 
-      for (const type of pressEvents) document.addEventListener(type, block, true);
+      for (const type of pressEvents) {
+        document.addEventListener(type, block, true);
+      }
 
       this.stopPick = () => {
         document.removeEventListener('mousemove', onMove, true);
         document.removeEventListener('click', onClick, true);
         document.removeEventListener('keydown', onKey, true);
 
-        for (const type of pressEvents) document.removeEventListener(type, block, true);
+        for (const type of pressEvents) {
+          document.removeEventListener(type, block, true);
+        }
 
         document.documentElement.style.removeProperty('cursor');
         pickBox.hidden = true;
@@ -454,8 +499,12 @@ class ScenarioPanel extends Base {
     };
 
     markReadyBtn.onclick = () => {
-      if (markReadyBtn.getAttribute('aria-pressed') === 'true') stopPickMode();
-      else startPickMode();
+      if (markReadyBtn.getAttribute('aria-pressed') === 'true') {
+        stopPickMode();
+      }
+      else {
+        startPickMode();
+      }
     };
 
     find('[data-act=clear-ready]', HTMLButtonElement).onclick = () => {
@@ -488,7 +537,10 @@ class ScenarioPanel extends Base {
           const isJson = res.ok && res.headers.get('content-type')?.includes('json');
           const probed = isJson ? SaveProbeSchema.safeParse(await res.json()) : undefined;
 
-          if (!probed?.success) return;
+          if (!probed?.success) {
+            return;
+          }
+
           saveUrl = probed.data.url ?? SAVE_ENDPOINT;
           saveProject.textContent = `Save to ${probed.data.dir}`;
           saveProject.hidden = false;
@@ -507,12 +559,16 @@ class ScenarioPanel extends Base {
       const body = SaveResultSchema.catch({}).parse(await res.json().catch(() => ({})));
 
       if (res.status === 409 && !overwrite) {
-        if (confirm(`${body.path} already exists. Replace it?`)) return saveToProject(true);
+        if (confirm(`${body.path} already exists. Replace it?`)) {
+          return saveToProject(true);
+        }
 
         return;
       }
 
-      if (!res.ok) throw new Error(body.error ?? `Save failed (HTTP ${res.status})`);
+      if (!res.ok) {
+        throw new Error(body.error ?? `Save failed (HTTP ${res.status})`);
+      }
 
       const message = `Saved ${body.path}. Commit it with your change.`;
       saveStatus.textContent = message;
@@ -568,7 +624,10 @@ class ScenarioPanel extends Base {
 
     const editor = find('.edit textarea', HTMLTextAreaElement);
 
-    if (readInline(location.hash)) find('.edit', HTMLDetailsElement).open = true;
+    if (readInline(location.hash)) {
+      find('.edit', HTMLDetailsElement).open = true;
+    }
+
     find('[data-act=apply]', HTMLButtonElement).onclick = run(() =>
       session.openInline(parseScenario(JSON.parse(editor.value)))
     );
@@ -630,8 +689,12 @@ class ScenarioPanel extends Base {
       root.querySelectorAll<HTMLLIElement>('li[data-name]').forEach((li) => {
         const a = li.querySelector('a')!;
 
-        if (names.includes(li.dataset.name!)) a.setAttribute('aria-current', 'true');
-        else a.removeAttribute('aria-current');
+        if (names.includes(li.dataset.name!)) {
+          a.setAttribute('aria-current', 'true');
+        }
+        else {
+          a.removeAttribute('aria-current');
+        }
       });
       // While recording, unmocked requests are the point: they're what gets saved.
       find('.unmocked', HTMLElement).innerHTML = unhandled.length && !recording
@@ -651,7 +714,9 @@ class ScenarioPanel extends Base {
       renderLive();
 
       // The app re-rendered: the ready selector may match now, or no longer.
-      if (saveDetails.open) updateReadyCheck();
+      if (saveDetails.open) {
+        updateReadyCheck();
+      }
     };
 
     this.render = render;

@@ -12,7 +12,7 @@ export interface ScenarioRunEvent {
 }
 
 /** Recent run events keyed by ReportScenario.id. */
-export type ScenarioHistoryMap = Record<string, ScenarioRunEvent[]>;
+export type ScenarioHistoryMap = Record<string, Array<ScenarioRunEvent>>;
 
 export interface RunStreak {
   status: ScenarioRunStatus;
@@ -21,11 +21,19 @@ export interface RunStreak {
 }
 
 /** The trailing same-status streak — "passing for 5 runs", "failing for 2". */
-export function currentStreak(entries: readonly ScenarioRunEvent[]): RunStreak | undefined {
+export function currentStreak(entries: ReadonlyArray<ScenarioRunEvent>): RunStreak | undefined {
   const last = entries[entries.length - 1];
-  if (!last) return undefined;
+
+  if (!last) {
+    return undefined;
+  }
+
   let count = 0;
-  for (let i = entries.length - 1; i >= 0 && entries[i]!.status === last.status; i--) count++;
+
+  for (let i = entries.length - 1; i >= 0 && entries[i]!.status === last.status; i--) {
+    count++;
+  }
+
   return { status: last.status, count };
 }
 
@@ -37,11 +45,15 @@ const STREAK_VERB: Record<ScenarioRunStatus, string> = {
 };
 
 /** Short human summary of a history window, used for the strip's tooltip. */
-export function describeRunHistory(entries: readonly ScenarioRunEvent[]): string {
+export function describeRunHistory(entries: ReadonlyArray<ScenarioRunEvent>): string {
   const passed = entries.filter((e) => e.status === "passed").length;
   const base = `${passed}/${entries.length} runs passed`;
   const streak = currentStreak(entries);
-  if (!streak || entries.length < 2) return base;
+
+  if (!streak || entries.length < 2) {
+    return base;
+  }
+
   return `${base} · ${STREAK_VERB[streak.status]} for the last ${streak.count === 1 ? "run" : `${streak.count} runs`}`;
 }
 
@@ -59,19 +71,32 @@ const MIN_FLAKINESS_SAMPLES = 3;
  * classification as the CLI history module (`calculateFlakiness`), ported so
  * the island stays self-sufficient on the embedded history JSON.
  */
-export function flakinessOf(entries: readonly ScenarioRunEvent[]): FlakinessLevel {
+export function flakinessOf(entries: ReadonlyArray<ScenarioRunEvent>): FlakinessLevel {
   const countable = entries.filter((e) => e.status === "passed" || e.status === "failed");
-  if (countable.length < MIN_FLAKINESS_SAMPLES) return "stable";
+
+  if (countable.length < MIN_FLAKINESS_SAMPLES) {
+    return "stable";
+  }
 
   let transitions = 0;
+
   for (let i = 1; i < countable.length; i++) {
-    if (countable[i]!.status !== countable[i - 1]!.status) transitions++;
+    if (countable[i]!.status !== countable[i - 1]!.status) {
+      transitions++;
+    }
   }
+
   const transitionScore = transitions / (countable.length - 1);
   const failureRate = countable.filter((e) => e.status === "failed").length / countable.length;
 
-  if (transitionScore > 0.5 || (transitionScore > 0.3 && failureRate > 0.2)) return "flaky";
-  if (transitionScore > 0.2 || failureRate > 0.3) return "unstable";
+  if (transitionScore > 0.5 || (transitionScore > 0.3 && failureRate > 0.2)) {
+    return "flaky";
+  }
+
+  if (transitionScore > 0.2 || failureRate > 0.3) {
+    return "unstable";
+  }
+
   return "stable";
 }
 
@@ -82,11 +107,11 @@ export interface ScenarioRef {
 
 export interface LastRunDelta {
   /** Failed in this run, not failed in the previous one. */
-  newlyFailing: ScenarioRef[];
+  newlyFailing: Array<ScenarioRef>;
   /** Passed in this run, failed in the previous one. */
-  newlyPassing: ScenarioRef[];
+  newlyPassing: Array<ScenarioRef>;
   /** First appearance in the history window — no previous run to compare. */
-  added: ScenarioRef[];
+  added: Array<ScenarioRef>;
 }
 
 /**
@@ -98,23 +123,34 @@ export interface LastRunDelta {
  */
 export function diffSinceLastRun(
   history: ScenarioHistoryMap,
-  scenarios: readonly ScenarioRef[],
+  scenarios: ReadonlyArray<ScenarioRef>,
 ): LastRunDelta | undefined {
   let hasPreviousRun = false;
   const delta: LastRunDelta = { newlyFailing: [], newlyPassing: [], added: [] };
 
   for (const scenario of scenarios) {
     const entries = history[scenario.id];
-    if (!entries || entries.length === 0) continue;
+
+    if (!entries || entries.length === 0) {
+      continue;
+    }
+
     const last = entries[entries.length - 1]!;
     const prev = entries[entries.length - 2];
+
     if (!prev) {
       delta.added.push(scenario);
       continue;
     }
+
     hasPreviousRun = true;
-    if (last.status === "failed" && prev.status !== "failed") delta.newlyFailing.push(scenario);
-    else if (last.status === "passed" && prev.status === "failed") delta.newlyPassing.push(scenario);
+
+    if (last.status === "failed" && prev.status !== "failed") {
+      delta.newlyFailing.push(scenario);
+    }
+    else if (last.status === "passed" && prev.status === "failed") {
+      delta.newlyPassing.push(scenario);
+    }
   }
 
   return hasPreviousRun ? delta : undefined;

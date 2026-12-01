@@ -53,6 +53,7 @@ export class AstroFormatter {
     // Strip the h1 title — Starlight renders its own from frontmatter
     const body = markdown.replace(/^# .+\n\n?/, "");
     const frontmatter = this.buildFrontmatter(run);
+
     return `${frontmatter}\n${body}`;
   }
 
@@ -63,16 +64,26 @@ export class AstroFormatter {
    * Multi-file (aggregated) pages keep the configured title.
    */
   private deriveTitle(run: TestRunResult): string {
-    if (!this.perFileTitle) return this.title;
+    if (!this.perFileTitle) {
+      return this.title;
+    }
+
     const sourceFiles = new Set(
       run.testCases.map((tc) => tc.sourceFile).filter((f) => f && f !== "unknown"),
     );
-    if (sourceFiles.size !== 1) return this.title;
+
+    if (sourceFiles.size !== 1) {
+      return this.title;
+    }
 
     const suites = new Set(
       run.testCases.map((tc) => tc.titlePath?.[0]).filter((s): s is string => Boolean(s)),
     );
-    if (suites.size === 1) return [...suites][0];
+
+    if (suites.size === 1) {
+      return [...suites][0];
+    }
+
     return humanizeSourceFile([...sourceFiles][0]) || this.title;
   }
 
@@ -80,6 +91,7 @@ export class AstroFormatter {
     const badge = AstroFormatter.computeBadge(run.testCases);
     const count = run.testCases.length;
     const description = `${count} scenario${count !== 1 ? "s" : ""} — ${badge.text.toLowerCase()}`;
+
     const lines = [
       "---",
       `title: ${yamlScalar(this.deriveTitle(run))}`,
@@ -90,14 +102,25 @@ export class AstroFormatter {
       `    variant: ${badge.variant}`,
       "---",
     ];
+
     return lines.join("\n");
   }
 
-  static computeBadge(testCases: Pick<TestCaseResult, "status">[]): StarlightBadge {
+  static computeBadge(testCases: Array<Pick<TestCaseResult, "status">>): StarlightBadge {
     const statuses = new Set(testCases.map((tc) => tc.status));
-    if (statuses.has("failed")) return { text: "Failed", variant: "danger" };
-    if (statuses.has("pending")) return { text: "Pending", variant: "caution" };
-    if (statuses.has("skipped") && !statuses.has("passed")) return { text: "Skipped", variant: "caution" };
+
+    if (statuses.has("failed")) {
+      return { text: "Failed", variant: "danger" };
+    }
+
+    if (statuses.has("pending")) {
+      return { text: "Pending", variant: "caution" };
+    }
+
+    if (statuses.has("skipped") && !statuses.has("passed")) {
+      return { text: "Skipped", variant: "caution" };
+    }
+
     return { text: "Passed", variant: "success" };
   }
 }
@@ -107,5 +130,6 @@ function yamlScalar(value: string): string {
   if (/[:#[\]{}&*!|>'"%@`]|^[\s-]|\s$/.test(value)) {
     return `'${value.replace(/'/g, "''")}'`;
   }
+
   return value;
 }

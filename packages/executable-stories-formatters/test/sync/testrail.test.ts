@@ -29,6 +29,7 @@ describe("TestRail adapter", () => {
     async function listWith(route: { status: number; body: unknown }): Promise<string> {
       const { fetch } = routedFetch([{ match: "get_", ...route }]);
       const provider = createTestRailProvider(config, auth, { fetch, logger: silentLogger });
+
       return provider.listCases().then(
         () => "no error thrown",
         (err: Error) => err.message,
@@ -105,6 +106,7 @@ describe("TestRail adapter", () => {
     // Echo the payload back as if TestRail had stored it verbatim.
     const capturing = (async (input: RequestInfo | URL, init?: RequestInit) => {
       const sent = JSON.parse(String(init?.body)) as Record<string, unknown>;
+
       return new Response(JSON.stringify({ id: 42, section_id: 10, ...sent }), { status: 200 });
     }) as typeof globalThis.fetch;
 
@@ -116,8 +118,10 @@ describe("TestRail adapter", () => {
 
   it("encodes the BDD keyword into the step text", async () => {
     let sent: Record<string, unknown> = {};
+
     const capturing = (async (input: RequestInfo | URL, init?: RequestInit) => {
       sent = JSON.parse(String(init?.body)) as Record<string, unknown>;
+
       return new Response(JSON.stringify({ id: 1, title: "t" }), { status: 200 });
     }) as typeof globalThis.fetch;
 
@@ -129,6 +133,7 @@ describe("TestRail adapter", () => {
 
   it("refuses to create without a target section instead of guessing one", async () => {
     const { fetch } = routedFetch([]);
+
     const provider = createTestRailProvider(
       { ...config, sectionId: undefined },
       auth,
@@ -142,24 +147,32 @@ describe("TestRail adapter", () => {
     const { fetch } = routedFetch([
       { match: "add_case/", status: 400, body: { error: "Field :title is a required field." } },
     ]);
+
     const provider = createTestRailProvider(config, auth, { fetch, logger: silentLogger });
 
     await expect(provider.createCase!(makeBody())).rejects.toThrow(/required field/);
   });
 
   it("records results against a new run and uploads evidence", async () => {
-    const calls: string[] = [];
+    const calls: Array<string> = [];
+
     const fetchFn = (async (input: RequestInfo | URL) => {
       const url = String(input);
       calls.push(url);
-      if (url.includes("add_run/")) return new Response(JSON.stringify({ id: 77 }), { status: 200 });
+
+      if (url.includes("add_run/")) {
+        return new Response(JSON.stringify({ id: 77 }), { status: 200 });
+      }
+
       if (url.includes("add_results_for_cases/")) {
         return new Response(JSON.stringify([{ id: 500, case_id: 42 }]), { status: 200 });
       }
+
       return new Response("{}", { status: 200 });
     }) as typeof globalThis.fetch;
 
     const provider = createTestRailProvider(config, auth, { fetch: fetchFn, logger: silentLogger });
+
     const summary = await provider.recordResults!([
       {
         caseId: "42",
@@ -183,13 +196,20 @@ describe("TestRail adapter", () => {
 
   it("omits an elapsed TestRail would reject and keeps one it accepts", async () => {
     const bodies: Array<Record<string, unknown>> = [];
+
     const fetchFn = (async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
+
       if (url.includes("add_results_for_cases/")) {
         bodies.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
+
         return new Response(JSON.stringify([{ id: 1 }, { id: 2 }]), { status: 200 });
       }
-      if (url.includes("add_run/")) return new Response(JSON.stringify({ id: 77 }), { status: 200 });
+
+      if (url.includes("add_run/")) {
+        return new Response(JSON.stringify({ id: 77 }), { status: 200 });
+      }
+
       return new Response("{}", { status: 200 });
     }) as typeof globalThis.fetch;
 
@@ -219,8 +239,12 @@ describe("TestRail adapter", () => {
     // Two stories can carry the same ticket id, and TestRail rejects a run whose
     // case list repeats one.
     const bodies: Array<Record<string, unknown>> = [];
+
     const fetchFn = (async (_input: RequestInfo | URL, init?: RequestInit) => {
-      if (init?.body) bodies.push(JSON.parse(String(init.body)) as Record<string, unknown>);
+      if (init?.body) {
+        bodies.push(JSON.parse(String(init.body)) as Record<string, unknown>);
+      }
+
       return new Response(JSON.stringify({ id: 77 }), { status: 200 });
     }) as typeof globalThis.fetch;
 
@@ -233,7 +257,7 @@ describe("TestRail adapter", () => {
 
     expect(bodies[0]!["case_ids"]).toEqual([1, 2]);
     // Both executions still get recorded; only the run's case list is deduped.
-    expect((bodies[1]!["results"] as unknown[]).length).toBe(3);
+    expect((bodies[1]!["results"] as Array<unknown>).length).toBe(3);
   });
 
   it("reports skipped results as unrecorded when the instance has no status for them", async () => {
@@ -248,11 +272,14 @@ describe("TestRail adapter", () => {
 
   it("retries once when the instance rate-limits", async () => {
     let attempts = 0;
+
     const fetchFn = (async () => {
       attempts += 1;
+
       if (attempts === 1) {
         return new Response("{}", { status: 429, headers: { "retry-after": "0" } });
       }
+
       return new Response(JSON.stringify({ cases: [] }), { status: 200 });
     }) as typeof globalThis.fetch;
 
@@ -261,6 +288,7 @@ describe("TestRail adapter", () => {
       auth,
       { fetch: fetchFn, logger: silentLogger },
     );
+
     await provider.listCases();
 
     expect(attempts).toBeGreaterThan(1);

@@ -13,6 +13,7 @@ const config: StorybookConfig = {
       ...(vite.resolve.alias as Record<string, string> | undefined),
       'node:crypto': resolve(here, './node-crypto-shim.ts'),
     };
+
     return vite;
   },
 };

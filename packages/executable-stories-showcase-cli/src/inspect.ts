@@ -7,17 +7,17 @@ export interface Inspection {
   name: string;
   ok: boolean;
   /** Why it failed, as stable codes; empty when ok. */
-  codes: ErrorCode[];
+  codes: Array<ErrorCode>;
   /** Reopens this state in strict mode. */
   link: string;
-  unhandled: string[];
-  pageErrors: string[];
-  consoleErrors: string[];
+  unhandled: Array<string>;
+  pageErrors: Array<string>;
+  consoleErrors: Array<string>;
   error: string | null;
   /** Set when the ready selector didn't show: what it matched and what would. */
   ready: (ReadyReport & { selector: string; }) | null;
   /** What the page was still doing when the settle wait gave up. */
-  unsettled?: string[];
+  unsettled?: Array<string>;
 }
 
 const firstLine = (err: Error | string) => (err instanceof Error ? err.message : err).split('\n')[0] ?? '';
@@ -28,8 +28,8 @@ const firstLine = (err: Error | string) => (err instanceof Error ? err.message :
  * requests the scenario didn't mock are reported as unhandled instead.
  */
 export function watchErrors(page: Page) {
-  const pageErrors: string[] = [];
-  const consoleErrors: string[] = [];
+  const pageErrors: Array<string> = [];
+  const consoleErrors: Array<string> = [];
   page.on('pageerror', (err) => pageErrors.push(err.message));
   page.on('console', (m) => {
     const text = m.text();
@@ -38,7 +38,9 @@ export function watchErrors(page: Page) {
     const known = text.startsWith('Failed to load resource')
       || /^\[executable-stories-showcase\] ".*" has no handler for /.test(text);
 
-    if (m.type() === 'error' && !known) consoleErrors.push(text);
+    if (m.type() === 'error' && !known) {
+      consoleErrors.push(text);
+    }
   });
 
   return { pageErrors, consoleErrors };
@@ -58,11 +60,11 @@ export async function inspectScenario(
     strict?: boolean;
     panel?: boolean;
     /** Waits for the page once it opens; returns what it was still waiting on, if it gave up. */
-    settle?: () => Promise<string[] | undefined>;
+    settle?: () => Promise<Array<string> | undefined>;
   },
 ): Promise<Inspection> {
   const errors = watchErrors(page);
-  const codes: ErrorCode[] = [];
+  const codes: Array<ErrorCode> = [];
   let error: string | null = null;
   let ready: Inspection['ready'] = null;
 
@@ -74,12 +76,16 @@ export async function inspectScenario(
     // A running session that didn't open the scenario was started with a different catalog.
     const running = await page.evaluate(() => !!globalThis.executableStoriesShowcasePage).catch(() => false);
 
-    if (active !== scenario.name) codes.push(running ? 'SCENARIO_NOT_IN_APP' : 'SESSION_NOT_STARTED');
+    if (active !== scenario.name) {
+      codes.push(running ? 'SCENARIO_NOT_IN_APP' : 'SESSION_NOT_STARTED');
+    }
     else if (scenario.ready) {
       codes.push('READY_TIMEOUT');
       const report = await page.evaluate((s) => globalThis.executableStoriesShowcasePage?.checkReady(s), scenario.ready);
 
-      if (report) ready = { selector: scenario.ready, ...report };
+      if (report) {
+        ready = { selector: scenario.ready, ...report };
+      }
     }
   }
 
@@ -87,11 +93,17 @@ export async function inspectScenario(
   const unsettled = settle && !error ? await settle() : undefined;
   const unhandled = await unhandledRequests(page).catch(() => []);
 
-  if (unhandled.length) codes.push('UNMOCKED_REQUEST');
+  if (unhandled.length) {
+    codes.push('UNMOCKED_REQUEST');
+  }
 
-  if (errors.pageErrors.length) codes.push('PAGE_ERROR');
+  if (errors.pageErrors.length) {
+    codes.push('PAGE_ERROR');
+  }
 
-  if (errors.consoleErrors.length) codes.push('CONSOLE_ERROR');
+  if (errors.consoleErrors.length) {
+    codes.push('CONSOLE_ERROR');
+  }
 
   return {
     name: scenario.name,
@@ -124,7 +136,9 @@ export function networkEntryFor(label: string, appOrigin: string) {
     response: { status: 200, body: {} },
   };
 
-  if (url.search) entry.query = Object.fromEntries(url.searchParams);
+  if (url.search) {
+    entry.query = Object.fromEntries(url.searchParams);
+  }
 
   return entry;
 }
@@ -144,7 +158,9 @@ export function failurePage(
     `- Screenshot: ${screenshot}`,
   ];
 
-  if (r.error) out.push(`- Error: ${r.error}`);
+  if (r.error) {
+    out.push(`- Error: ${r.error}`);
+  }
 
   if (r.codes.includes('SESSION_NOT_STARTED')) {
     out.push(
@@ -186,7 +202,9 @@ export function failurePage(
         '',
       );
 
-      for (const s of r.ready.suggestions) out.push(`- \`${s}\``);
+      for (const s of r.ready.suggestions) {
+        out.push(`- \`${s}\``);
+      }
     }
   }
 
@@ -204,9 +222,13 @@ export function failurePage(
     );
   }
 
-  if (r.pageErrors.length) out.push('', '## Uncaught exceptions', '', ...r.pageErrors.map((e) => `- ${e}`));
+  if (r.pageErrors.length) {
+    out.push('', '## Uncaught exceptions', '', ...r.pageErrors.map((e) => `- ${e}`));
+  }
 
-  if (r.consoleErrors.length) out.push('', '## console.error', '', ...r.consoleErrors.map((e) => `- ${e}`));
+  if (r.consoleErrors.length) {
+    out.push('', '## console.error', '', ...r.consoleErrors.map((e) => `- ${e}`));
+  }
 
   return `${out.join('\n')}\n`;
 }

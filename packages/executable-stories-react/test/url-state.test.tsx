@@ -15,6 +15,7 @@ function flushUrlWrite() {
 
 beforeEach(() => {
   Element.prototype.scrollIntoView = function () {};
+
   window.location.hash = "";
   vi.useFakeTimers({ shouldAdvanceTime: true });
 });

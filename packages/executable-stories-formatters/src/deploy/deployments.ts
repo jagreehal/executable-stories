@@ -41,6 +41,7 @@ export function recordDeployment(args: RecordDeploymentArgs): RecordDeploymentRe
     const previousIds = new Set(previous.scenarioIds);
     const added = entry.scenarioIds.filter((id) => !previousIds.has(id)).length;
     const removed = previous.scenarioIds.filter((id) => !entry.scenarioIds.includes(id)).length;
+
     if (added > 0 || removed > 0) {
       // Log drift info but don't block — informative only
     }
@@ -79,9 +80,9 @@ export function getDeploymentStatus(ledgerPath: string): DeploymentStatus {
 export interface EnvironmentDrift {
   environmentA: string;
   environmentB: string;
-  onlyInA: string[];
-  onlyInB: string[];
-  inBoth: string[];
+  onlyInA: Array<string>;
+  onlyInB: Array<string>;
+  inBoth: Array<string>;
   statusChanged: Array<{
     id: string;
     statusA: string;
@@ -103,6 +104,7 @@ export function getEnvironmentDrift(
   if (!aEntry) {
     throw new Error(`No deployment found for environment "${envA}"`);
   }
+
   if (!bEntry) {
     throw new Error(`No deployment found for environment "${envB}"`);
   }
@@ -113,6 +115,7 @@ export function getEnvironmentDrift(
   const onlyInA = aEntry.scenarioIds.filter((id) => !bIds.has(id));
   const onlyInB = bEntry.scenarioIds.filter((id) => !aIds.has(id));
   const inBoth = aEntry.scenarioIds.filter((id) => bIds.has(id));
+
   const statusChanged = inBoth
     .map((id) => ({
       id,
@@ -126,11 +129,14 @@ export function getEnvironmentDrift(
 
 function countStatuses(run: TestRunResult): DeploymentEntry["summary"] {
   const summary = { total: 0, passed: 0, failed: 0, skipped: 0, pending: 0 };
+
   for (const tc of run.testCases) {
     summary.total++;
+
     if (tc.status in summary) {
       summary[tc.status as keyof typeof summary]++;
     }
   }
+
   return summary;
 }

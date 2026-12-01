@@ -17,19 +17,25 @@ const packageDir = resolve(testDir, '..');
 const packagedCliPath = resolve(packageDir, 'dist/cli.js');
 
 function ensurePackagedCliBuilt(): void {
-  if (fs.existsSync(packagedCliPath)) return;
+  if (fs.existsSync(packagedCliPath)) {
+    return;
+  }
+
   execFileSync('pnpm', ['build'], { cwd: packageDir, stdio: 'pipe' });
 }
 
-const made: string[] = [];
+const made: Array<string> = [];
+
 afterEach(() => {
-  for (const dir of made.splice(0))
+  for (const dir of made.splice(0)) {
     fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 function tmp(): string {
   const dir = fs.mkdtempSync(join(os.tmpdir(), 'es-cli-span-graph-'));
   made.push(dir);
+
   return dir;
 }
 
@@ -175,6 +181,7 @@ describe('executable-stories format --format span-graph', () => {
       ],
       { cwd: dir, encoding: 'utf8' },
     );
+
     expect(result.status, result.stderr).toBe(0);
 
     const content = fs.readFileSync(join(outputDir, 'index.span-graph.md'), 'utf8');
@@ -243,6 +250,7 @@ describe('executable-stories format --format span-graph', () => {
   /** The island root's opening tag, where the CLI stamps its config. */
   const rootTag = (html: string): string => {
     const start = html.indexOf('<div id="es-report-root"');
+
     return html.slice(start, html.indexOf('>', start) + 1);
   };
 
@@ -264,6 +272,7 @@ describe('executable-stories format --format span-graph', () => {
       ],
       { cwd: dir, encoding: 'utf8' },
     );
+
     expect(result.status, result.stderr).toBe(0);
 
     // Only the server-rendered markup counts: the page also inlines the island
@@ -296,6 +305,7 @@ describe('executable-stories format --format span-graph', () => {
       ],
       { cwd: dir, encoding: 'utf8' },
     );
+
     expect(result.status, result.stderr).toBe(0);
 
     const html = fs.readFileSync(join(outputDir, 'index.html'), 'utf8');
@@ -321,6 +331,7 @@ describe('executable-stories format --format span-graph', () => {
       ],
       { cwd: dir, encoding: 'utf8' },
     );
+
     expect(result.status, result.stderr).toBe(0);
 
     const html = fs.readFileSync(join(outputDir, 'index.html'), 'utf8');

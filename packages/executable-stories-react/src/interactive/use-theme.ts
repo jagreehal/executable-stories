@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 export type ThemePref = "light" | "system" | "dark";
+
 const KEY = "es-theme";
 
 function systemDark(): boolean {
@@ -14,7 +15,10 @@ function resolve(pref: ThemePref): "light" | "dark" {
 }
 
 function applyTheme(pref: ThemePref): void {
-  if (typeof document === "undefined") return;
+  if (typeof document === "undefined") {
+    return;
+  }
+
   const root = document.documentElement;
   // Suspend transitions for one frame so every colour flips together.
   root.setAttribute("data-theme-switching", "");
@@ -30,8 +34,12 @@ function applyTheme(pref: ThemePref): void {
 function initialPref(): ThemePref {
   if (typeof localStorage !== "undefined") {
     const stored = localStorage.getItem(KEY);
-    if (stored === "light" || stored === "dark" || stored === "system") return stored;
+
+    if (stored === "light" || stored === "dark" || stored === "system") {
+      return stored;
+    }
   }
+
   // Nothing stored → follow the OS. (The old 2-way toggle also honoured the
   // prefers-color-scheme media query on first load, so this keeps that default.)
   return "system";
@@ -53,18 +61,27 @@ export function useTheme(): { pref: ThemePref; setPref: (p: ThemePref) => void }
   }, []);
 
   useEffect(() => {
-    if (typeof matchMedia === "undefined") return;
+    if (typeof matchMedia === "undefined") {
+      return;
+    }
+
     const mq = matchMedia("(prefers-color-scheme: dark)");
+
     const onChange = () => {
-      if (pref === "system") applyTheme("system");
+      if (pref === "system") {
+        applyTheme("system");
+      }
     };
+
     mq.addEventListener("change", onChange);
+
     return () => mq.removeEventListener("change", onChange);
   }, [pref]);
 
   const setPref = useCallback((p: ThemePref) => {
     setPrefState(p);
     applyTheme(p);
+
     try {
       localStorage.setItem(KEY, p);
     } catch {

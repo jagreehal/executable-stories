@@ -35,6 +35,7 @@ describe('resolveTargets', () => {
     const facts = fakeFacts();
 
     story.when('target leaves are provided');
+
     const targets = await resolveTargets(
       ['api', 'web'],
       facts,
@@ -52,6 +53,7 @@ describe('resolveTargets', () => {
     const facts = fakeFacts();
 
     story.when('an unknown target is requested');
+
     const err = await resolveTargets(
       ['missing'],
       facts,
@@ -69,6 +71,7 @@ describe('resolveTargets', () => {
     story.init(task);
 
     story.given('multiple workspaces sharing the same leaf folder');
+
     const facts = fakeFacts({
       workspacePackages: [
         { name: '@scope/web-app', path: '/repo/apps/web' },
@@ -77,6 +80,7 @@ describe('resolveTargets', () => {
     });
 
     story.when('the shared leaf name is used as --target');
+
     const err = await resolveTargets(
       ['web'],
       facts,
@@ -98,6 +102,7 @@ describe('resolveTargets', () => {
     const facts = fakeFacts();
 
     story.when('resolving targets');
+
     const targets = await resolveTargets(
       ['root', 'root', '@scope/api', 'api'],
       facts,

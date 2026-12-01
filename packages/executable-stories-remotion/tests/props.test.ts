@@ -105,6 +105,7 @@ describe('storyVideoProps', () => {
       report: report(),
       scenario: 'checkout--discount',
     });
+
     const odd = {
       ...props,
       scenes: Array.from({ length: 10 }, () => ({

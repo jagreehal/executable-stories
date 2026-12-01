@@ -39,6 +39,7 @@ describe("scenarioToMarkdown — full variant (the .md twin)", () => {
       scenario({ status: "failed", errorMessage: "expected 30 got 40", steps: STEPS }),
       { meta: ["- Status: failed", "- Feature: Checkout (`src/checkout.story.test.ts`)"] },
     );
+
     expect(md).toMatch(/^# Caps the discount at 30 percent\n/);
     expect(md).toContain("- Feature: Checkout (`src/checkout.story.test.ts`)");
     expect(md).toContain("## Steps");
@@ -63,6 +64,7 @@ describe("scenarioToMarkdown — full variant (the .md twin)", () => {
         ],
       }),
     );
+
     expect(md).toContain("## Docs");
     expect(md).toContain('**Request**\n\n```json\n{"total": 100}\n```');
     expect(md).toContain("| in | out |\n| --- | --- |\n| 40 | 30 |");
@@ -78,6 +80,7 @@ describe("scenarioToMarkdown — compact variant (the report's copy button)", ()
       scenario({ status: "failed", errorMessage: "expected 30 got 40", steps: STEPS }),
       { variant: "compact" },
     );
+
     expect(md).toMatch(/^## Caps the discount at 30 percent _\(failed\)_\n/);
     expect(md).toContain("1. **Given** a cart with 3 items");
     expect(md).toContain("2. **Then** the discount is capped — **failed**");
@@ -92,6 +95,7 @@ describe("scenarioToMarkdown — compact variant (the report's copy button)", ()
       }),
       { variant: "compact", meta: ["- Status: passed"] },
     );
+
     expect(md).not.toContain("## Steps");
     expect(md).not.toContain("## Docs");
     expect(md).not.toContain("a long design note");
@@ -125,6 +129,7 @@ describe("docEntryToMarkdown", () => {
       rows: [["one\ntwo"]],
       phase: "runtime",
     });
+
     expect(lines).toContain("| a\\|b |");
     expect(lines).toContain("| one two |");
   });
@@ -136,6 +141,7 @@ describe("docEntryToMarkdown", () => {
       phase: "static",
       children: [{ kind: "note", text: "child", phase: "static" }],
     });
+
     expect(lines).toEqual(["parent", "", "child"]);
   });
 });
@@ -182,6 +188,7 @@ describe("state docs", () => {
         ],
       }),
     );
+
     expect(md).toContain("items[0].qty: 1 → 2");
     expect(md).toContain('+ coupon: "SAVE10"');
     // First capture renders no diff lines — the summary appears exactly once.
@@ -217,6 +224,7 @@ describe("state docs", () => {
         ],
       }),
     );
+
     // Unlabeled lane diffs 9 → 10; the Basket lane never diffs against it.
     expect(md).toContain("qty: 9 → 10");
     expect(md).not.toContain("qty: 1 → 10");

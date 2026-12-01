@@ -9,7 +9,7 @@ describe("mergeStepResults stepId matching", () => {
       { index: 1, stepId: "step-b", status: "passed", durationMs: 0 as const },
     ];
 
-    const merged = mergeStepResults(derived as StepResult[], [
+    const merged = mergeStepResults(derived as Array<StepResult>, [
       { stepId: "step-a", status: "failed", durationMs: 42, errorMessage: "boom" },
     ]);
 

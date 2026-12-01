@@ -7,7 +7,7 @@ export async function resolvePlan(
   _deps: unknown,
 ): Promise<Plan> {
   const { facts, flags } = args;
-  const ops: Op[] = [];
+  const ops: Array<Op> = [];
   const hasVitest = flags.frameworks.includes('vitest');
   const hasPlaywright = flags.frameworks.includes('playwright');
   const hasJest = flags.frameworks.includes('jest');
@@ -36,6 +36,7 @@ export async function resolvePlan(
       const vitestDeps = ['vitest', 'executable-stories-vitest', 'executable-stories-formatters'];
       const missing = vitestDeps.filter((dep) => !facts.hasDependency(target, dep));
       missing.forEach((dep) => installDeps.add(dep));
+
       if (!facts.hasExistingVitestConfig(target) || flags.force) {
         ops.push({
           kind: 'write',
@@ -44,6 +45,7 @@ export async function resolvePlan(
           contents: await renderTemplate('vitest-config.ts'),
         });
       }
+
       ops.push({
         kind: 'write',
         target,
@@ -53,10 +55,12 @@ export async function resolvePlan(
       const scriptName = unitScriptConflicts ? 'test:stories:vitest' : 'test';
       ops.push({ kind: 'patch-package-json', target, scripts: { [scriptName]: 'vitest run' } });
     }
+
     if (hasPlaywright) {
       const pwDeps = ['@playwright/test', 'executable-stories-playwright', 'executable-stories-formatters'];
       const missing = pwDeps.filter((dep) => !facts.hasDependency(target, dep));
       missing.forEach((dep) => installDeps.add(dep));
+
       if (!facts.hasExistingPlaywrightConfig(target) || flags.force) {
         ops.push({
           kind: 'write',
@@ -65,6 +69,7 @@ export async function resolvePlan(
           contents: await renderTemplate('playwright-config.ts'),
         });
       }
+
       ops.push({
         kind: 'write',
         target,
@@ -74,10 +79,12 @@ export async function resolvePlan(
       const scriptName = e2eScriptConflicts ? 'test:e2e:playwright' : 'test:e2e';
       ops.push({ kind: 'patch-package-json', target, scripts: { [scriptName]: 'playwright test' } });
     }
+
     if (hasJest) {
       const jestDeps = ['jest', '@jest/globals', 'ts-jest', 'executable-stories-jest', 'executable-stories-formatters'];
       const missing = jestDeps.filter((dep) => !facts.hasDependency(target, dep));
       missing.forEach((dep) => installDeps.add(dep));
+
       if (!facts.hasExistingJestConfig(target) || flags.force) {
         ops.push({
           kind: 'write',
@@ -86,6 +93,7 @@ export async function resolvePlan(
           contents: await renderTemplate('jest-config.mjs'),
         });
       }
+
       ops.push({
         kind: 'write',
         target,
@@ -95,10 +103,12 @@ export async function resolvePlan(
       const scriptName = unitScriptConflicts ? 'test:stories:jest' : 'test';
       ops.push({ kind: 'patch-package-json', target, scripts: { [scriptName]: 'jest --config jest.config.mjs' } });
     }
+
     if (hasCypress) {
       const cypressDeps = ['cypress', 'executable-stories-cypress', 'executable-stories-formatters'];
       const missing = cypressDeps.filter((dep) => !facts.hasDependency(target, dep));
       missing.forEach((dep) => installDeps.add(dep));
+
       if (!facts.hasExistingCypressConfig(target) || flags.force) {
         ops.push({
           kind: 'write',
@@ -107,6 +117,7 @@ export async function resolvePlan(
           contents: await renderTemplate('cypress-config.ts'),
         });
       }
+
       ops.push({
         kind: 'write',
         target,
@@ -130,6 +141,7 @@ export async function resolvePlan(
         message: `Both Vitest and Jest selected in ${target}; writing test:stories:* scripts to avoid test script collisions.`,
       });
     }
+
     if (e2eScriptConflicts) {
       ops.push({
         kind: 'note',
@@ -137,6 +149,7 @@ export async function resolvePlan(
         message: `Both Playwright and Cypress selected in ${target}; writing test:e2e:* scripts to avoid test:e2e collisions.`,
       });
     }
+
     if (unitSampleConflicts) {
       ops.push({
         kind: 'note',

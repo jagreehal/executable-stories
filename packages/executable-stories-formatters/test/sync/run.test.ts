@@ -12,33 +12,41 @@ import { createRawRun } from "../fixtures/raw-runs/basic";
 interface Harness {
   deps: Partial<SyncCliDeps>;
   written: Map<string, string>;
-  out: string[];
-  err: string[];
-  requests: string[];
+  out: Array<string>;
+  err: Array<string>;
+  requests: Array<string>;
 }
 
-function harness(options: { cases?: unknown[]; env?: Record<string, string | undefined> } = {}): Harness {
+function harness(options: { cases?: Array<unknown>; env?: Record<string, string | undefined> } = {}): Harness {
   const written = new Map<string, string>();
-  const out: string[] = [];
-  const err: string[] = [];
-  const requests: string[] = [];
+  const out: Array<string> = [];
+  const err: Array<string> = [];
+  const requests: Array<string> = [];
 
   const fetchFn = (async (input: RequestInfo | URL) => {
     const url = String(input);
     requests.push(url);
+
     if (url.includes("get_cases/")) {
       return new Response(JSON.stringify({ cases: options.cases ?? [] }), { status: 200 });
     }
+
     if (url.includes("add_case/")) {
       return new Response(JSON.stringify({ id: 501, title: "created" }), { status: 200 });
     }
+
     if (url.includes("update_case/")) {
       return new Response(JSON.stringify({ id: 501, title: "created" }), { status: 200 });
     }
-    if (url.includes("add_run/")) return new Response(JSON.stringify({ id: 9 }), { status: 200 });
+
+    if (url.includes("add_run/")) {
+      return new Response(JSON.stringify({ id: 9 }), { status: 200 });
+    }
+
     if (url.includes("add_results_for_cases/")) {
       return new Response(JSON.stringify([{ id: 1 }]), { status: 200 });
     }
+
     return new Response("{}", { status: 200 });
   }) as typeof globalThis.fetch;
 
@@ -206,12 +214,15 @@ describe("sync command", () => {
     const h = harness();
     h.deps.fetchFn = (async (input: RequestInfo | URL) => {
       const url = String(input);
+
       if (url.includes("get_cases/")) {
         return new Response(JSON.stringify({ cases: [] }), { status: 200 });
       }
+
       if (url.includes("add_case/")) {
         return new Response(JSON.stringify({ error: "Field :title is required." }), { status: 400 });
       }
+
       return new Response("{}", { status: 200 });
     }) as typeof globalThis.fetch;
 
@@ -229,10 +240,15 @@ describe("sync command", () => {
     const h = harness();
     h.deps.fetchFn = (async (input: RequestInfo | URL) => {
       const url = String(input);
+
       if (url.includes("get_cases/")) {
         return new Response(JSON.stringify({ cases: [] }), { status: 200 });
       }
-      if (url.includes("add_case/")) return new Response("{}", { status: 500 });
+
+      if (url.includes("add_case/")) {
+        return new Response("{}", { status: 500 });
+      }
+
       return new Response("{}", { status: 200 });
     }) as typeof globalThis.fetch;
 

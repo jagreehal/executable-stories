@@ -9,7 +9,7 @@ type FrameworkFlagOpts = {
   cypress?: boolean;
 };
 
-export function resolveFrameworks(opts: FrameworkFlagOpts): Framework[] {
+export function resolveFrameworks(opts: FrameworkFlagOpts): Array<Framework> {
   const frameworks = new Set<Framework>();
 
   if (opts.all) {
@@ -24,10 +24,21 @@ export function resolveFrameworks(opts: FrameworkFlagOpts): Framework[] {
     frameworks.add('playwright');
   }
 
-  if (opts.vitest) frameworks.add('vitest');
-  if (opts.playwright) frameworks.add('playwright');
-  if (opts.jest) frameworks.add('jest');
-  if (opts.cypress) frameworks.add('cypress');
+  if (opts.vitest) {
+    frameworks.add('vitest');
+  }
+
+  if (opts.playwright) {
+    frameworks.add('playwright');
+  }
+
+  if (opts.jest) {
+    frameworks.add('jest');
+  }
+
+  if (opts.cypress) {
+    frameworks.add('cypress');
+  }
 
   return [...frameworks];
 }

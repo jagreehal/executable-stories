@@ -15,6 +15,7 @@ import { safeUrl } from "./url";
  */
 export function safeMarkdownHtml(markdown: string): string {
   const raw = marked.parse(markdown, { async: false }) as string;
+
   return raw
     .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "")
     .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, "")
@@ -35,10 +36,13 @@ export function safeMarkdownHtml(markdown: string): string {
  */
 export function dedent(text: string): string {
   const lines = text.replace(/\t/g, "  ").split("\n");
+
   const indents = lines
     .filter((line) => line.trim().length > 0)
     .map((line) => line.length - line.trimStart().length);
+
   const shortest = indents.length > 0 ? Math.min(...indents) : 0;
+
   return lines
     .map((line) => line.slice(shortest))
     .join("\n")

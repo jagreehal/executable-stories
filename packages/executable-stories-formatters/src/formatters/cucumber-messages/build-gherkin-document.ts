@@ -25,14 +25,14 @@ import { deterministicId, keywordToKeywordType } from "../../utils/cucumber-mess
  */
 export function buildGherkinDocumentEnvelopes(
   uri: string,
-  testCases: TestCaseResult[],
+  testCases: Array<TestCaseResult>,
   synthesized: SynthesizedFeature,
   salt: string
 ): { sourceEnvelope: Envelope; gherkinDocumentEnvelope: Envelope } {
   const { lineMap, featureName, featureTags, text } = synthesized;
 
   // Build feature-level tags
-  const featureTagNodes: Tag[] = featureTags.map((tag) => ({
+  const featureTagNodes: Array<Tag> = featureTags.map((tag) => ({
     location: {
       line: lineMap.featureTagLine ?? 1,
       column: undefined,
@@ -42,17 +42,20 @@ export function buildGherkinDocumentEnvelopes(
   }));
 
   // Build children (scenarios)
-  const children: FeatureChild[] = [];
+  const children: Array<FeatureChild> = [];
 
   for (const tc of testCases) {
     const scenarioName = tc.story.scenario;
     const scenarioInfo = lineMap.scenarios.get(scenarioName);
-    if (!scenarioInfo) continue;
+
+    if (!scenarioInfo) {
+      continue;
+    }
 
     const scenarioId = deterministicId("scenario", salt, uri, scenarioName);
 
     // Build scenario tags
-    const scenarioTags: Tag[] = tc.tags.map((tag) => ({
+    const scenarioTags: Array<Tag> = tc.tags.map((tag) => ({
       location: {
         line: lineMap.scenarioTagLines.get(scenarioName) ?? scenarioInfo.scenarioLine,
       },
@@ -63,10 +66,11 @@ export function buildGherkinDocumentEnvelopes(
     // An AST step keeps its own keyword type: And/But stay "Conjunction" here,
     // as they do in Gherkin's own parser. Inheriting the previous non-
     // conjunction type is a pickle concern, and resolvePickleStepTypes does it.
-    const steps: Step[] = tc.story.steps.map((step, i) => {
+    const steps: Array<Step> = tc.story.steps.map((step, i) => {
       const keyword = step.keyword as StepKeyword;
 
       const stepLine = scenarioInfo.stepLines.get(i) ?? 0;
+
       const astStep: Step = {
         location: { line: stepLine },
         keyword: `${keyword} `,
@@ -77,8 +81,14 @@ export function buildGherkinDocumentEnvelopes(
 
       // Convert doc entries to DocString/DataTable
       const { docString, dataTable } = buildStepArguments(step, stepLine);
-      if (docString) astStep.docString = docString;
-      if (dataTable) astStep.dataTable = dataTable;
+
+      if (docString) {
+        astStep.docString = docString;
+      }
+
+      if (dataTable) {
+        astStep.dataTable = dataTable;
+      }
 
       return astStep;
     });
@@ -130,19 +140,26 @@ function buildStepArguments(
   step: StoryStep,
   stepLine: number
 ): { docString?: DocString; dataTable?: DataTable } {
-  if (!step.docs || step.docs.length === 0) return {};
+  if (!step.docs || step.docs.length === 0) {
+    return {};
+  }
 
   // Look for table first (takes priority)
   const tableDocs = step.docs.filter((d): d is Extract<DocEntry, { kind: "table" }> => d.kind === "table");
+
   if (tableDocs.length > 0) {
     const table = tableDocs[0];
+
     return { dataTable: buildDataTable(table, stepLine + 1) };
   }
 
   // Look for doc-string-like entries
   for (const doc of step.docs) {
     const ds = docEntryToDocString(doc, stepLine + 1);
-    if (ds) return { docString: ds };
+
+    if (ds) {
+      return { docString: ds };
+    }
   }
 
   return {};
@@ -231,7 +248,7 @@ function buildDataTable(
   table: Extract<DocEntry, { kind: "table" }>,
   line: number
 ): DataTable {
-  const rows: TableRow[] = [];
+  const rows: Array<TableRow> = [];
 
   // Header row
   rows.push({

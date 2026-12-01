@@ -23,24 +23,31 @@ let harness: TestModelContext | undefined;
 async function renderReport() {
   const view = render(<ReportInteractive report={mixedReport} />);
   await act(async () => {});
+
   return view;
 }
 
 async function invoke(name: string, args: Record<string, unknown> = {}) {
   const tools = await document.modelContext!.getTools();
   const tool = tools.find((t) => t.name === name);
-  if (!tool) throw new Error(`tool not registered: ${name}`);
+
+  if (!tool) {
+    throw new Error(`tool not registered: ${name}`);
+  }
+
   let raw = "";
   // act(): the handler calls setState, and the assertions that follow read the
   // DOM it produces.
   await act(async () => {
     raw = await document.modelContext!.executeTool(tool, args);
   });
+
   return JSON.parse(raw) as Record<string, unknown>;
 }
 
 beforeEach(() => {
   Element.prototype.scrollIntoView = function () {};
+
   window.location.hash = "";
 });
 

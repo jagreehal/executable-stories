@@ -57,8 +57,8 @@ interface AdfMark {
 interface AdfNode {
   type: string;
   attrs?: Record<string, unknown>;
-  content?: AdfNode[];
-  marks?: AdfMark[];
+  content?: Array<AdfNode>;
+  marks?: Array<AdfMark>;
   text?: string;
   /** Only on the root doc node */
   version?: number;
@@ -91,13 +91,16 @@ export class ConfluenceFormatter {
 
   /** Build the ADF document tree. Returns the JS object (not stringified). */
   formatToAdf(run: TestRunResult): AdfNode {
-    const content: AdfNode[] = [];
+    const content: Array<AdfNode> = [];
 
     content.push(heading(1, [text(this.options.title)]));
 
     if (this.options.includeMetadata) {
       const metaTable = this.renderMetadataTable(run);
-      if (metaTable) content.push(metaTable);
+
+      if (metaTable) {
+        content.push(metaTable);
+      }
     }
 
     if (this.options.includeSummaryTable) {
@@ -123,6 +126,7 @@ export class ConfluenceFormatter {
   /** Format a test run as an ADF JSON string. */
   format(run: TestRunResult): string {
     const adf = this.formatToAdf(run);
+
     return this.options.pretty
       ? JSON.stringify(adf, null, 2)
       : JSON.stringify(adf);
@@ -135,12 +139,20 @@ export class ConfluenceFormatter {
   private renderMetadataTable(run: TestRunResult): AdfNode | null {
     const rows: Array<[string, string]> = [];
     rows.push(["Date", new Date(run.startedAtMs).toISOString()]);
-    if (run.packageVersion) rows.push(["Version", run.packageVersion]);
+
+    if (run.packageVersion) {
+      rows.push(["Version", run.packageVersion]);
+    }
+
     if (run.gitSha) {
       const shortSha = run.gitSha.length > 7 ? run.gitSha.slice(0, 7) : run.gitSha;
       rows.push(["Git SHA", shortSha]);
     }
-    if (rows.length === 0) return null;
+
+    if (rows.length === 0) {
+      return null;
+    }
+
     return table([
       tableRow([tableHeader("Key"), tableHeader("Value")]),
       ...rows.map(([k, v]) => tableRow([tableCell(k), tableCell(v)])),
@@ -149,10 +161,12 @@ export class ConfluenceFormatter {
 
   private renderSummaryTable(run: TestRunResult): AdfNode {
     const total = run.testCases.length;
+
     const steps = run.testCases.reduce(
       (acc, tc) => acc + tc.story.steps.length,
       0,
     );
+
     const passed = run.testCases.filter((tc) => tc.status === "passed").length;
     const failed = run.testCases.filter((tc) => tc.status === "failed").length;
     const skipped = run.testCases.filter((tc) => tc.status === "skipped").length;
@@ -184,36 +198,42 @@ export class ConfluenceFormatter {
   // Grouping
   // --------------------------------------------------------------------------
 
-  private renderByFile(content: AdfNode[], testCases: TestCaseResult[]): void {
+  private renderByFile(content: Array<AdfNode>, testCases: Array<TestCaseResult>): void {
     const byFile = groupBy(testCases, (tc) => tc.sourceFile);
+
     for (const [file, fileCases] of byFile) {
       content.push(heading(2, [codeInline(file)]));
       this.renderSuiteGroups(content, fileCases, 3);
     }
   }
 
-  private renderBySuite(content: AdfNode[], testCases: TestCaseResult[]): void {
+  private renderBySuite(content: Array<AdfNode>, testCases: Array<TestCaseResult>): void {
     this.renderSuiteGroups(content, testCases, 2);
   }
 
-  private renderFlat(content: AdfNode[], testCases: TestCaseResult[]): void {
+  private renderFlat(content: Array<AdfNode>, testCases: Array<TestCaseResult>): void {
     const sorted = this.sortCases(testCases);
-    for (const tc of sorted) this.renderScenario(content, tc);
+
+    for (const tc of sorted) {
+      this.renderScenario(content, tc);
+    }
   }
 
   private renderSuiteGroups(
-    content: AdfNode[],
-    testCases: TestCaseResult[],
+    content: Array<AdfNode>,
+    testCases: Array<TestCaseResult>,
     baseLevel: number,
   ): void {
     const bySuite = groupBy(testCases, (tc) => tc.titlePath.join(" - "));
     const entries = this.sortSuiteGroups([...bySuite.entries()]);
+
     for (const [suitePath, cases] of entries) {
       if (suitePath) {
         content.push(
           heading(clampHeadingLevel(baseLevel), [text(suitePath)]),
         );
       }
+
       for (const tc of this.sortCases(cases)) {
         this.renderScenario(content, tc);
       }
@@ -224,64 +244,90 @@ export class ConfluenceFormatter {
   // Scenario
   // --------------------------------------------------------------------------
 
-  private renderScenario(content: AdfNode[], tc: TestCaseResult): void {
+  private renderScenario(content: Array<AdfNode>, tc: TestCaseResult): void {
     const level = clampHeadingLevel(this.options.scenarioHeadingLevel);
-    const headingNodes: AdfNode[] = [];
+    const headingNodes: Array<AdfNode> = [];
+
     if (this.options.includeStatusIcons) {
       headingNodes.push(text(`${statusIcon(tc.status)} `));
     }
+
     headingNodes.push(text(tc.story.scenario));
     content.push(heading(level, headingNodes));
 
-    const metaChildren: AdfNode[] = [];
+    const metaChildren: Array<AdfNode> = [];
+
     if (tc.tags.length > 0) {
       metaChildren.push(text("Tags: ", strong()));
       tc.tags.forEach((t, i) => {
-        if (i > 0) metaChildren.push(text(", "));
+        if (i > 0) {
+          metaChildren.push(text(", "));
+        }
+
         metaChildren.push(codeInline(t));
       });
     }
+
     if (tc.story.tickets && tc.story.tickets.length > 0) {
-      if (metaChildren.length > 0) metaChildren.push(text(" | "));
+      if (metaChildren.length > 0) {
+        metaChildren.push(text(" | "));
+      }
+
       metaChildren.push(text("Tickets: ", strong()));
       tc.story.tickets.forEach((ticket, i) => {
-        if (i > 0) metaChildren.push(text(", "));
+        if (i > 0) {
+          metaChildren.push(text(", "));
+        }
+
         const url =
           ticket.url ??
           (this.options.ticketUrlTemplate
             ? this.options.ticketUrlTemplate.replace("{ticket}", ticket.id)
             : undefined);
+
         metaChildren.push(
           url ? link(ticket.id, url) : codeInline(ticket.id),
         );
       });
     }
+
     if (
       this.options.permalinkBaseUrl &&
       tc.sourceFile !== "unknown" &&
       tc.sourceFile
     ) {
-      if (metaChildren.length > 0) metaChildren.push(text(" | "));
+      if (metaChildren.length > 0) {
+        metaChildren.push(text(" | "));
+      }
+
       metaChildren.push(text("Source: ", strong()));
       const base = this.options.permalinkBaseUrl.replace(/\/$/, "");
+
       const url = `${base}/${tc.sourceFile}${
         tc.sourceLine > 0 ? `#L${tc.sourceLine}` : ""
       }`;
+
       metaChildren.push(link(tc.sourceFile, url));
     }
+
     if (metaChildren.length > 0) {
       content.push(paragraph(metaChildren));
     }
 
     if (tc.story.docs && tc.story.docs.length > 0) {
-      for (const doc of tc.story.docs) this.renderDocEntry(content, doc);
+      for (const doc of tc.story.docs) {
+        this.renderDocEntry(content, doc);
+      }
     }
 
     if (tc.story.steps.length > 0) {
       content.push(this.renderStepsList(tc.story.steps));
+
       for (const step of tc.story.steps) {
         if (step.docs && step.docs.length > 0) {
-          for (const doc of step.docs) this.renderDocEntry(content, doc);
+          for (const doc of step.docs) {
+            this.renderDocEntry(content, doc);
+          }
         }
       }
     }
@@ -294,6 +340,7 @@ export class ConfluenceFormatter {
       const errorContent =
         (tc.errorMessage ?? "") +
         (tc.errorStack ? `\n\n${tc.errorStack}` : "");
+
       content.push(
         panel("warning", [paragraph([text("Failure", strong())])]),
       );
@@ -301,14 +348,16 @@ export class ConfluenceFormatter {
     }
   }
 
-  private renderStepsList(steps: StoryStep[]): AdfNode {
+  private renderStepsList(steps: Array<StoryStep>): AdfNode {
     return {
       type: "bulletList",
       content: steps.map((step) => {
-        const children: AdfNode[] = [text(`${step.keyword} `, strong()), text(step.text)];
+        const children: Array<AdfNode> = [text(`${step.keyword} `, strong()), text(step.text)];
+
         if (step.mode && step.mode !== "normal") {
           children.push(text(` (${step.mode})`, em()));
         }
+
         return {
           type: "listItem",
           content: [paragraph(children)],
@@ -321,19 +370,26 @@ export class ConfluenceFormatter {
   // Doc entries
   // --------------------------------------------------------------------------
 
-  private renderDocEntry(content: AdfNode[], entry: DocEntry): void {
+  private renderDocEntry(content: Array<AdfNode>, entry: DocEntry): void {
     switch (entry.kind) {
       case "note":
         content.push(panel("info", [paragraph([text(entry.text)])]));
         break;
 
       case "tag": {
-        const kids: AdfNode[] = [];
+        const kids: Array<AdfNode> = [];
         entry.names.forEach((name, i) => {
-          if (i > 0) kids.push(text(" "));
+          if (i > 0) {
+            kids.push(text(" "));
+          }
+
           kids.push(codeInline(name));
         });
-        if (kids.length > 0) content.push(paragraph(kids));
+
+        if (kids.length > 0) {
+          content.push(paragraph(kids));
+        }
+
         break;
       }
 
@@ -342,6 +398,7 @@ export class ConfluenceFormatter {
           typeof entry.value === "string"
             ? entry.value
             : JSON.stringify(entry.value);
+
         content.push(
           paragraph([text(`${entry.label}: `, strong()), codeInline(val)]),
         );
@@ -352,6 +409,7 @@ export class ConfluenceFormatter {
         if (entry.label) {
           content.push(paragraph([text(entry.label, strong())]));
         }
+
         content.push(codeBlock(entry.content ?? "", entry.lang));
         break;
 
@@ -359,6 +417,7 @@ export class ConfluenceFormatter {
         if (entry.label) {
           content.push(paragraph([text(entry.label, strong())]));
         }
+
         content.push(
           table([
             tableRow(entry.columns.map((c) => tableHeader(c))),
@@ -377,20 +436,26 @@ export class ConfluenceFormatter {
         if (entry.title) {
           content.push(paragraph([text(entry.title, strong())]));
         }
+
         // Section markdown is rendered as a plain-text paragraph; deep markdown
         // parsing inside sections is out of scope for the ADF formatter.
         if (entry.markdown) {
           for (const para of entry.markdown.split(/\n{2,}/)) {
             const trimmed = para.trim();
-            if (trimmed) content.push(paragraph([text(trimmed)]));
+
+            if (trimmed) {
+              content.push(paragraph([text(trimmed)]));
+            }
           }
         }
+
         break;
 
       case "mermaid":
         if (entry.title) {
           content.push(paragraph([text(entry.title, strong())]));
         }
+
         content.push(codeBlock(entry.code ?? "", "mermaid"));
         break;
 
@@ -429,6 +494,7 @@ export class ConfluenceFormatter {
           );
           break;
         }
+
         content.push(paragraph([text(entry.title ?? "Embedded HTML", strong())]));
         content.push(codeBlock(entry.content ?? "", "html"));
         break;
@@ -458,29 +524,33 @@ export class ConfluenceFormatter {
   // Sorting
   // --------------------------------------------------------------------------
 
-  private sortCases(cases: TestCaseResult[]): TestCaseResult[] {
+  private sortCases(cases: Array<TestCaseResult>): Array<TestCaseResult> {
     if (this.options.sortScenarios === "alpha") {
       return [...cases].sort((a, b) =>
         a.story.scenario.localeCompare(b.story.scenario),
       );
     }
+
     if (this.options.sortScenarios === "source") {
       return [...cases].sort(bySourcePosition);
     }
+
     return cases;
   }
 
   private sortSuiteGroups(
-    entries: [string, TestCaseResult[]][],
-  ): [string, TestCaseResult[]][] {
+    entries: Array<[string, Array<TestCaseResult>]>,
+  ): Array<[string, Array<TestCaseResult>]> {
     if (this.options.sortScenarios === "alpha") {
       return entries.sort(([a], [b]) => a.localeCompare(b));
     }
+
     if (this.options.sortScenarios === "source") {
       return entries.sort(([, a], [, b]) => {
         return earliestSourceLine(a) - earliestSourceLine(b);
       });
     }
+
     return entries;
   }
 }
@@ -489,11 +559,13 @@ export class ConfluenceFormatter {
 // ADF node builders
 // ============================================================================
 
-function text(value: string, mark?: AdfMark | AdfMark[]): AdfNode {
+function text(value: string, mark?: AdfMark | Array<AdfMark>): AdfNode {
   const node: AdfNode = { type: "text", text: value };
+
   if (mark) {
     node.marks = Array.isArray(mark) ? mark : [mark];
   }
+
   return node;
 }
 
@@ -517,11 +589,11 @@ function link(label: string, href: string): AdfNode {
   return text(label, { type: "link", attrs: { href } });
 }
 
-function paragraph(content: AdfNode[]): AdfNode {
+function paragraph(content: Array<AdfNode>): AdfNode {
   return { type: "paragraph", content };
 }
 
-function heading(level: number, content: AdfNode[]): AdfNode {
+function heading(level: number, content: Array<AdfNode>): AdfNode {
   return {
     type: "heading",
     attrs: { level: clampHeadingLevel(level) },
@@ -539,12 +611,12 @@ function codeBlock(content: string, lang?: string): AdfNode {
 
 function panel(
   panelType: "info" | "note" | "warning" | "success" | "error",
-  content: AdfNode[],
+  content: Array<AdfNode>,
 ): AdfNode {
   return { type: "panel", attrs: { panelType }, content };
 }
 
-function table(rows: AdfNode[]): AdfNode {
+function table(rows: Array<AdfNode>): AdfNode {
   return {
     type: "table",
     attrs: { isNumberColumnEnabled: false, layout: "default" },
@@ -552,7 +624,7 @@ function table(rows: AdfNode[]): AdfNode {
   };
 }
 
-function tableRow(cells: AdfNode[]): AdfNode {
+function tableRow(cells: Array<AdfNode>): AdfNode {
   return { type: "tableRow", content: cells };
 }
 
@@ -569,8 +641,14 @@ function tableCell(value: string): AdfNode {
 // ============================================================================
 
 function clampHeadingLevel(level: number): 1 | 2 | 3 | 4 | 5 | 6 {
-  if (level < 1) return 1;
-  if (level > 6) return 6;
+  if (level < 1) {
+    return 1;
+  }
+
+  if (level > 6) {
+    return 6;
+  }
+
   return level as 1 | 2 | 3 | 4 | 5 | 6;
 }
 
@@ -590,17 +668,27 @@ function statusIcon(status: TestStatus): string {
 }
 
 function formatDuration(ms: number): string {
-  if (ms < 1000) return `${ms}ms`;
+  if (ms < 1000) {
+    return `${ms}ms`;
+  }
+
   return `${(ms / 1000).toFixed(2)}s`;
 }
 
-function groupBy<T, K>(items: T[], keyFn: (item: T) => K): Map<K, T[]> {
-  const map = new Map<K, T[]>();
+function groupBy<T, K>(items: Array<T>, keyFn: (item: T) => K): Map<K, Array<T>> {
+  const map = new Map<K, Array<T>>();
+
   for (const item of items) {
     const key = keyFn(item);
     const existing = map.get(key);
-    if (existing) existing.push(item);
-    else map.set(key, [item]);
+
+    if (existing) {
+      existing.push(item);
+    }
+    else {
+      map.set(key, [item]);
+    }
   }
+
   return map;
 }

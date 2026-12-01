@@ -7,7 +7,7 @@ const run = (id: string): TestRunResult =>
   ({ runId: id, testCases: [], startedAtMs: 0, finishedAtMs: 1, durationMs: 1, projectRoot: "/r" } as unknown as TestRunResult);
 
 /** A run with the given status tally. */
-const runWith = (statuses: string[]): TestRunResult =>
+const runWith = (statuses: Array<string>): TestRunResult =>
   ({
     runId: "r",
     testCases: statuses.map((status, i) => ({ id: `t${i}`, status })),

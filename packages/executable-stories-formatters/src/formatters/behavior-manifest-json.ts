@@ -8,21 +8,21 @@ export interface BehaviorManifest {
   runId: string;
   generatedAtMs: number;
   summary: ScenarioIndex["summary"];
-  sourceFiles: BehaviorSourceFile[];
-  tags: BehaviorTag[];
+  sourceFiles: Array<BehaviorSourceFile>;
+  tags: Array<BehaviorTag>;
   docCoverage: {
     scenariosWithDocs: number;
     scenariosWithoutDocs: number;
-    docKinds: string[];
+    docKinds: Array<string>;
   };
-  debugger: BehaviorDebuggerIssue[];
+  debugger: Array<BehaviorDebuggerIssue>;
 }
 
 export interface BehaviorSourceFile {
   path: string;
   scenarioCount: number;
   failed: number;
-  tags: string[];
+  tags: Array<string>;
 }
 
 export interface BehaviorTag {
@@ -55,6 +55,7 @@ export class BehaviorManifestJsonFormatter {
 
   format(run: TestRunResult): string {
     const manifest = this.toManifest(run);
+
     return this.pretty ? JSON.stringify(manifest, null, 2) : JSON.stringify(manifest);
   }
 }
@@ -64,7 +65,7 @@ export function toBehaviorManifest(report: StoryReport): BehaviorManifest {
   const bySource = new Map<string, BehaviorSourceFile>();
   const byTag = new Map<string, BehaviorTag>();
   const docKinds = new Set<string>();
-  const debuggerIssues: BehaviorDebuggerIssue[] = [];
+  const debuggerIssues: Array<BehaviorDebuggerIssue> = [];
 
   for (const scenario of index.scenarios) {
     const source = bySource.get(scenario.sourceFile) ?? {
@@ -73,8 +74,13 @@ export function toBehaviorManifest(report: StoryReport): BehaviorManifest {
       failed: 0,
       tags: [],
     };
+
     source.scenarioCount += 1;
-    if (scenario.status === "failed") source.failed += 1;
+
+    if (scenario.status === "failed") {
+      source.failed += 1;
+    }
+
     source.tags = [...new Set([...source.tags, ...scenario.tags])].sort();
     bySource.set(scenario.sourceFile, source);
 
@@ -84,9 +90,14 @@ export function toBehaviorManifest(report: StoryReport): BehaviorManifest {
       byTag.set(tag, tagEntry);
     }
 
-    for (const kind of scenario.docKinds) docKinds.add(kind);
+    for (const kind of scenario.docKinds) {
+      docKinds.add(kind);
+    }
+
     for (const step of scenario.steps) {
-      for (const kind of step.docKinds) docKinds.add(kind);
+      for (const kind of step.docKinds) {
+        docKinds.add(kind);
+      }
     }
 
     if (!scenarioHasDocs(scenario)) {
@@ -98,6 +109,7 @@ export function toBehaviorManifest(report: StoryReport): BehaviorManifest {
         message: "Scenario has no doc entries.",
       });
     }
+
     if (scenario.tags.length === 0) {
       debuggerIssues.push({
         severity: "warning",
@@ -107,6 +119,7 @@ export function toBehaviorManifest(report: StoryReport): BehaviorManifest {
         message: "Scenario has no tags.",
       });
     }
+
     if (scenario.covers.length === 0) {
       debuggerIssues.push({
         severity: "warning",
@@ -116,6 +129,7 @@ export function toBehaviorManifest(report: StoryReport): BehaviorManifest {
         message: "Scenario declares no covers (product-code paths), so code→scenario lookup cannot find it.",
       });
     }
+
     if (scenario.sourceLine === undefined) {
       debuggerIssues.push({
         severity: "warning",

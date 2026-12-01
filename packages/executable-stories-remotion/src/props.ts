@@ -7,9 +7,9 @@ import {
 /** One scene of a story video: a frame of the storyboard and the step lines it narrates. */
 export type StoryScene = {
   /** Step lines, keyword first ("Given a basket with one item"). Steps with no frame fold into the next scene. */
-  lines: string[];
+  lines: Array<string>;
   screenshot?: { src: string; alt?: string };
-  states: StoryboardStateCard[];
+  states: Array<StoryboardStateCard>;
   /** How long the scene stays on screen. Set it to the narration's length when you add `audio`. */
   seconds: number;
   /** Voiceover for the scene, as a URL or a `staticFile()` path. */
@@ -19,13 +19,13 @@ export type StoryScene = {
 export type StoryVideoProps = {
   title: string;
   feature: string;
-  scenes: StoryScene[];
+  scenes: Array<StoryScene>;
   /** Seconds the title card shows before the first scene. */
   titleSeconds: number;
 };
 
 /** Reading time for a scene: about 3 words a second, at least 2.5 seconds. */
-export const readingSeconds = (lines: string[]) =>
+export const readingSeconds = (lines: Array<string>) =>
   Math.max(2.5, 1 + lines.join(' ').split(/\s+/).length / 3);
 
 function findScenario(report: StoryReport, scenario: string) {
@@ -34,12 +34,15 @@ function findScenario(report: StoryReport, scenario: string) {
       (s) => s.id === scenario || s.title === scenario,
     );
 
-    if (found) return { feature, found };
+    if (found) {
+      return { feature, found };
+    }
   }
 
   const titles = report.features.flatMap((f) =>
     f.scenarios.map((s) => s.title),
   );
+
   throw new Error(
     `No scenario "${scenario}" in the report. Scenarios: ${titles.join(', ')}`,
   );
@@ -85,12 +88,13 @@ export function storyVideoProps({
 function toScenes(
   scenario: ReportScenario,
   resolveAsset: (path: string) => string,
-): StoryScene[] {
+): Array<StoryScene> {
   const frames = new Map(
     extractStoryboardFrames(scenario).map((f) => [f.stepIndex, f]),
   );
-  const scenes: StoryScene[] = [];
-  let pending: string[] = [];
+
+  const scenes: Array<StoryScene> = [];
+  let pending: Array<string> = [];
 
   for (const step of scenario.steps) {
     const line = `${step.keyword} ${step.text}`;

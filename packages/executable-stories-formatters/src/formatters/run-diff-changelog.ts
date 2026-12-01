@@ -11,7 +11,7 @@ export interface RunDiffChangelogOptions {
  * then what it repaired, broke, and dropped; refactors last because they
  * change no behavior.
  */
-const SECTIONS: Array<{ kinds: ScenarioChangeKind[]; heading: string }> = [
+const SECTIONS: Array<{ kinds: Array<ScenarioChangeKind>; heading: string }> = [
   { kinds: ["added"], heading: "New behavior" },
   { kinds: ["fixed"], heading: "Fixed" },
   { kinds: ["regressed"], heading: "Broken" },
@@ -21,17 +21,27 @@ const SECTIONS: Array<{ kinds: ScenarioChangeKind[]; heading: string }> = [
 ];
 
 function describeRun(run: TestRunResult): string {
-  const parts: string[] = [];
-  if (run.packageVersion) parts.push(run.packageVersion);
+  const parts: Array<string> = [];
+
+  if (run.packageVersion) {
+    parts.push(run.packageVersion);
+  }
+
   const sha = run.gitSha ?? run.ci?.commitSha;
-  if (sha) parts.push(`\`${sha.slice(0, 8)}\``);
+
+  if (sha) {
+    parts.push(`\`${sha.slice(0, 8)}\``);
+  }
+
   parts.push(new Date(run.startedAtMs).toISOString().slice(0, 10));
+
   return parts.join(" · ");
 }
 
 function scenarioLine(diff: ScenarioDiff): string {
   const title = diff.current?.scenario ?? diff.scenario;
   const source = `\`${diff.sourceFile}\``;
+
   switch (diff.kind) {
     case "renamed":
       return `- ${diff.baseline?.scenario ?? "?"} → **${title}** (${source})`;
@@ -65,29 +75,41 @@ export class RunDiffChangelogFormatter {
   }
 
   format(diff: RunDiffResult): string {
-    const lines: string[] = [];
+    const lines: Array<string> = [];
     lines.push(`# ${this.title}`);
     lines.push("");
     lines.push(`${describeRun(diff.baseline)} → ${describeRun(diff.current)}`);
-    if (diff.current.ci?.branch) lines.push(`Branch: \`${diff.current.ci.branch}\``);
+
+    if (diff.current.ci?.branch) {
+      lines.push(`Branch: \`${diff.current.ci.branch}\``);
+    }
+
     lines.push("");
 
     let hasEntries = false;
+
     for (const section of SECTIONS) {
       const scenarios = diff.scenarios.filter((s) => section.kinds.includes(s.kind));
-      if (scenarios.length === 0) continue;
+
+      if (scenarios.length === 0) {
+        continue;
+      }
+
       hasEntries = true;
 
       lines.push(`## ${section.heading} (${scenarios.length})`);
       lines.push("");
+
       for (const scenario of scenarios) {
         lines.push(scenarioLine(scenario));
+
         if (scenario.kind === "added" && scenario.current) {
           for (const step of scenario.current.steps) {
             lines.push(`  - _${step.keyword}_ ${step.text}`);
           }
         }
       }
+
       lines.push("");
     }
 

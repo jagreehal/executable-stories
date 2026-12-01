@@ -43,6 +43,7 @@ function run(): TestRunResult {
       otelSpans: [{ spanId: 'ffffffffffffffff', name: 'test', status: 'ok' }],
     },
   });
+
   return {
     projectRoot: '/repo',
     runId: 'r',
@@ -91,9 +92,11 @@ describe('parseOtelTraces', () => {
         ],
       },
     ]);
+
     const spans = parseOtelTraces(
       `${JSON.stringify(line)}\n${JSON.stringify(line)}\n`,
     );
+
     expect(spans).toHaveLength(2);
     expect(spans[0]).toMatchObject({
       traceId: TRACE_A,
@@ -113,9 +116,11 @@ describe('parseOtelTraces', () => {
   it('decodes base64 ids from protobuf-JSON encoders', () => {
     const traceId = Buffer.from(TRACE_A, 'hex').toString('base64');
     const spanId = Buffer.from('1'.repeat(16), 'hex').toString('base64');
+
     const [span] = parseOtelTraces(
       JSON.stringify(otlp('svc', [{ traceId, spanId, name: 'x' }])),
     );
+
     expect(span.traceId).toBe(TRACE_A);
     expect(span.spanId).toBe('1'.repeat(16));
   });
@@ -140,6 +145,7 @@ describe('parseOtelTraces', () => {
         },
       ],
     };
+
     expect(parseOtelTraces(JSON.stringify(readback))).toEqual([
       {
         traceId: TRACE_B,
@@ -289,6 +295,7 @@ describe('logs', () => {
         },
       ],
     };
+
     expect(parseOtelLogs(JSON.stringify(readback))).toEqual([
       {
         traceId: TRACE_B,
@@ -305,6 +312,7 @@ describe('logs', () => {
       run(),
       parseOtelLogs(JSON.stringify(otlpLogs)),
     );
+
     expect(attached).toBe(2);
     expect(joined.testCases[0].story.otelLogs?.map((l) => l.timeMs)).toEqual([
       1005, 1020,
@@ -329,10 +337,13 @@ describe('logs', () => {
       run(),
       parseOtelLogs(JSON.stringify(otlpLogs)),
     );
+
     const report = toStoryReport(joined);
+
     const scenario = report.features
       .flatMap((f) => f.scenarios)
       .find((s) => s.title === 'Checkout');
+
     expect(scenario?.otelLogs).toHaveLength(2);
   });
 });
@@ -361,6 +372,7 @@ describe('span events', () => {
         ]),
       ),
     )[0];
+
     expect(otlpSpan.events).toEqual([
       {
         name: 'exception',
@@ -392,6 +404,7 @@ describe('span events', () => {
         ],
       }),
     )[0];
+
     expect(devtoolsSpan.events).toEqual([
       { name: 'console.error', timeMs: 1601, attributes: { 'console.message': 'boom' } },
       { name: 'console.warning', timeMs: 1602 },
@@ -402,6 +415,7 @@ describe('span events', () => {
     const [span] = parseOtelTraces(
       JSON.stringify(otlp('web', [{ traceId: TRACE_A, spanId: '8'.repeat(16), name: 'quiet' }])),
     );
+
     expect(span).not.toHaveProperty('events');
   });
 });
@@ -411,16 +425,21 @@ describe('span kind', () => {
     const [server] = parseOtelTraces(
       JSON.stringify(otlp('api', [{ traceId: TRACE_A, spanId: '9'.repeat(16), name: 'POST /orders', kind: 2 }])),
     );
+
     expect(server.kind).toBe('server');
+
     const [client] = parseOtelTraces(
       JSON.stringify({
         traces: [{ spans: [{ traceId: TRACE_A, spanId: 'a'.repeat(16), name: 'call', kind: 'CLIENT', status: { code: 'UNSET' } }] }],
       }),
     );
+
     expect(client.kind).toBe('client');
+
     const [unspecified] = parseOtelTraces(
       JSON.stringify(otlp('api', [{ traceId: TRACE_A, spanId: 'b'.repeat(16), name: 'x', kind: 0 }])),
     );
+
     expect(unspecified).not.toHaveProperty('kind');
   });
 });

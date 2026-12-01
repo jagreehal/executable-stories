@@ -8,7 +8,7 @@ import type { TestRunResult } from "executable-stories-core/types/test-result";
  * not in one renderer, so the HTML report, the Astro pages and the JSON
  * contract cannot disagree about where a ticket points.
  */
-function runWithTickets(tickets: { id: string; url?: string }[]): TestRunResult {
+function runWithTickets(tickets: Array<{ id: string; url?: string }>): TestRunResult {
   return {
     runId: "r1",
     startedAtMs: 0,

@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 
 const MAX_LINKS = 5;
 
-function ScenarioLinks({ scenarios, tone }: { scenarios: ScenarioRef[]; tone: string }) {
+function ScenarioLinks({ scenarios, tone }: { scenarios: Array<ScenarioRef>; tone: string }) {
   return (
     <>
       {scenarios.slice(0, MAX_LINKS).map((s, i) => (
@@ -35,12 +35,19 @@ export function ReportLastRunDelta({
   history: ScenarioHistoryMap | undefined;
   report: StoryReport;
 }) {
-  if (!history) return null;
+  if (!history) {
+    return null;
+  }
+
   const scenarios = report.features.flatMap((f) => f.scenarios.map((s) => ({ id: s.id, title: s.title })));
   const delta = diffSinceLastRun(history, scenarios);
-  if (!delta) return null;
+
+  if (!delta) {
+    return null;
+  }
 
   const { newlyFailing, newlyPassing, added } = delta;
+
   if (newlyFailing.length === 0 && newlyPassing.length === 0 && added.length === 0) {
     return (
       <p className="text-xs text-muted-foreground" data-testid="es-last-run-delta">

@@ -18,7 +18,7 @@ import { formatDuration } from "executable-stories-core/utils/duration";
 import { failingComparison, failingScenarioMessage } from "./scenario-failure";
 
 export interface CheckArgs {
-  testCases: TestCaseResult[];
+  testCases: Array<TestCaseResult>;
   /** Baseline scenario statuses keyed by scenario id, for regressed/fixed deltas. */
   baseline?: Map<string, TestStatus>;
   /** Per-scenario time budget. Scenarios above it are named (see {@link CheckSlow}). */
@@ -42,7 +42,7 @@ export interface CheckFailure {
   scenario: string;
   /** `sourceFile:sourceLine` */
   location: string;
-  steps: CheckStep[];
+  steps: Array<CheckStep>;
   /** Failing step's error if isolated, else the scenario-level error. */
   errorMessage?: string;
   /** Expected value of the failed assertion, when the host reports one. */
@@ -50,8 +50,8 @@ export interface CheckFailure {
   /** Actual value of the failed assertion, when the host reports one. */
   actual?: string;
   /** Product-code paths/globs this scenario exercises (what to fix). */
-  covers: string[];
-  tickets: string[];
+  covers: Array<string>;
+  tickets: Array<string>;
   /** True when this scenario was passing in the baseline run. */
   regressed: boolean;
 }
@@ -67,7 +67,7 @@ export interface CheckTurnedOff {
   /** `sourceFile:sourceLine` */
   location: string;
   status: "skipped" | "pending";
-  tickets: string[];
+  tickets: Array<string>;
 }
 
 /**
@@ -90,11 +90,11 @@ export interface CheckReport {
     skipped: number;
     pending: number;
   };
-  failures: CheckFailure[];
+  failures: Array<CheckFailure>;
   /** Scenarios switched off — named, not just counted (see {@link CheckTurnedOff}). */
-  turnedOff: CheckTurnedOff[];
+  turnedOff: Array<CheckTurnedOff>;
   /** Scenarios over `--max-duration`, longest first. Empty without a budget. */
-  overBudget: CheckSlow[];
+  overBudget: Array<CheckSlow>;
   /** The budget those scenarios broke, for the message that names it. */
   maxDurationMs?: number;
   /** Count of scenarios that went passed → failed vs. the baseline. */
@@ -128,25 +128,35 @@ export function buildCheck(args: CheckArgs, _deps: CheckDeps = {}): CheckReport 
 
   let regressed = 0;
   let fixed = 0;
+
   if (baseline) {
     for (const tc of testCases) {
       const before = baseline.get(tc.id);
-      if (before === "passed" && tc.status === "failed") regressed += 1;
-      if (before === "failed" && tc.status === "passed") fixed += 1;
+
+      if (before === "passed" && tc.status === "failed") {
+        regressed += 1;
+      }
+
+      if (before === "failed" && tc.status === "passed") {
+        fixed += 1;
+      }
     }
   }
 
-  const failures: CheckFailure[] = testCases
+  const failures: Array<CheckFailure> = testCases
     .filter((tc) => tc.status === "failed")
     .map((tc) => toFailure(tc, baseline))
     // Regressions first (most actionable: an edit just broke a green scenario),
     // then stable by source location for deterministic output.
     .sort((a, b) => {
-      if (a.regressed !== b.regressed) return a.regressed ? -1 : 1;
+      if (a.regressed !== b.regressed) {
+        return a.regressed ? -1 : 1;
+      }
+
       return a.location.localeCompare(b.location);
     });
 
-  const turnedOff: CheckTurnedOff[] = testCases
+  const turnedOff: Array<CheckTurnedOff> = testCases
     .filter(
       (tc) =>
         (tc.status === "skipped" || tc.status === "pending") && tc.rawStatus !== "todo",
@@ -160,7 +170,7 @@ export function buildCheck(args: CheckArgs, _deps: CheckDeps = {}): CheckReport 
     }))
     .sort((a, b) => a.location.localeCompare(b.location));
 
-  const overBudget: CheckSlow[] =
+  const overBudget: Array<CheckSlow> =
     maxDurationMs === undefined
       ? []
       : testCases
@@ -193,7 +203,7 @@ function toFailure(
     tc.stepResults.filter((s) => s.status === "failed").map((s) => s.index),
   );
 
-  const steps: CheckStep[] = tc.story.steps.map((step, index) => ({
+  const steps: Array<CheckStep> = tc.story.steps.map((step, index) => ({
     keyword: step.keyword,
     text: step.text,
     failed: failedIndexes.has(index),
@@ -227,16 +237,28 @@ function renderCheckText(report: CheckReport): string {
 
   // One-line headline. Success is compressed to counts — no per-scenario noise.
   const headlineParts = [`${ICON_PASS} ${summary.passed} passed`];
-  if (summary.failed > 0) headlineParts.push(`${ICON_FAIL} ${summary.failed} failed`);
-  if (summary.skipped > 0) headlineParts.push(`${ICON_SKIP} ${summary.skipped} skipped`);
-  if (summary.pending > 0) headlineParts.push(`${ICON_PENDING} ${summary.pending} pending`);
+
+  if (summary.failed > 0) {
+    headlineParts.push(`${ICON_FAIL} ${summary.failed} failed`);
+  }
+
+  if (summary.skipped > 0) {
+    headlineParts.push(`${ICON_SKIP} ${summary.skipped} skipped`);
+  }
+
+  if (summary.pending > 0) {
+    headlineParts.push(`${ICON_PENDING} ${summary.pending} pending`);
+  }
+
   const headline = `${headlineParts.join("   ")}   (${summary.total} scenarios)`;
 
   if (failures.length === 0) {
     const lines = [headline];
+
     if (report.comparedToBaseline && report.fixed > 0) {
       lines.push(`${ICON_PASS} ${report.fixed} fixed since baseline.`);
     }
+
     // "Green" has to mean the whole pack ran. A run with scenarios switched
     // off is green about less than it looks, so say which ones.
     lines.push(
@@ -246,6 +268,7 @@ function renderCheckText(report: CheckReport): string {
     );
     lines.push(...turnedOffLines(report.turnedOff));
     lines.push(...overBudgetLines(report));
+
     return lines.join("\n").trimEnd();
   }
 
@@ -254,28 +277,43 @@ function renderCheckText(report: CheckReport): string {
   for (const f of failures) {
     lines.push(`${ICON_FAIL} ${f.scenario}${f.regressed ? "  (regressed)" : ""}`);
     lines.push(`  ${f.location}`);
+
     for (const step of f.steps) {
       const marker = step.failed ? `  ${ICON_FAIL} ` : "    ";
       lines.push(`${marker}${step.keyword} ${step.text}`);
     }
+
     if (f.errorMessage) {
       // Keep the error to its first line in text mode; full detail lives in JSON.
       const firstLine = f.errorMessage.split("\n")[0];
       lines.push(`    → ${firstLine}`);
     }
-    if (f.expected !== undefined) lines.push(`      expected: ${f.expected.split("\n")[0]}`);
-    if (f.actual !== undefined) lines.push(`      actual:   ${f.actual.split("\n")[0]}`);
+
+    if (f.expected !== undefined) {
+      lines.push(`      expected: ${f.expected.split("\n")[0]}`);
+    }
+
+    if (f.actual !== undefined) {
+      lines.push(`      actual:   ${f.actual.split("\n")[0]}`);
+    }
+
     if (f.covers.length > 0) {
       lines.push(`  covers: ${f.covers.join(", ")}`);
     }
+
     if (f.tickets.length > 0) {
       lines.push(`  ticket: ${f.tickets.join(", ")}`);
     }
+
     lines.push("");
   }
 
   lines.push(...turnedOffLines(report.turnedOff));
-  if (report.turnedOff.length > 0) lines.push("");
+
+  if (report.turnedOff.length > 0) {
+    lines.push("");
+  }
+
   lines.push(...overBudgetLines(report));
 
   // Retained signal: what changed since the baseline.
@@ -283,9 +321,11 @@ function renderCheckText(report: CheckReport): string {
     if (report.regressed > 0) {
       lines.push(`${ICON_WARN} ${report.regressed} regressed since baseline (was passing).`);
     }
+
     if (report.fixed > 0) {
       lines.push(`${ICON_PASS} ${report.fixed} fixed since baseline.`);
     }
+
     if (report.regressed === 0 && report.fixed === 0) {
       lines.push("No status changes vs. baseline.");
     }
@@ -300,21 +340,31 @@ function renderCheckText(report: CheckReport): string {
  * still reads green. A ticket next to each one is what makes the list
  * reviewable; missing tickets are called out rather than left blank.
  */
-function overBudgetLines(report: CheckReport): string[] {
-  if (report.overBudget.length === 0 || report.maxDurationMs === undefined) return [];
+function overBudgetLines(report: CheckReport): Array<string> {
+  if (report.overBudget.length === 0 || report.maxDurationMs === undefined) {
+    return [];
+  }
+
   const budget = formatDuration(report.maxDurationMs);
+
   const lines = [
     `${ICON_WARN} ${report.overBudget.length} scenario${report.overBudget.length === 1 ? " is" : "s are"} over the ${budget} budget:`,
   ];
+
   for (const s of report.overBudget) {
     lines.push(`  ${formatDuration(s.durationMs)}  ${s.scenario}  (${s.location})`);
   }
+
   return lines;
 }
 
-function turnedOffLines(turnedOff: CheckTurnedOff[]): string[] {
-  if (turnedOff.length === 0) return [];
+function turnedOffLines(turnedOff: Array<CheckTurnedOff>): Array<string> {
+  if (turnedOff.length === 0) {
+    return [];
+  }
+
   const lines = ["", `${ICON_WARN} ${turnedOff.length} turned off (not validated):`];
+
   for (const t of turnedOff) {
     const icon = t.status === "skipped" ? ICON_SKIP : ICON_PENDING;
     lines.push(`  ${icon} ${t.scenario}`);
@@ -322,5 +372,6 @@ function turnedOffLines(turnedOff: CheckTurnedOff[]): string[] {
       `    ${t.location}  ${t.tickets.length > 0 ? `ticket: ${t.tickets.join(", ")}` : "no ticket"}`,
     );
   }
+
   return lines;
 }

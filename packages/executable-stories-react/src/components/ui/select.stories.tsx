@@ -12,6 +12,7 @@ const meta: Meta<typeof Select> = {
   title: "UI/Select",
   component: Select,
 };
+
 export default meta;
 
 type Story = StoryObj<typeof Select>;

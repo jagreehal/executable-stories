@@ -6,9 +6,11 @@ const meta: Meta<typeof FileTreeBlock> = {
   title: "Doc/NarrativeBlocks",
   component: FileTreeBlock,
 };
+
 export default meta;
 
 type FileTreeStory = StoryObj<typeof FileTreeBlock>;
+
 type DataModelStory = StoryObj<typeof DataModelBlock>;
 
 // The shape of a change: which files moved, and how. Directories are derived

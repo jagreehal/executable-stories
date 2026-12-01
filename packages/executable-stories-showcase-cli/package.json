@@ -30,8 +30,7 @@
   "scripts": {
     "build": "tsup && tsc -p tsconfig.json --noEmit false --declaration --emitDeclarationOnly --outDir dist",
     "dev": "tsup --watch",
-    "type-check": "tsc --noEmit",
-    "lint": "eslint ."
+    "type-check": "tsc --noEmit"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.3.0",
@@ -56,7 +55,6 @@
     "@ffmpeg-installer/ffmpeg": "^1.1.0",
     "@playwright/test": "1.64.1",
     "@types/node": "^26.6.6",
-    "eslint-config-executable-stories": "workspace:*",
     "tsup": "^9.0.0",
     "typescript": "~6.0.3"
   },

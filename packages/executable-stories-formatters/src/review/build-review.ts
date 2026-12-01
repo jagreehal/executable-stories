@@ -45,20 +45,30 @@ const INTENT_SECTION_TITLE = /\b(why|intent|approach|rationale|reasoning)\b/i;
 
 /** Recursively find the first doc entry (including children) matching a predicate. */
 function findDoc(
-  docs: DocEntry[] | undefined,
+  docs: Array<DocEntry> | undefined,
   predicate: (doc: DocEntry) => boolean
 ): DocEntry | undefined {
-  if (!docs) return undefined;
-  for (const doc of docs) {
-    if (predicate(doc)) return doc;
-    const nested = findDoc(doc.children, predicate);
-    if (nested) return nested;
+  if (!docs) {
+    return undefined;
   }
+
+  for (const doc of docs) {
+    if (predicate(doc)) {
+      return doc;
+    }
+
+    const nested = findDoc(doc.children, predicate);
+
+    if (nested) {
+      return nested;
+    }
+  }
+
   return undefined;
 }
 
 function anyDoc(
-  docs: DocEntry[] | undefined,
+  docs: Array<DocEntry> | undefined,
   predicate: (doc: DocEntry) => boolean
 ): boolean {
   return findDoc(docs, predicate) !== undefined;
@@ -67,15 +77,23 @@ function anyDoc(
 /** Pull the intent/approach narrative from a "Why"-style section, falling back to a note. */
 function extractIntent(testCase: TestCaseResult): string | undefined {
   const docs = testCase.story.docs;
+
   const section = findDoc(
     docs,
     (d): d is Extract<DocEntry, { kind: "section" }> =>
       d.kind === "section" && INTENT_SECTION_TITLE.test(d.title)
   );
-  if (section && section.kind === "section") return section.markdown;
+
+  if (section && section.kind === "section") {
+    return section.markdown;
+  }
 
   const note = findDoc(docs, (d) => d.kind === "note");
-  if (note && note.kind === "note") return note.text;
+
+  if (note && note.kind === "note") {
+    return note.text;
+  }
+
   return undefined;
 }
 
@@ -84,7 +102,11 @@ function hasScreenshot(testCase: TestCaseResult): boolean {
   if (testCase.attachments.some((a) => a.mediaType.startsWith("image/"))) {
     return true;
   }
-  if (anyDoc(testCase.story.docs, (d) => d.kind === "screenshot")) return true;
+
+  if (anyDoc(testCase.story.docs, (d) => d.kind === "screenshot")) {
+    return true;
+  }
+
   return testCase.story.steps.some((step) =>
     anyDoc(step.docs, (d) => d.kind === "screenshot")
   );
@@ -104,7 +126,7 @@ function hasOtelTrace(testCase: TestCaseResult): boolean {
 export function gradeEvidence(
   testCase: TestCaseResult,
   audience: ReviewAudience
-): { strength: EvidenceStrength; reasons: string[] } {
+): { strength: EvidenceStrength; reasons: Array<string> } {
   if (testCase.status !== "passed") {
     return {
       strength: "none",
@@ -130,31 +152,51 @@ export function gradeEvidence(
   const mutation = ev?.mutationScorePct;
   const changedCov = ev?.changedLineCoveragePct;
 
-  const strong: string[] = [];
+  const strong: Array<string> = [];
+
   if (ev?.failingFirstVerified) {
     strong.push("failing-first verified (red on base ref, green on head)");
   }
+
   if (typeof mutation === "number" && mutation >= 80) {
     strong.push(`mutation score ${mutation}% (≥80%)`);
   }
+
   if (screenshot && otel) {
     strong.push("backed by screenshot + OTEL trace");
   } else if (audience === "stakeholder" && (screenshot || otel)) {
     strong.push(`stakeholder proof: ${screenshot ? "screenshot" : "OTEL trace"}`);
   }
-  if (strong.length > 0) return { strength: "strong", reasons: strong };
 
-  const moderate: string[] = [];
-  if (screenshot) moderate.push("screenshot attached");
-  if (otel) moderate.push("OTEL trace attached");
+  if (strong.length > 0) {
+    return { strength: "strong", reasons: strong };
+  }
+
+  const moderate: Array<string> = [];
+
+  if (screenshot) {
+    moderate.push("screenshot attached");
+  }
+
+  if (otel) {
+    moderate.push("OTEL trace attached");
+  }
+
   if (typeof mutation === "number" && mutation >= 50) {
     moderate.push(`mutation score ${mutation}%`);
   }
+
   if (typeof changedCov === "number" && changedCov >= 80) {
     moderate.push(`changed-line coverage ${changedCov}%`);
   }
-  if (isIntegration) moderate.push("integration-level test");
-  if (moderate.length > 0) return { strength: "moderate", reasons: moderate };
+
+  if (isIntegration) {
+    moderate.push("integration-level test");
+  }
+
+  if (moderate.length > 0) {
+    return { strength: "moderate", reasons: moderate };
+  }
 
   return {
     strength: "weak",
@@ -166,7 +208,7 @@ export function gradeEvidence(
 
 function toClaim(
   testCase: TestCaseResult,
-  changedSourcePaths: string[]
+  changedSourcePaths: Array<string>
 ): ReviewClaim {
   const audience = deriveAudience(testCase.sourceFile, testCase.tags);
   const changeType = deriveChangeType(testCase.tags);
@@ -175,6 +217,7 @@ function toClaim(
   // Colocated-filename correlation: a test covers a changed source file when the
   // test's base path (infix stripped) matches the source file's base path.
   const key = testBaseKey(testCase.sourceFile);
+
   const coversFiles = changedSourcePaths.filter(
     (path) => sourceBaseKey(path) === key
   );
@@ -195,9 +238,13 @@ function toClaim(
   };
 }
 
-function bandFor(claims: ReviewClaim[]): ChangedFileReview["band"] {
-  if (claims.length === 0) return "uncovered";
+function bandFor(claims: Array<ReviewClaim>): ChangedFileReview["band"] {
+  if (claims.length === 0) {
+    return "uncovered";
+  }
+
   const maxRank = Math.max(...claims.map((c) => STRENGTH_RANK[c.strength]));
+
   return maxRank >= STRENGTH_RANK.moderate ? "covered" : "weak";
 }
 
@@ -219,6 +266,7 @@ function buildCodeDiff(
 ): CodeDiffEvidence {
   const files = parseUnifiedDiff(input.patch);
   const byId = new Map(run.testCases.map((tc) => [tc.id, tc]));
+
   return {
     title: input.title,
     patch: input.patch,
@@ -235,6 +283,7 @@ function buildCodeDiff(
         : { state: annotation.unresolved ?? ("orphaned" as const) },
       scenarios: (annotation.scenarioIds ?? []).map((id) => {
         const testCase = byId.get(id);
+
         return testCase
           ? {
               id,
@@ -264,12 +313,14 @@ export function buildReview(
   const changedSource = context.changedFiles.filter((f) =>
     isReviewableSource(f.path)
   );
+
   const changedSourcePaths = changedSource.map((f) => f.path);
 
   const claims = run.testCases.map((tc) => toClaim(tc, changedSourcePaths));
 
-  const changedFiles: ChangedFileReview[] = changedSource.map((file) => {
+  const changedFiles: Array<ChangedFileReview> = changedSource.map((file) => {
     const covering = claims.filter((c) => c.coversFiles.includes(file.path));
+
     return {
       path: file.path,
       changeKind: file.changeKind,
@@ -287,20 +338,25 @@ export function buildReview(
     if (AUDIENCE_ORDER[a.audience] !== AUDIENCE_ORDER[b.audience]) {
       return AUDIENCE_ORDER[a.audience] - AUDIENCE_ORDER[b.audience];
     }
+
     if (STRENGTH_RANK[a.strength] !== STRENGTH_RANK[b.strength]) {
       return STRENGTH_RANK[a.strength] - STRENGTH_RANK[b.strength];
     }
+
     if (a.sourceFile !== b.sourceFile) {
       return a.sourceFile.localeCompare(b.sourceFile);
     }
+
     return a.scenario.localeCompare(b.scenario);
   });
 
   const bandRank = { uncovered: 0, weak: 1, covered: 2 } as const;
+
   const sortedFiles = [...changedFiles].sort((a, b) => {
     if (bandRank[a.band] !== bandRank[b.band]) {
       return bandRank[a.band] - bandRank[b.band];
     }
+
     return a.path.localeCompare(b.path);
   });
 
@@ -325,6 +381,7 @@ export function buildReview(
  */
 /** Below this confidence the claim stays `unknown`. */
 export const REVIEW_CHANGE_TYPE_MIN_CONFIDENCE = 0.6;
+
 /** Enough patch to classify; a claim rarely covers more than a few hunks. */
 const PATCH_EXCERPT_CHARS = 4000;
 
@@ -344,13 +401,21 @@ const CHANGE_TYPE_CRITERIA: Record<Exclude<ChangeType, "unknown">, string> = {
  */
 export async function enrichReview(review: ReviewResult, jev: JevClient): Promise<ReviewResult> {
   const untagged = review.claims.filter((c) => c.changeType === "unknown" && c.coversFiles.length > 0);
-  if (untagged.length === 0) return review;
 
-  const hunksByPath = new Map<string, string[]>();
+  if (untagged.length === 0) {
+    return review;
+  }
+
+  const hunksByPath = new Map<string, Array<string>>();
+
   for (const group of review.context.codeDiffs ?? []) {
     for (const file of parseUnifiedDiff(group.patch)) {
       const path = file.newPath ?? file.oldPath;
-      if (!path) continue;
+
+      if (!path) {
+        continue;
+      }
+
       const text = file.hunks.flatMap((h) => h.lines.map((l) => (l.kind === "add" ? "+" : l.kind === "del" ? "-" : " ") + l.text));
       hunksByPath.set(path, [...(hunksByPath.get(path) ?? []), ...text]);
     }
@@ -360,6 +425,7 @@ export async function enrichReview(review: ReviewResult, jev: JevClient): Promis
   await Promise.all(
     untagged.map(async (claim) => {
       const patch = claim.coversFiles.flatMap((f) => hunksByPath.get(f) ?? []).join("\n").slice(0, PATCH_EXCERPT_CHARS);
+
       const answers = await jev.ask(
         {
           scenario: claim.scenario,
@@ -376,10 +442,18 @@ export async function enrichReview(review: ReviewResult, jev: JevClient): Promis
           },
         },
       );
+
       const answer = asChoice(answers.changeType);
-      if (!answer || answer.confidence < REVIEW_CHANGE_TYPE_MIN_CONFIDENCE) return;
+
+      if (!answer || answer.confidence < REVIEW_CHANGE_TYPE_MIN_CONFIDENCE) {
+        return;
+      }
+
       const changeType = answer.choice as ChangeType;
-      if (VALID_CHANGE_TYPES.has(changeType)) inferred.set(claim.id, { changeType, confidence: answer.confidence });
+
+      if (VALID_CHANGE_TYPES.has(changeType)) {
+        inferred.set(claim.id, { changeType, confidence: answer.confidence });
+      }
     }),
   );
 
@@ -387,21 +461,25 @@ export async function enrichReview(review: ReviewResult, jev: JevClient): Promis
     ...review,
     claims: review.claims.map((claim) => {
       const hit = inferred.get(claim.id);
+
       return hit ? { ...claim, changeType: hit.changeType, changeTypeConfidence: hit.confidence } : claim;
     }),
   };
 }
 
-export function codeDiffDiagnostics(review: ReviewResult): string[] {
-  const issues: string[] = [];
+export function codeDiffDiagnostics(review: ReviewResult): Array<string> {
+  const issues: Array<string> = [];
+
   for (const evidence of review.codeDiffs) {
     evidence.annotations.forEach((annotation, i) => {
       const name = annotation.label ?? `annotation ${i + 1}`;
+
       if (annotation.resolution.state !== "anchored") {
         issues.push(
           `"${evidence.title}" ${name}: anchor is ${annotation.resolution.state} in the current patch`
         );
       }
+
       for (const ref of annotation.scenarios) {
         if (!ref.resolved) {
           issues.push(
@@ -411,23 +489,26 @@ export function codeDiffDiagnostics(review: ReviewResult): string[] {
       }
     });
   }
+
   return issues;
 }
 
 function buildSummary(
-  claims: ReviewClaim[],
-  changedFiles: ChangedFileReview[]
+  claims: Array<ReviewClaim>,
+  changedFiles: Array<ChangedFileReview>
 ): ReviewSummary {
   const byAudience: Record<ReviewAudience, number> = {
     stakeholder: 0,
     engineer: 0,
   };
+
   const byStrength: Record<EvidenceStrength, number> = {
     none: 0,
     weak: 0,
     moderate: 0,
     strong: 0,
   };
+
   for (const claim of claims) {
     byAudience[claim.audience] += 1;
     byStrength[claim.strength] += 1;

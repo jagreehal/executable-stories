@@ -14,7 +14,10 @@ import { inspect } from "node:util";
 const UNPRINTABLE = "[unprintable value]";
 
 function format(value: unknown, preformatted: boolean): string {
-  if (preformatted && typeof value === "string") return value;
+  if (preformatted && typeof value === "string") {
+    return value;
+  }
+
   try {
     // Custom inspect hooks and getters stay off so user code never runs here.
     return inspect(value, { depth: 6, customInspect: false, getters: false, breakLength: 80 });
@@ -32,17 +35,27 @@ export function assertionComparison(
   source: unknown,
   options: { preformatted?: boolean } = {},
 ): { expected?: string; actual?: string } {
-  if (source === null || typeof source !== "object") return {};
+  if (source === null || typeof source !== "object") {
+    return {};
+  }
+
   const preformatted = options.preformatted ?? false;
   const result: { expected?: string; actual?: string } = {};
+
   for (const key of ["expected", "actual"] as const) {
     try {
-      if (key in source) result[key] = format((source as Record<string, unknown>)[key], preformatted);
+      if (key in source) {
+        result[key] = format((source as Record<string, unknown>)[key], preformatted);
+      }
     } catch {
       // A proxy trap or getter on the error object threw while reading the value.
       result[key] = UNPRINTABLE;
     }
   }
-  if (result.expected !== undefined && result.expected === result.actual) return {};
+
+  if (result.expected !== undefined && result.expected === result.actual) {
+    return {};
+  }
+
   return result;
 }

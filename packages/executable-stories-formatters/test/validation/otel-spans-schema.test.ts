@@ -33,6 +33,7 @@ describe("otelSpans in raw-run schema", () => {
         { name: "validate", traceId: "abc", spanId: "ghi" },
       ]),
     );
+
     expect(result.valid).toBe(true);
     expect(result.errors).toEqual([]);
   });
@@ -43,6 +44,7 @@ describe("otelSpans in raw-run schema", () => {
       projectRoot: "/project",
       testCases: [{ status: "pass", story: { scenario: "no spans" } }],
     });
+
     expect(result.valid).toBe(true);
   });
 

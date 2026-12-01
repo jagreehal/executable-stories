@@ -39,7 +39,7 @@ export const BY_FILE_DIR = "by-file";
 
 export interface FileReportDeps {
   readFile: (filePath: string) => string;
-  listDir: (dir: string) => string[] | undefined;
+  listDir: (dir: string) => Array<string> | undefined;
   fileExists: (filePath: string) => boolean;
   writeFile: (filePath: string, contents: string) => Promise<void>;
   removeFile: (filePath: string) => Promise<void>;
@@ -76,13 +76,18 @@ export function reportFileNameFor(sourceFile: string): string {
     .replace(/\.(story\.)?(test|spec)\.[cm]?[jt]sx?$/i, "")
     .replace(/\.[^/.]+$/, "")
     .replace(/\//g, "-");
+
   return `${stem}-${shortDigest(sourceFile)}.story-report.json`;
 }
 
 /** Stable short digest, used only to separate two files that flatten alike. */
 function shortDigest(value: string): string {
   let hash = 5381;
-  for (let i = 0; i < value.length; i++) hash = ((hash << 5) + hash + value.charCodeAt(i)) >>> 0;
+
+  for (let i = 0; i < value.length; i++) {
+    hash = ((hash << 5) + hash + value.charCodeAt(i)) >>> 0;
+  }
+
   return hash.toString(36).slice(0, 6);
 }
 
@@ -96,15 +101,21 @@ export function byFileDirFor(outputDir: string): string {
 }
 
 /** Read every report in the directory. An unreadable one is skipped, not fatal. */
-function readFileReports(dir: string, deps: FileReportDeps): FileReport[] {
+function readFileReports(dir: string, deps: FileReportDeps): Array<FileReport> {
   const names = deps.listDir(dir);
-  if (!names) return [];
 
-  const reports: FileReport[] = [];
+  if (!names) {
+    return [];
+  }
+
+  const reports: Array<FileReport> = [];
+
   for (const name of names.filter((n) => n.endsWith(".json")).sort()) {
     const filePath = path.posix.join(dir, name);
+
     try {
       const parsed = JSON.parse(deps.readFile(filePath)) as FileReport;
+
       if (Array.isArray(parsed?.testCases) && reportSourceFile(parsed)) {
         reports.push(parsed);
       }
@@ -114,6 +125,7 @@ function readFileReports(dir: string, deps: FileReportDeps): FileReport[] {
       deps.logger.warn(`Ignoring unreadable report: ${filePath}`);
     }
   }
+
   return reports;
 }
 
@@ -132,22 +144,31 @@ export async function updateFileReports(
 
   // Stamp before storing. A report outlives the run that wrote it, so without
   // this a result carried forward would look as fresh as the run rendering it.
-  const bySource = new Map<string, TestCaseResult[]>();
+  const bySource = new Map<string, Array<TestCaseResult>>();
+
   for (const testCase of args.run.testCases) {
     const stamped: TestCaseResult = {
       ...testCase,
       lastRunAtMs: args.run.finishedAtMs,
       ...(args.run.gitSha ? { lastRunGitSha: args.run.gitSha } : {}),
     };
+
     const existing = bySource.get(stamped.sourceFile);
-    if (existing) existing.push(stamped);
-    else bySource.set(stamped.sourceFile, [stamped]);
+
+    if (existing) {
+      existing.push(stamped);
+    }
+    else {
+      bySource.set(stamped.sourceFile, [stamped]);
+    }
   }
 
   // A file the run covered but that produced nothing still has to be visited,
   // or its previous scenarios outlive their deletion.
   for (const sourceFile of args.run.coveredSourceFiles ?? []) {
-    if (!bySource.has(sourceFile)) bySource.set(sourceFile, []);
+    if (!bySource.has(sourceFile)) {
+      bySource.set(sourceFile, []);
+    }
   }
 
   const stored = new Map(
@@ -156,7 +177,9 @@ export async function updateFileReports(
 
   // Same as the report writes: create the directory before writing into it.
   // Skipped for an empty run so a read-only render never makes a directory.
-  if (bySource.size > 0) await fsPromises.mkdir(dir, { recursive: true });
+  if (bySource.size > 0) {
+    await fsPromises.mkdir(dir, { recursive: true });
+  }
 
   const scope = args.run.runScope;
   // A file whose collection broke cannot speak for itself, whatever the rest of
@@ -174,15 +197,21 @@ export async function updateFileReports(
     // a guess is destructive and silent while keeping on a guess is merely
     // stale and visible.
     const retires = scope === "full" && !incomplete.has(sourceFile);
+
     const merged = new Map(
       retires ? [] : previous.map((tc) => [tc.id, tc] as const)
     );
-    for (const testCase of testCases) merged.set(testCase.id, testCase);
 
-    if (unreported.length > 0) warnAboutUnreported(
-      { sourceFile, unreported, scope, incomplete: incomplete.has(sourceFile) },
-      deps
-    );
+    for (const testCase of testCases) {
+      merged.set(testCase.id, testCase);
+    }
+
+    if (unreported.length > 0) {
+      warnAboutUnreported(
+        { sourceFile, unreported, scope, incomplete: incomplete.has(sourceFile) },
+        deps
+      );
+    }
 
     // Sorting by id makes a report's bytes a function of its contents alone, so
     // an unchanged file rewrites to an identical report.
@@ -191,11 +220,13 @@ export async function updateFileReports(
     // the whole file may drop one. A filtered run never mentioned the file's
     // declaration, so it is in no position to say it is gone.
     const kept = declared ?? (retires ? undefined : stored.get(sourceFile)?.features?.[0]);
+
     const report: FileReport = {
       ...args.run,
       testCases: [...merged.values()].sort((a, b) => a.id.localeCompare(b.id)),
       ...(kept ? { features: [kept] } : { features: undefined }),
     };
+
     // An emptied report has nothing to own it and nothing to say; remove it
     // rather than leave a file claiming a suite that no longer has scenarios.
     if (report.testCases.length === 0) {
@@ -224,9 +255,11 @@ export async function updateFileReports(
   }
 
   const sourceFiles = [...stored.keys()].sort();
+
   const testCases = sourceFiles.flatMap(
     (sourceFile) => stored.get(sourceFile)?.testCases ?? []
   );
+
   // Declarations are per source file, so they accumulate exactly as scenarios
   // do. Without this a filtered run strips every other file's feature heading
   // and narrative out of the docs.
@@ -260,19 +293,28 @@ async function removeOtherReportsFor(
   deps: FileReportDeps
 ): Promise<void> {
   for (const name of deps.listDir(args.dir) ?? []) {
-    if (!name.endsWith(".json") || name === args.keep) continue;
+    if (!name.endsWith(".json") || name === args.keep) {
+      continue;
+    }
+
     const filePath = path.posix.join(args.dir, name);
+
     try {
       const other = JSON.parse(deps.readFile(filePath)) as FileReport;
-      if (reportSourceFile(other) !== args.sourceFile) continue;
+
+      if (reportSourceFile(other) !== args.sourceFile) {
+        continue;
+      }
     } catch {
       continue; // Unreadable: leave it alone and let the reader report it.
     }
+
     if (args.keep) {
       deps.logger.warn(
         `Removing ${filePath}: ${args.sourceFile} already has a report at ${args.keep}.`
       );
     }
+
     await deps.removeFile(filePath);
   }
 }
@@ -289,19 +331,23 @@ async function removeOtherReportsFor(
 function warnAboutUnreported(
   args: {
     sourceFile: string;
-    unreported: TestCaseResult[];
+    unreported: Array<TestCaseResult>;
     scope?: RunScope;
     incomplete: boolean;
   },
   deps: FileReportDeps
 ): void {
   const { sourceFile, unreported, scope, incomplete } = args;
-  if (scope === "filtered") return; // Expected: the run said it saw only part of the file.
+
+  if (scope === "filtered") {
+    return; // Expected: the run said it saw only part of the file.
+  }
 
   const names = unreported
     .map((tc) => tc.story.scenario?.trim() || tc.id)
     .sort()
     .join(", ");
+
   const count = `${unreported.length} previously recorded scenario${unreported.length === 1 ? "" : "s"}`;
 
   if (incomplete) {
@@ -309,6 +355,7 @@ function warnAboutUnreported(
       `Run for ${sourceFile} could not collect its scenarios in full, so ${count} ` +
         `were kept rather than retired. Fix the failure and rerun to confirm they are gone: ${names}`
     );
+
     return;
   }
 
@@ -316,6 +363,7 @@ function warnAboutUnreported(
     deps.logger.warn(
       `Authoritative run for ${sourceFile} omitted ${count}; removing them from the accumulated report: ${names}`
     );
+
     return;
   }
 
@@ -336,18 +384,22 @@ function warnAboutUnreported(
  * of the one file the author actually deleted.
  */
 function prunable(
-  args: { stored: string[]; ran: string[]; projectRoot: string },
+  args: { stored: Array<string>; ran: Array<string>; projectRoot: string },
   deps: FileReportDeps
-): string[] {
+): Array<string> {
   const resolve = (sourceFile: string) =>
     path.resolve(args.projectRoot, sourceFile);
 
   const canResolveSources = args.ran.some((sourceFile) =>
     deps.fileExists(resolve(sourceFile))
   );
-  if (!canResolveSources) return [];
+
+  if (!canResolveSources) {
+    return [];
+  }
 
   const ran = new Set(args.ran);
+
   return args.stored.filter(
     (sourceFile) => !ran.has(sourceFile) && !deps.fileExists(resolve(sourceFile))
   );

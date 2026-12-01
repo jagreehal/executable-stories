@@ -8,13 +8,15 @@ export type { MermaidApi, MermaidLoader };
 // Mermaid is heavy, so it's loaded only when a diagram actually renders (an
 // optional peer dependency, dynamically imported) and cached for the page.
 let mermaidLoader: Promise<MermaidApi> | undefined;
+
 function loadMermaid(): Promise<MermaidApi> {
   // Intentional dynamic import: mermaid is an optional peer dep loaded on demand
   // so it never lands in the base bundle (see tsup external + peerDeps). This
   // literal lives ONLY here, not in MermaidView, so the standalone island —
   // which imports MermaidView with a CDN loader — never bundles mermaid.
-  // eslint-disable-next-line no-restricted-syntax
+  // oxlint-disable-next-line stories/no-dynamic-import
   mermaidLoader ??= import("mermaid").then((m) => m.default);
+
   return mermaidLoader;
 }
 

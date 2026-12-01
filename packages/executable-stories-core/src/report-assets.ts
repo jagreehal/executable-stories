@@ -14,9 +14,18 @@ import type { ReportDocEntry, StoryReport } from "./types/story-report.js";
  * normal case, not the edge.
  */
 export function isLocalAssetPath(value: string): boolean {
-  if (value.length === 0) return false;
-  if (value.startsWith("//")) return false; // protocol-relative URL
-  if (/^[a-z]:[\\/]/i.test(value)) return true; // C:\ or C:/ — a path, not a scheme
+  if (value.length === 0) {
+    return false;
+  }
+
+  if (value.startsWith("//")) {
+    return false; // protocol-relative URL
+  }
+
+  if (/^[a-z]:[\\/]/i.test(value)) {
+    return true; // C:\ or C:/ — a path, not a scheme
+  }
+
   return !/^[a-z][a-z0-9+.-]*:/i.test(value);
 }
 
@@ -34,15 +43,23 @@ function mapEntry(
     value !== undefined && isLocalAssetPath(value) ? (map(value) ?? value) : value;
 
   // The entry's own paths first, then its children: callers get document order.
-  if (next.kind === "screenshot") next.path = apply(next.path) ?? next.path;
+  if (next.kind === "screenshot") {
+    next.path = apply(next.path) ?? next.path;
+  }
   else if (next.kind === "video") {
     next.path = apply(next.path) ?? next.path;
-    if (next.poster !== undefined) next.poster = apply(next.poster);
+
+    if (next.poster !== undefined) {
+      next.poster = apply(next.poster);
+    }
   } else if (next.kind === "html" && next.path !== undefined) {
     next.path = apply(next.path);
   }
 
-  if (entry.children) next.children = entry.children.map((child) => mapEntry(child, map));
+  if (entry.children) {
+    next.children = entry.children.map((child) => mapEntry(child, map));
+  }
+
   return next;
 }
 
@@ -71,12 +88,14 @@ function mapReport(
  * Paths are exactly as the report records them (relative to the report file),
  * because that is what both the uploader and the renderer key on.
  */
-export function collectReportAssets(report: StoryReport): string[] {
+export function collectReportAssets(report: StoryReport): Array<string> {
   const found = new Set<string>();
   mapReport(report, (path) => {
     found.add(path);
+
     return undefined;
   });
+
   return [...found];
 }
 

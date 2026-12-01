@@ -17,11 +17,12 @@ import {
 } from "../fixtures/raw-runs/basic";
 
 describe("Astro format integration", () => {
-  const tempDirs: string[] = [];
+  const tempDirs: Array<string> = [];
 
   function makeTempDir(): string {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "astro-integration-"));
     tempDirs.push(dir);
+
     return dir;
   }
 
@@ -160,6 +161,7 @@ describe("Astro format integration", () => {
       expect(astroPaths).toBeTruthy();
       // createMultiFileRun has 3 test cases across 3 source files
       expect(astroPaths!.length).toBeGreaterThan(1);
+
       for (const p of astroPaths!) {
         expect(p).toMatch(/\.md$/);
         expect(fs.existsSync(p)).toBe(true);
@@ -202,6 +204,7 @@ describe("Astro format integration", () => {
 
     it("flat style writes one cleanly-named page per file, titled by its suite", async () => {
       const tempDir = makeTempDir();
+
       const generator = new ReportGenerator({
         formats: ["astro-markdown"],
         outputDir: tempDir,
@@ -216,6 +219,7 @@ describe("Astro format integration", () => {
       // no mirrored subdirs, no ".index" infix.
       const names = paths.map((p) => path.basename(p)).sort();
       expect(names).toEqual(["login.md", "logout.md", "stats.md"]);
+
       for (const p of paths) {
         expect(path.dirname(p)).toBe(tempDir);
       }
@@ -228,6 +232,7 @@ describe("Astro format integration", () => {
 
     it("aggregated mode keeps the configured title across all files", async () => {
       const tempDir = makeTempDir();
+
       const generator = new ReportGenerator({
         formats: ["astro-markdown"],
         outputDir: tempDir,
@@ -249,6 +254,7 @@ describe("Astro format integration", () => {
       fs.writeFileSync(path.join(outputDir, "screenshot.png"), "PNG_DATA");
 
       const assetsDir = path.join(tempDir, "public/stories/assets");
+
       const generator = new ReportGenerator({
         formats: ["astro-markdown"],
         outputDir,

@@ -32,6 +32,7 @@ describe("state DocEntry in raw-run JSON schema", () => {
         { kind: "state", label: "Basket", value: { items: [{ qty: 1 }] }, phase: "runtime" },
       ]),
     );
+
     expect(result.errors).toEqual([]);
     expect(result.valid).toBe(true);
   });
@@ -40,6 +41,7 @@ describe("state DocEntry in raw-run JSON schema", () => {
     const result = validateRawRun(
       rawRunWithStepDocs([{ kind: "state", value: 42, phase: "runtime" }]),
     );
+
     expect(result.valid).toBe(true);
   });
 
@@ -68,6 +70,7 @@ describe("state DocEntry in raw-run JSON schema", () => {
         },
       ],
     });
+
     expect(result.valid).toBe(true);
   });
 
@@ -75,6 +78,7 @@ describe("state DocEntry in raw-run JSON schema", () => {
     const result = validateRawRun(
       rawRunWithStepDocs([{ kind: "state", label: "Basket", phase: "runtime" }]),
     );
+
     expect(result.valid).toBe(false);
   });
 });

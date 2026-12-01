@@ -15,6 +15,7 @@ const meta: Meta<typeof Empty> = {
   title: "UI/Empty",
   component: Empty,
 };
+
 export default meta;
 
 type Story = StoryObj<typeof Empty>;

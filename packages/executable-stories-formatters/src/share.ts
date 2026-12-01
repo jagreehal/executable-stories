@@ -46,7 +46,7 @@ export interface ShareDeps {
   /** Byte size, or undefined when the file is not there. */
   fileSize: (filePath: string) => number | undefined;
   /** Entry names in a directory, or undefined when the path is not one. */
-  listDir: (dirPath: string) => string[] | undefined;
+  listDir: (dirPath: string) => Array<string> | undefined;
   fetchFn: typeof fetch;
   env: Record<string, string | undefined>;
   log: (message: string) => void;
@@ -61,6 +61,7 @@ function defaultDeps(): ShareDeps {
     fileSize: (filePath) => {
       try {
         const stat = fs.statSync(filePath);
+
         return stat.isFile() ? stat.size : undefined;
       } catch {
         return undefined;
@@ -111,10 +112,12 @@ export function resolveReport(
   deps: ShareDeps,
 ): { path: string; report: StoryReport } {
   const entries = deps.listDir(inputPath);
+
   const candidates =
     entries === undefined
       ? [inputPath]
       : candidateNames(entries).map((name) => path.join(inputPath, name));
+
   if (candidates.length === 0) {
     throw new Error(
       'no report in it. Generate one first: executable-stories format <run.json> --format story-report-json --output-dir <dir> --output-name index',
@@ -122,6 +125,7 @@ export function resolveReport(
   }
 
   let firstError: unknown;
+
   for (const candidate of candidates) {
     try {
       return { path: candidate, report: loadReport(candidate, deps) };
@@ -129,15 +133,18 @@ export function resolveReport(
       firstError ??= err;
     }
   }
+
   throw firstError;
 }
 
 /** Files in a report directory that could hold a report, best first. */
-function candidateNames(entries: string[]): string[] {
+function candidateNames(entries: Array<string>): Array<string> {
   const html = entries.filter((name) => name.endsWith('.html')).sort();
+
   const reports = entries
     .filter((name) => name.endsWith('.story-report.json'))
     .sort();
+
   return [
     ...html.filter((name) => name === 'index.html'),
     ...html,
@@ -153,17 +160,22 @@ const HTML_REPORT_DATA =
 
 function loadReport(filePath: string, deps: ShareDeps): StoryReport {
   const text = deps.readFile(filePath);
+
   if (filePath.endsWith('.html')) {
     const match = HTML_REPORT_DATA.exec(text);
-    if (!match?.[1])
+
+    if (!match?.[1]) {
       throw new Error(
         `${filePath} is an HTML page with no report embedded in it`,
       );
+    }
+
     return asStoryReport(
       JSON.parse(match[1]) as Record<string, unknown>,
       filePath,
     );
   }
+
   return asStoryReport(JSON.parse(text) as Record<string, unknown>, filePath);
 }
 
@@ -172,8 +184,10 @@ function asStoryReport(
   data: Record<string, unknown>,
   filePath: string,
 ): StoryReport {
-  if (typeof data.schemaVersion === 'string')
+  if (typeof data.schemaVersion === 'string') {
     return data as unknown as StoryReport;
+  }
+
   try {
     return toStoryReport(canonicalizeRun(synthesizeStories(data as never)));
   } catch (err) {
@@ -201,8 +215,10 @@ function keyFor(
 ): string {
   const resolved = path.resolve(reportDir, assetPath);
   const relative = path.relative(reportDir, resolved);
+
   const inside =
     relative !== '' && !relative.startsWith('..') && !path.isAbsolute(relative);
+
   const base = inside
     ? relative.split(path.sep).join('/')
     : `assets/${path.basename(resolved)}`;
@@ -211,8 +227,13 @@ function keyFor(
   let key = base;
   const ext = path.extname(base);
   const stem = base.slice(0, base.length - ext.length);
-  for (let n = 2; taken.has(key); n++) key = `${stem}-${n}${ext}`;
+
+  for (let n = 2; taken.has(key); n++) {
+    key = `${stem}-${n}${ext}`;
+  }
+
   taken.add(key);
+
   return key;
 }
 
@@ -222,24 +243,27 @@ export function planAssets(
   reportDir: string,
   deps: ShareDeps,
 ): {
-  assets: AssetToUpload[];
-  missing: string[];
+  assets: Array<AssetToUpload>;
+  missing: Array<string>;
   keyByPath: Map<string, string>;
 } {
-  const assets: AssetToUpload[] = [];
-  const missing: string[] = [];
+  const assets: Array<AssetToUpload> = [];
+  const missing: Array<string> = [];
   const keyByPath = new Map<string, string>();
   const taken = new Set<string>();
+
   for (const assetPath of collectReportAssets(report)) {
     const localPath = path.resolve(reportDir, assetPath);
     const bytes = deps.fileSize(localPath);
     // Missing assets receive storage keys too, keeping local paths private.
     const key = keyFor(assetPath, reportDir, taken);
     keyByPath.set(assetPath, key);
+
     if (bytes === undefined) {
       missing.push(assetPath);
       continue;
     }
+
     assets.push({
       path: key,
       localPath,
@@ -247,15 +271,16 @@ export function planAssets(
       bytes,
     });
   }
+
   return { assets, missing, keyByPath };
 }
 
 interface CreateShareResponse {
   id: string;
   url: string;
-  uploads?: { path: string; url: string; headers?: Record<string, string> }[];
+  uploads?: Array<{ path: string; url: string; headers?: Record<string, string> }>;
   /** Assets the plan did not store, each with the reason; the share still published. */
-  notStored?: { path: string; reason: string }[];
+  notStored?: Array<{ path: string; reason: string }>;
 }
 
 interface ErrorBody {
@@ -271,34 +296,47 @@ interface ErrorBody {
 /** Translate cloud limits into actionable CLI messages. */
 async function describeFailure(response: Response): Promise<string> {
   const text = await response.text().catch(() => '');
+
   try {
     const body = JSON.parse(text) as ErrorBody;
     const error = body.error;
+
     if (error?.type === 'SHARE_LIMIT') {
       return `you already have ${error.limit ?? 3} shares. Delete one in your cloud settings, or upgrade, then run this again.`;
     }
+
     if (error?.type === 'SHARE_TOO_LARGE') {
       return `the report and its assets are over the ${error.maxBytes ?? 0} byte limit for a share.`;
     }
+
     if (error?.type === 'STORAGE_LIMIT') {
       const mb = (bytes: number) => `${Math.round(bytes / 1024 / 1024)} MB`;
+
       return `stored evidence is at the plan's ${mb(error.limit ?? 0)} (${mb(error.used ?? 0)} used). Delete a share or an attachment in your cloud settings, or upgrade.`;
     }
-    if (error?.message) return error.message;
-    if (error?.type) return error.type;
+
+    if (error?.message) {
+      return error.message;
+    }
+
+    if (error?.type) {
+      return error.type;
+    }
   } catch {
     // Not JSON: fall through to the raw text.
   }
+
   return text.trim() || `HTTP ${response.status}`;
 }
 
 export async function runShare(
-  rawArgs: string[],
+  rawArgs: Array<string>,
   depsOverride: Partial<ShareDeps> = {},
 ): Promise<number> {
   const deps = { ...defaultDeps(), ...depsOverride };
 
   let parsed;
+
   try {
     parsed = parseArgs({
       args: rawArgs,
@@ -316,53 +354,64 @@ export async function runShare(
   } catch (err) {
     deps.error(err instanceof Error ? err.message : String(err));
     deps.error(HELP);
+
     return EXIT_USAGE;
   }
 
   if (parsed.values.help) {
     deps.log(HELP);
+
     return EXIT_SUCCESS;
   }
 
   const inputPath = parsed.positionals[0];
+
   if (!inputPath) {
     deps.error(
       'share needs a report: executable-stories share <reports-dir|report.html|report.json>',
     );
     deps.error(HELP);
+
     return EXIT_USAGE;
   }
 
   const key = parsed.values.key ?? deps.env.EXECUTABLE_STORIES_API_KEY;
+
   if (!key) {
     deps.error(
       'share needs an API key: pass --key or set EXECUTABLE_STORIES_API_KEY. Sign in with Google at https://app.executablestories.com and create one under Settings.',
     );
+
     return EXIT_USAGE;
   }
 
   const expiresRaw = parsed.values['expires-days'];
   const expiresInDays = expiresRaw === undefined ? 30 : Number(expiresRaw);
+
   if (!Number.isInteger(expiresInDays) || expiresInDays < 0) {
     deps.error(
       `--expires-days takes a whole number of days (0 never expires), not "${expiresRaw}".`,
     );
+
     return EXIT_USAGE;
   }
 
   let reportPath: string;
   let report: StoryReport;
+
   try {
     ({ path: reportPath, report } = resolveReport(inputPath, deps));
   } catch (err) {
     deps.error(
       `Could not read ${inputPath}: ${err instanceof Error ? err.message : String(err)}`,
     );
+
     return EXIT_USAGE;
   }
 
   const reportDir = path.dirname(reportPath);
   const { assets, missing, keyByPath } = planAssets(report, reportDir, deps);
+
   for (const assetPath of missing) {
     deps.error(
       `Warning: ${assetPath} is missing, so it will not be in the share.`,
@@ -381,12 +430,14 @@ export async function runShare(
     .split(',')
     .map((email) => email.trim())
     .filter(Boolean);
+
   const baseUrl =
     parsed.values.url ??
     deps.env.EXECUTABLE_STORIES_URL ??
     'https://app.executablestories.com';
 
   let created: CreateShareResponse;
+
   try {
     const response = await deps.fetchFn(new URL('/api/v1/shares', baseUrl), {
       method: 'POST',
@@ -407,15 +458,19 @@ export async function runShare(
         expiresInDays,
       }),
     });
+
     if (!response.ok) {
       deps.error(`Share rejected: ${await describeFailure(response)}`);
+
       return EXIT_SHARE_FAILED;
     }
+
     created = (await response.json()) as CreateShareResponse;
   } catch (err) {
     deps.error(
       `Could not reach ${baseUrl}: ${err instanceof Error ? err.message : String(err)}`,
     );
+
     return EXIT_SHARE_FAILED;
   }
 
@@ -423,14 +478,18 @@ export async function runShare(
   const localByKey = new Map(
     assets.map((asset) => [asset.path, asset.localPath]),
   );
+
   for (const upload of created.uploads ?? []) {
     const filePath = localByKey.get(upload.path);
+
     if (filePath === undefined) {
       deps.error(
         `Share asked for a file this report did not offer: ${upload.path}`,
       );
+
       return EXIT_SHARE_FAILED;
     }
+
     try {
       const response = await deps.fetchFn(upload.url, {
         method: 'PUT',
@@ -442,14 +501,17 @@ export async function runShare(
           type: contentTypeFor(upload.path),
         }),
       });
+
       if (!response.ok) {
         deps.error(`Upload of ${upload.path} failed: HTTP ${response.status}`);
+
         return EXIT_SHARE_FAILED;
       }
     } catch (err) {
       deps.error(
         `Upload of ${upload.path} failed: ${err instanceof Error ? err.message : String(err)}`,
       );
+
       return EXIT_SHARE_FAILED;
     }
   }
@@ -464,20 +526,24 @@ export async function runShare(
         headers: { Authorization: `Bearer ${key}` },
       },
     );
+
     if (!response.ok) {
       deps.error(
         `Share could not be published: ${await describeFailure(response)}`,
       );
+
       return EXIT_SHARE_FAILED;
     }
   } catch (err) {
     deps.error(
       `Share could not be published: ${err instanceof Error ? err.message : String(err)}`,
     );
+
     return EXIT_SHARE_FAILED;
   }
 
   const notStored = created.notStored ?? [];
+
   if (parsed.values.json) {
     deps.log(
       JSON.stringify(
@@ -486,11 +552,13 @@ export async function runShare(
         2,
       ),
     );
+
     return EXIT_SUCCESS;
   }
 
   const withAssets =
     assets.length === 1 ? '1 asset' : `${assets.length} assets`;
+
   deps.log(`Shared ${path.basename(reportPath)} (${withAssets}):`);
   deps.log(`  ${created.url}`);
   deps.log(
@@ -498,9 +566,11 @@ export async function runShare(
       ? `  Only ${emails.join(', ')} can open it, after signing in.`
       : '  Anyone with the link can open it.',
   );
+
   // Nothing silent: a file the plan did not keep is named, with the reason.
   for (const skipped of notStored) {
     deps.log(`  Not stored: ${skipped.path} (${skipped.reason})`);
   }
+
   return EXIT_SUCCESS;
 }

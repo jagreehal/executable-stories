@@ -23,6 +23,7 @@ describe("canonicalizeRun", () => {
     // whole report. The ACL is the one place every renderer reads through.
     const note = (text: string) => ({ kind: "note", text, phase: "static" });
     const unknown = { kind: "hologram", phase: "runtime" };
+
     const raw = createRawRun({
       testCases: [
         createTestCase({
@@ -101,6 +102,7 @@ describe("canonicalizeRun", () => {
       const raw = createRawRun({
         testCases: [createTestCase({ status: "todo" })],
       });
+
       const result = canonicalizeRun(raw);
 
       expect(result.testCases[0].status).toBe("pending");
@@ -163,6 +165,7 @@ describe("canonicalizeRun", () => {
           }),
         ],
       });
+
       const result = canonicalizeRun(raw);
 
       expect(result.testCases[0].tags).toEqual(["a-tag", "m-tag", "z-tag"]);
@@ -190,6 +193,7 @@ describe("canonicalizeRun", () => {
           }),
         ],
       });
+
       const result = canonicalizeRun(raw);
 
       // Should exclude test name (last element)
@@ -200,10 +204,12 @@ describe("canonicalizeRun", () => {
   describe("defaults", () => {
     it("should use current time when timestamps not provided", () => {
       const before = Date.now();
+
       const raw = createRawRun({
         startedAtMs: undefined,
         finishedAtMs: undefined,
       });
+
       const result = canonicalizeRun(raw);
       const after = Date.now();
 
@@ -215,6 +221,7 @@ describe("canonicalizeRun", () => {
       const raw = createRawRun({
         testCases: [createTestCase({ durationMs: undefined })],
       });
+
       const result = canonicalizeRun(raw);
 
       expect(result.testCases[0].durationMs).toBe(0);
@@ -224,6 +231,7 @@ describe("canonicalizeRun", () => {
       const raw = createRawRun({
         testCases: [createTestCase({ sourceLine: undefined })],
       });
+
       const result = canonicalizeRun(raw);
 
       expect(result.testCases[0].sourceLine).toBe(1);
@@ -235,6 +243,7 @@ describe("canonicalizeRun", () => {
           createTestCase({ retry: undefined, retries: undefined }),
         ],
       });
+
       const result = canonicalizeRun(raw);
 
       expect(result.testCases[0].retry).toBe(0);
@@ -313,6 +322,7 @@ describe("canonicalizeRun", () => {
           { ...createTestCase(), story: undefined, title: "No story" },
         ],
       });
+
       const result = canonicalizeRun(raw);
 
       expect(result.testCases).toHaveLength(1);

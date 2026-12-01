@@ -5,7 +5,7 @@
  * Skips: data: URIs, http/https URLs, empty strings, fragment-only refs.
  * Returns deduplicated list of local path strings.
  */
-export function scanHtmlAssets(html: string): string[] {
+export function scanHtmlAssets(html: string): Array<string> {
   const seen = new Set<string>();
 
   // Strip <script> and <style> blocks before matching: an interactive report
@@ -20,7 +20,7 @@ export function scanHtmlAssets(html: string): string[] {
   // Only match src="..." on <img>, <video>, and <iframe> elements, and
   // href="..." on <a class="attachment"> elements.
   // This avoids treating ordinary doc links as bundleable assets.
-  const patterns: RegExp[] = [
+  const patterns: Array<RegExp> = [
     /<(?:img|video|iframe)\b[^>]*?\bsrc=["']([^"']+)["']/g,
     /<a\b[^>]*?\bclass=["']attachment["'][^>]*?\bhref=["']([^"']+)["']/g,
     /<a\b[^>]*?\bhref=["']([^"']+)["'][^>]*?\bclass=["']attachment["']/g,
@@ -28,8 +28,10 @@ export function scanHtmlAssets(html: string): string[] {
 
   for (const pattern of patterns) {
     let match: RegExpExecArray | null;
+
     while ((match = pattern.exec(scannable)) !== null) {
       const ref = match[1];
+
       if (isLocalAssetRef(ref) && !seen.has(ref)) {
         seen.add(ref);
       }
@@ -40,9 +42,21 @@ export function scanHtmlAssets(html: string): string[] {
 }
 
 function isLocalAssetRef(ref: string): boolean {
-  if (!ref) return false;
-  if (ref.startsWith("data:")) return false;
-  if (ref.startsWith("http://") || ref.startsWith("https://")) return false;
-  if (ref.startsWith("#")) return false;
+  if (!ref) {
+    return false;
+  }
+
+  if (ref.startsWith("data:")) {
+    return false;
+  }
+
+  if (ref.startsWith("http://") || ref.startsWith("https://")) {
+    return false;
+  }
+
+  if (ref.startsWith("#")) {
+    return false;
+  }
+
   return true;
 }

@@ -2,9 +2,9 @@
 
 | Key | Value |
 | --- | --- |
-| Date | 2026-10-15T14:54:33.438Z |
+| Date | 2026-12-01T22:42:36.189Z |
 | Version | 1.0.0 |
-| Git SHA | 54c4298 |
+| Git SHA | 79dc087 |
 
 ## src/all-doc-api.story.spec.ts
 

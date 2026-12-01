@@ -7,6 +7,7 @@ const meta: Meta<typeof ReportSchemaError> = {
   title: "Report/SchemaError",
   component: ReportSchemaError,
 };
+
 export default meta;
 
 type Story = StoryObj<typeof ReportSchemaError>;

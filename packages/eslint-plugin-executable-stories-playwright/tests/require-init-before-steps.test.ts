@@ -28,6 +28,7 @@ describe('require-init-before-steps', () => {
           story.then("result", async () => {});
         });
       `;
+
       const messages = linter.verify(code, config);
       expect(messages).toHaveLength(0);
     });
@@ -52,6 +53,7 @@ describe('require-init-before-steps', () => {
           story.verify("m", async () => {});
         });
       `;
+
       const messages = linter.verify(code, config);
       expect(messages).toHaveLength(0);
     });
@@ -65,6 +67,7 @@ describe('require-init-before-steps', () => {
           story.expect("result is correct", async () => {});
         });
       `;
+
       const messages = linter.verify(code, config);
       expect(messages).toHaveLength(0);
     });
@@ -73,6 +76,7 @@ describe('require-init-before-steps', () => {
       const code = `
         story.given("something", async () => {});
       `;
+
       const messages = linter.verify(code, config);
       expect(messages).toHaveLength(0);
     });
@@ -84,6 +88,7 @@ describe('require-init-before-steps', () => {
           story.init(testInfo);
         });
       `;
+
       const messages = linter.verify(code, config);
       expect(messages).toHaveLength(0);
     });
@@ -95,6 +100,7 @@ describe('require-init-before-steps', () => {
         import { story } from "executable-stories-playwright";
         story.given("something", async () => {});
       `;
+
       const messages = linter.verify(code, config);
       expect(messages).toHaveLength(1);
       expect(messages[0].ruleId).toBe(
@@ -109,6 +115,7 @@ describe('require-init-before-steps', () => {
           story.given("something", async () => {});
         });
       `;
+
       const messages = linter.verify(code, config);
       expect(messages).toHaveLength(1);
     });
@@ -122,6 +129,7 @@ describe('require-init-before-steps', () => {
           story.then("c", async () => {});
         });
       `;
+
       const messages = linter.verify(code, config);
       expect(messages).toHaveLength(3);
     });
@@ -133,6 +141,7 @@ describe('require-init-before-steps', () => {
           story.fn("Given", "something", async () => {});
         });
       `;
+
       const messages = linter.verify(code, config);
       expect(messages).toHaveLength(1);
     });
@@ -144,6 +153,7 @@ describe('require-init-before-steps', () => {
           story.expect("result", async () => {});
         });
       `;
+
       const messages = linter.verify(code, config);
       expect(messages).toHaveLength(1);
     });
@@ -159,6 +169,7 @@ describe('require-init-before-steps', () => {
           story.given("invalid - no init here", async () => {});
         });
       `;
+
       const messages = linter.verify(code, config);
       expect(messages).toHaveLength(1);
     });

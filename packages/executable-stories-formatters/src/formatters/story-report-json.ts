@@ -36,6 +36,7 @@ export class StoryReportJsonFormatter {
 
   format(run: TestRunResult): string {
     const report = this.toReport(run);
+
     return this.options.pretty ? JSON.stringify(report, null, 2) : JSON.stringify(report);
   }
 }

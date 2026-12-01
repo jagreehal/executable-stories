@@ -9,7 +9,7 @@ import { describe, it, expect } from "vitest";
 import { validateRawRun } from "../../src/validation/schema-validator";
 
 /** Minimal valid RawRun wrapping tickets in story metadata */
-function rawRunWithTickets(tickets: unknown[]) {
+function rawRunWithTickets(tickets: Array<unknown>) {
   return {
     schemaVersion: 1,
     projectRoot: "/project",
@@ -35,6 +35,7 @@ describe("Ticket objects in JSON schema", () => {
     const result = validateRawRun(
       rawRunWithTickets([{ id: "JIRA-123" }]),
     );
+
     expect(result.valid).toBe(true);
   });
 
@@ -44,6 +45,7 @@ describe("Ticket objects in JSON schema", () => {
         { id: "PAY-1042", url: "https://jira.example.com/browse/PAY-1042" },
       ]),
     );
+
     expect(result.valid).toBe(true);
   });
 
@@ -55,6 +57,7 @@ describe("Ticket objects in JSON schema", () => {
         { id: "PAY-300", url: "https://example.com/PAY-300" },
       ]),
     );
+
     expect(result.valid).toBe(true);
   });
 
@@ -62,6 +65,7 @@ describe("Ticket objects in JSON schema", () => {
     const result = validateRawRun(
       rawRunWithTickets([{ url: "https://example.com" }]),
     );
+
     expect(result.valid).toBe(false);
   });
 
@@ -69,6 +73,7 @@ describe("Ticket objects in JSON schema", () => {
     const result = validateRawRun(
       rawRunWithTickets([{ id: "JIRA-123", extra: "nope" }]),
     );
+
     expect(result.valid).toBe(false);
   });
 });

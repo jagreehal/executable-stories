@@ -68,6 +68,7 @@ export function hashCaseBody(body: CaseBody): string {
     steps: body.steps.map((s) => `${s.keyword.toLowerCase()}:${s.text.trim()}`),
     description: body.description.trim(),
   });
+
   return createHash("sha1").update(canonical).digest("hex").slice(0, 16);
 }
 
@@ -80,6 +81,7 @@ export function hashCaseBody(body: CaseBody): string {
  */
 export function parseLockfile(contents: string, label: string): Lockfile {
   let parsed: unknown;
+
   try {
     parsed = JSON.parse(contents);
   } catch (err) {
@@ -95,6 +97,7 @@ export function parseLockfile(contents: string, label: string): Lockfile {
   }
 
   const lock = parsed as Partial<Lockfile>;
+
   if (lock.version !== LOCKFILE_VERSION) {
     throw new Error(
       `Sync lockfile at ${label} has version ${String(lock.version)}, expected ${LOCKFILE_VERSION}.`,
@@ -107,10 +110,15 @@ export function parseLockfile(contents: string, label: string): Lockfile {
 /** Serialize with sorted keys so the diff a reviewer sees is minimal and stable. */
 export function serializeLockfile(lock: Lockfile): string {
   const providers: Lockfile["providers"] = {};
+
   for (const provider of Object.keys(lock.providers).sort()) {
     const entries = lock.providers[provider] ?? {};
     const sorted: Record<string, LockEntry> = {};
-    for (const key of Object.keys(entries).sort()) sorted[key] = entries[key]!;
+
+    for (const key of Object.keys(entries).sort()) {
+      sorted[key] = entries[key]!;
+    }
+
     providers[provider] = sorted;
   }
 
@@ -118,7 +126,10 @@ export function serializeLockfile(lock: Lockfile): string {
 }
 
 export function readLockfile(file: string): Lockfile {
-  if (!fs.existsSync(file)) return emptyLockfile();
+  if (!fs.existsSync(file)) {
+    return emptyLockfile();
+  }
+
   return parseLockfile(fs.readFileSync(file, "utf8"), file);
 }
 
@@ -135,7 +146,11 @@ export function entriesFor(lock: Lockfile, provider: string): Record<string, Loc
 export function moveEntry(lock: Lockfile, provider: string, from: string, to: string): void {
   const entries = lock.providers[provider];
   const entry = entries?.[from];
-  if (!entries || !entry) return;
+
+  if (!entries || !entry) {
+    return;
+  }
+
   entries[to] = entry;
   delete entries[from];
 }

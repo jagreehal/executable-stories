@@ -13,10 +13,12 @@ describe("<Report>", () => {
   it("renders the summary counts as stat cards", () => {
     render(<Report report={mixedReport} />);
     const summary = screen.getByLabelText("Run summary");
+
     // One labelled card per status; each holds its count.
     for (const label of ["Total", "Passed", "Failed", "Skipped"]) {
       expect(within(summary).getByText(label)).toBeInTheDocument();
     }
+
     expect(within(summary).getByText("3")).toBeInTheDocument();
   });
 
@@ -32,6 +34,7 @@ describe("<Report>", () => {
     const { container } = render(<Report report={mixedReport} />);
     const articles = container.querySelectorAll('[data-slot="card"]');
     expect(articles).toHaveLength(3);
+
     for (const a of Array.from(articles)) {
       expect(a.getAttribute("id")).toBeTruthy();
       expect(a.getAttribute("aria-labelledby")).toBe(`${a.getAttribute("id")}-title`);

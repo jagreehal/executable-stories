@@ -32,7 +32,10 @@ describe("frame layout and options", () => {
     // The bar never goes under 24px, however narrow the recording.
     expect(frameLayout(manifest)).toEqual({ width: 640 + 2 * 38, height: 360 + 24 + 2 * 38, bar: 24, padding: 38 });
     const layout = frameLayout({ width: 1280, height: 720 });
-    for (const n of Object.values(layout)) expect(n % 2).toBe(0);
+
+    for (const n of Object.values(layout)) {
+      expect(n % 2).toBe(0);
+    }
   });
 
   it("takes one hex colour or two for a gradient, and nothing else", () => {
@@ -69,11 +72,14 @@ describe("framing a real video", () => {
   /** One frame of `file` at `sec`, as RGB24 pixels. */
   const frameAt = (file: string, sec: number) =>
     execFileSync(ffmpeg, ["-v", "error", "-ss", String(sec), "-i", file, "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]);
+
   const pixel = (buf: Buffer, width: number, x: number, y: number) => {
     const i = (y * width + x) * 3;
+
     return [buf[i]!, buf[i + 1]!, buf[i + 2]!];
   };
-  const near = (a: number[], b: number[], tolerance = 24) => a.every((v, i) => Math.abs(v - b[i]!) <= tolerance);
+
+  const near = (a: Array<number>, b: Array<number>, tolerance = 24) => a.every((v, i) => Math.abs(v - b[i]!) <= tolerance);
 
   it("draws the bar, the background and a ring on the click, at the manifest's size", () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "es-frame-"));

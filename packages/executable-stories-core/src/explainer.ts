@@ -62,7 +62,7 @@ export interface ExplainerRef {
   /** Commit sha the explainer explains. */
   commit?: string;
   branch?: string;
-  scenarios: ExplainerScenarioRef[];
+  scenarios: Array<ExplainerScenarioRef>;
 }
 
 /**
@@ -79,6 +79,7 @@ export function scenarioContentHash(
     title: scenario.title,
     steps: scenario.steps.map((step) => ({ keyword: step.keyword, text: step.text })),
   });
+
   return createHash("sha256").update(canonical).digest("hex").slice(0, 16);
 }
 
@@ -107,7 +108,7 @@ export interface ExplainerScenarioCheck {
 export interface ExplainerCheck {
   /** `fresh` only when every cited scenario checks out `ok`. */
   status: "fresh" | "stale";
-  scenarios: ExplainerScenarioCheck[];
+  scenarios: Array<ExplainerScenarioCheck>;
 }
 
 /**
@@ -117,25 +118,47 @@ export interface ExplainerCheck {
  * (e.g. the Astro loader) that receive already-parsed frontmatter.
  */
 export function explainerRefFromFrontmatter(value: unknown): ExplainerRef | undefined {
-  if (typeof value !== "object" || value === null) return undefined;
+  if (typeof value !== "object" || value === null) {
+    return undefined;
+  }
+
   const obj = value as Record<string, unknown>;
-  if (obj.version !== 1 || !Array.isArray(obj.scenarios)) return undefined;
-  const scenarios: ExplainerScenarioRef[] = [];
+
+  if (obj.version !== 1 || !Array.isArray(obj.scenarios)) {
+    return undefined;
+  }
+
+  const scenarios: Array<ExplainerScenarioRef> = [];
+
   for (const entry of obj.scenarios) {
-    if (typeof entry !== "object" || entry === null) return undefined;
+    if (typeof entry !== "object" || entry === null) {
+      return undefined;
+    }
+
     const s = entry as Record<string, unknown>;
-    if (typeof s.id !== "string" || s.id.length === 0) return undefined;
+
+    if (typeof s.id !== "string" || s.id.length === 0) {
+      return undefined;
+    }
+
     // hash is mandatory in v1 — an id-only citation cannot detect drift — and
     // must be well-formed, so this coercion and the JSON Schema agree on what
     // counts as a valid explainer.
-    if (typeof s.hash !== "string" || !SCENARIO_HASH_PATTERN.test(s.hash)) return undefined;
+    if (typeof s.hash !== "string" || !SCENARIO_HASH_PATTERN.test(s.hash)) {
+      return undefined;
+    }
+
     scenarios.push({
       id: s.id,
       title: typeof s.title === "string" ? s.title : undefined,
       hash: s.hash,
     });
   }
-  if (scenarios.length === 0) return undefined;
+
+  if (scenarios.length === 0) {
+    return undefined;
+  }
+
   return {
     version: 1,
     generated: typeof obj.generated === "string" ? obj.generated : undefined,
@@ -152,7 +175,8 @@ export function checkExplainerRef(
   currentScenarios: Iterable<ReportScenario>,
 ): ExplainerCheck {
   const byId = new Map<string, ReportScenario>();
-  const byTitle = new Map<string, ReportScenario[]>();
+  const byTitle = new Map<string, Array<ReportScenario>>();
+
   for (const scenario of currentScenarios) {
     byId.set(scenario.id, scenario);
     const list = byTitle.get(scenario.title) ?? [];
@@ -163,18 +187,22 @@ export function checkExplainerRef(
   const scenarios = ref.scenarios.map((scenarioRef) =>
     checkOne(scenarioRef, byId, byTitle),
   );
+
   const status = scenarios.every((s) => s.status === "ok") ? "fresh" : "stale";
+
   return { status, scenarios };
 }
 
 function checkOne(
   ref: ExplainerScenarioRef,
   byId: Map<string, ReportScenario>,
-  byTitle: Map<string, ReportScenario[]>,
+  byTitle: Map<string, Array<ReportScenario>>,
 ): ExplainerScenarioCheck {
   const idMatch = byId.get(ref.id);
+
   if (idMatch) {
     const currentHash = scenarioContentHash(idMatch);
+
     return {
       ref,
       status: ref.hash === currentHash ? "ok" : "changed",
@@ -189,8 +217,10 @@ function checkOne(
   // the first candidate — the point is "this still exists, restamp the id".
   const titleMatches = ref.title ? (byTitle.get(ref.title) ?? []) : [];
   const candidate = titleMatches[0];
+
   if (candidate) {
     const currentHash = scenarioContentHash(candidate);
+
     return {
       ref,
       status: ref.hash === currentHash ? "renamed" : "changed",

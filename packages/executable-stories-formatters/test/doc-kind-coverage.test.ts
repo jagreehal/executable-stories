@@ -23,7 +23,7 @@ import { stubs } from "./stubs";
 import type { DocEntry } from "executable-stories-core/types/story";
 
 /** One entry per doc kind, each carrying a marker string unique to this test. */
-const DOC_ENTRIES: { kind: DocEntry["kind"]; entry: DocEntry; marker: string }[] = [
+const DOC_ENTRIES: Array<{ kind: DocEntry["kind"]; entry: DocEntry; marker: string }> = [
   { kind: "note", marker: "MARKER-note", entry: { kind: "note", phase: "static", text: "MARKER-note" } },
   { kind: "tag", marker: "MARKER-tag", entry: { kind: "tag", phase: "static", names: ["MARKER-tag"] } },
   { kind: "kv", marker: "MARKER-kv", entry: { kind: "kv", phase: "static", label: "MARKER-kv", value: 1 } },
@@ -140,7 +140,8 @@ describe("doc kind coverage", () => {
     // Adding a kind to DocEntry without adding it here leaves the two tests
     // above passing while the new kind goes unchecked.
     const covered = new Set(DOC_ENTRIES.map((d) => d.kind));
-    const declared: DocEntry["kind"][] = [
+
+    const declared: Array<DocEntry["kind"]> = [
       "note",
       "tag",
       "kv",
@@ -155,6 +156,7 @@ describe("doc kind coverage", () => {
       "state",
       "custom",
     ];
+
     expect(declared.filter((k) => !covered.has(k))).toEqual([]);
   });
 });

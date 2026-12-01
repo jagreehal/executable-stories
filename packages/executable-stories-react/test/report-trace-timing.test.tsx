@@ -35,6 +35,7 @@ describe('ReportTrace timing', () => {
         ]}
       />,
     );
+
     expect(screen.getByText(/3 spans, 232 µs/)).toBeTruthy();
     expect(container.textContent).toContain('26 µs');
     expect(container.querySelector('[data-es-trace-note]')).toBeTruthy();
@@ -62,6 +63,7 @@ describe('ReportTrace timing', () => {
         ]}
       />,
     );
+
     expect(container.querySelector('[data-es-trace-note]')).toBeNull();
   });
 });

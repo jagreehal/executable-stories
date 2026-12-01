@@ -11,7 +11,7 @@ import type { StoryMeta } from "../types";
 
 function makePayload(
   specRelative: string,
-  titlePath: string[],
+  titlePath: Array<string>,
   meta: StoryMeta
 ): RecordMetaPayload {
   return { specRelative, titlePath, meta };
@@ -19,7 +19,7 @@ function makePayload(
 
 function makeResult(
   specRelative: string,
-  tests: Array<{ title: string[]; state?: string }>
+  tests: Array<{ title: Array<string>; state?: string }>
 ): CypressRunResult {
   return {
     runs: [{ spec: { relative: specRelative }, tests }],
@@ -38,10 +38,13 @@ describe("edge cases", () => {
         scenario: "empty step",
         steps: [{ keyword: "Given", text: "", docs: [] }],
       });
+
       recordMeta(payload);
+
       const result = makeResult("spec.cy.ts", [
         { title: ["Suite", "empty step"], state: "passed" },
       ]);
+
       const rawRun = buildRawRunFromCypressResult(result);
       expect(rawRun.testCases[0].story!.steps[0].text).toBe("");
     });
@@ -51,10 +54,13 @@ describe("edge cases", () => {
         scenario: "whitespace",
         steps: [{ keyword: "Given", text: "   ", docs: [] }],
       });
+
       recordMeta(payload);
+
       const result = makeResult("spec.cy.ts", [
         { title: ["Suite", "whitespace"], state: "passed" },
       ]);
+
       const rawRun = buildRawRunFromCypressResult(result);
       expect(rawRun.testCases[0].story!.steps[0].text).toBe("   ");
     });
@@ -64,10 +70,13 @@ describe("edge cases", () => {
         scenario: "no steps",
         steps: [],
       });
+
       recordMeta(payload);
+
       const result = makeResult("spec.cy.ts", [
         { title: ["Suite", "no steps"], state: "passed" },
       ]);
+
       const rawRun = buildRawRunFromCypressResult(result);
       expect(rawRun.testCases[0].story!.steps).toEqual([]);
     });
@@ -78,10 +87,13 @@ describe("edge cases", () => {
         steps: [],
         tags: [],
       });
+
       recordMeta(payload);
+
       const result = makeResult("spec.cy.ts", [
         { title: ["Suite", "empty tags"], state: "passed" },
       ]);
+
       const rawRun = buildRawRunFromCypressResult(result);
       expect(rawRun.testCases[0].story!.tags).toEqual([]);
     });
@@ -92,10 +104,13 @@ describe("edge cases", () => {
         steps: [],
         tickets: [],
       });
+
       recordMeta(payload);
+
       const result = makeResult("spec.cy.ts", [
         { title: ["Suite", "empty tickets"], state: "passed" },
       ]);
+
       const rawRun = buildRawRunFromCypressResult(result);
       expect(rawRun.testCases[0].story!.tickets).toEqual([]);
     });
@@ -106,10 +121,13 @@ describe("edge cases", () => {
         steps: [],
         meta: {},
       });
+
       recordMeta(payload);
+
       const result = makeResult("spec.cy.ts", [
         { title: ["Suite", "empty meta"], state: "passed" },
       ]);
+
       const rawRun = buildRawRunFromCypressResult(result);
       expect(rawRun.testCases[0].story!.meta).toEqual({});
     });
@@ -118,14 +136,18 @@ describe("edge cases", () => {
   describe("special characters", () => {
     it("handles special characters in step text", () => {
       const text = "a value with <brackets> & ampersand 'quotes' \"double\" `backticks`";
+
       const payload = makePayload("spec.cy.ts", ["Suite", "special"], {
         scenario: "special",
         steps: [{ keyword: "Given", text, docs: [] }],
       });
+
       recordMeta(payload);
+
       const result = makeResult("spec.cy.ts", [
         { title: ["Suite", "special"], state: "passed" },
       ]);
+
       const rawRun = buildRawRunFromCypressResult(result);
       expect(rawRun.testCases[0].story!.steps[0].text).toBe(text);
     });
@@ -139,10 +161,13 @@ describe("edge cases", () => {
           { keyword: "Then", text: "Arabic: مرحبا بالعالم", docs: [] },
         ],
       });
+
       recordMeta(payload);
+
       const result = makeResult("spec.cy.ts", [
         { title: ["Suite", "unicode"], state: "passed" },
       ]);
+
       const rawRun = buildRawRunFromCypressResult(result);
       expect(rawRun.testCases[0].story!.steps[0].text).toContain("🎉");
       expect(rawRun.testCases[0].story!.steps[1].text).toContain("你好");
@@ -155,10 +180,13 @@ describe("edge cases", () => {
         steps: [],
         tags: ["tag-with-dash", "tag_with_underscore", "tag.with.dots"],
       });
+
       recordMeta(payload);
+
       const result = makeResult("spec.cy.ts", [
         { title: ["Suite", "tag special"], state: "passed" },
       ]);
+
       const rawRun = buildRawRunFromCypressResult(result);
       expect(rawRun.testCases[0].story!.tags).toEqual([
         "tag-with-dash",
@@ -180,10 +208,13 @@ describe("edge cases", () => {
           },
         ],
       });
+
       recordMeta(payload);
+
       const result = makeResult("spec.cy.ts", [
         { title: ["Suite", "with note"], state: "passed" },
       ]);
+
       const rawRun = buildRawRunFromCypressResult(result);
       expect(rawRun.testCases[0].story!.steps[0].docs).toHaveLength(1);
       expect(rawRun.testCases[0].story!.steps[0].docs![0]).toEqual({
@@ -211,15 +242,20 @@ describe("edge cases", () => {
           },
         ],
       });
+
       recordMeta(payload);
+
       const result = makeResult("spec.cy.ts", [
         { title: ["Suite", "code no lang"], state: "passed" },
       ]);
+
       const rawRun = buildRawRunFromCypressResult(result);
+
       const entry = rawRun.testCases[0].story!.steps[0].docs![0] as {
         kind: "code";
         lang?: string;
       };
+
       expect(entry.kind).toBe("code");
       expect(entry.lang).toBeUndefined();
     });
@@ -241,15 +277,20 @@ describe("edge cases", () => {
           },
         ],
       });
+
       recordMeta(payload);
+
       const result = makeResult("spec.cy.ts", [
         { title: ["Suite", "screenshot"], state: "passed" },
       ]);
+
       const rawRun = buildRawRunFromCypressResult(result);
+
       const entry = rawRun.testCases[0].story!.steps[0].docs![0] as {
         kind: "screenshot";
         alt?: string;
       };
+
       expect(entry.kind).toBe("screenshot");
       expect(entry.alt).toBeUndefined();
     });
@@ -258,14 +299,18 @@ describe("edge cases", () => {
   describe("long content", () => {
     it("handles very long step text", () => {
       const longText = "x".repeat(10000);
+
       const payload = makePayload("spec.cy.ts", ["Suite", "long"], {
         scenario: "long",
         steps: [{ keyword: "Given", text: longText, docs: [] }],
       });
+
       recordMeta(payload);
+
       const result = makeResult("spec.cy.ts", [
         { title: ["Suite", "long"], state: "passed" },
       ]);
+
       const rawRun = buildRawRunFromCypressResult(result);
       expect(rawRun.testCases[0].story!.steps[0].text).toBe(longText);
       expect(rawRun.testCases[0].story!.steps[0].text.length).toBe(10000);
@@ -277,29 +322,37 @@ describe("edge cases", () => {
         text: `step ${i}`,
         docs: [] as const,
       }));
+
       const payload = makePayload("spec.cy.ts", ["Suite", "many steps"], {
         scenario: "many steps",
         steps,
       });
+
       recordMeta(payload);
+
       const result = makeResult("spec.cy.ts", [
         { title: ["Suite", "many steps"], state: "passed" },
       ]);
+
       const rawRun = buildRawRunFromCypressResult(result);
       expect(rawRun.testCases[0].story!.steps).toHaveLength(100);
     });
 
     it("handles many tags", () => {
       const manyTags = Array.from({ length: 50 }, (_, i) => `tag${i}`);
+
       const payload = makePayload("spec.cy.ts", ["Suite", "many tags"], {
         scenario: "many tags",
         steps: [],
         tags: manyTags,
       });
+
       recordMeta(payload);
+
       const result = makeResult("spec.cy.ts", [
         { title: ["Suite", "many tags"], state: "passed" },
       ]);
+
       const rawRun = buildRawRunFromCypressResult(result);
       expect(rawRun.testCases[0].story!.tags).toHaveLength(50);
     });

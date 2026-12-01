@@ -52,22 +52,27 @@ const shard = (status: string) =>
   });
 
 let dir: string;
+
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 /** A runner that plays the given results in turn and writes a report for each. */
 function fakeRunner(results: Array<Partial<ExecResult>>) {
-  const calls: Array<{ argv: string[]; env: Record<string, string> }> = [];
+  const calls: Array<{ argv: Array<string>; env: Record<string, string> }> = [];
+
   const exec: Exec = async (argv, { env }) => {
     calls.push({ argv, env });
     const result = results[Math.min(calls.length, results.length) - 1]!;
+
     if (result.output !== 'no report') {
       writeFileSync(
         join(dir, 'cart.json'),
         shard(result.exitCode === 0 ? 'passed' : 'failed'),
       );
     }
+
     return { exitCode: 0, output: '', timedOut: false, ...result };
   };
+
   return { exec, calls };
 }
 
@@ -81,10 +86,12 @@ async function connect(exec: Exec, projectDir = vitestProject) {
       skillFiles: {},
     })
   )();
+
   const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
   await server.connect(serverSide);
   const client = new Client({ name: 'run-tests', version: '0.0.0' });
   await client.connect(clientSide);
+
   return client;
 }
 
@@ -93,7 +100,9 @@ async function run(client: Client, args: Record<string, unknown>) {
     name: 'run_scenarios',
     arguments: args,
   });
+
   const text = (result.content as Array<{ text: string }>)[0]!.text;
+
   return {
     isError: result.isError,
     text,
@@ -105,10 +114,12 @@ describe('run_scenarios', () => {
   it('runs the project runner on the named files and titles and answers from the fresh report', async () => {
     dir = mkdtempSync(join(tmpdir(), 'es-run-'));
     const { exec, calls } = fakeRunner([{ exitCode: 0 }]);
+
     const { body } = await run(await connect(exec), {
       files: ['src/cart'],
       titles: ['adds an item'],
     });
+
     expect(calls[0]!.argv.slice(2)).toEqual([
       'run',
       'src/cart',
@@ -126,11 +137,13 @@ describe('run_scenarios', () => {
 
   it('repeats until the first failing run, to catch a flaky scenario', async () => {
     dir = mkdtempSync(join(tmpdir(), 'es-run-'));
+
     const { exec, calls } = fakeRunner([
       { exitCode: 0 },
       { exitCode: 0 },
       { exitCode: 1, output: 'expected 2 items' },
     ]);
+
     const { body } = await run(await connect(exec), { repeat: 10 });
     expect(calls).toHaveLength(3);
     expect(body).toMatchObject({
@@ -143,23 +156,28 @@ describe('run_scenarios', () => {
 
   it('with repeatUntil, runs past failures that do not match', async () => {
     dir = mkdtempSync(join(tmpdir(), 'es-run-'));
+
     const { exec, calls } = fakeRunner([
       { exitCode: 1, output: 'expected 2 items' },
       { exitCode: 1, output: 'TimeoutError: page closed' },
     ]);
+
     const { body } = await run(await connect(exec), {
       repeat: 5,
       repeatUntil: 'timeout',
     });
+
     expect(calls).toHaveLength(2);
     expect(body.output).toContain('TimeoutError');
   });
 
   it('reports a hanging run as timed-out', async () => {
     dir = mkdtempSync(join(tmpdir(), 'es-run-'));
+
     const { exec } = fakeRunner([
       { exitCode: null, timedOut: true, output: 'no report' },
     ]);
+
     const { body } = await run(await connect(exec), { timeoutSeconds: 1 });
     expect(body.status).toBe('timed-out');
     expect(body.warnings).toEqual([
@@ -169,23 +187,28 @@ describe('run_scenarios', () => {
 
   it('with hangSeconds, stops a run whose tests stopped moving and names the test still running', async () => {
     dir = mkdtempSync(join(tmpdir(), 'es-run-'));
+
     const exec: Exec = (_argv, { env, signal }) => {
       const progress = env.EXECUTABLE_STORIES_PROGRESS!;
+
       const line = (event: string, id: string, title: string) =>
         JSON.stringify({ event, id, title, file: 'src/cart.story.test.ts' }) +
         '\n';
+
       writeFileSync(
         progress,
         line('start', '1', 'adds an item') +
           line('end', '1', 'adds an item') +
           line('start', '2', 'pays'),
       );
+
       return new Promise((done) =>
         signal!.addEventListener('abort', () =>
           done({ exitCode: null, output: 'no report', timedOut: false }),
         ),
       );
     };
+
     const { body } = await run(await connect(exec), { hangSeconds: 0.3 });
     expect(body.status).toBe('hung');
     expect(body.stalled).toEqual([
@@ -219,12 +242,15 @@ describe('background runs', () => {
     writeFileSync(join(dir, 'package.json'), '{');
     const { exec } = fakeRunner([{ exitCode: 0 }]);
     const client = await connect(exec, dir);
+
     try {
       const { body } = await run(client, { background: true });
+
       const result = await client.callTool({
         name: 'get_run',
         arguments: { runId: body.runId },
       });
+
       expect(result.isError).toBe(true);
     } finally {
       await client.close();
@@ -235,6 +261,7 @@ describe('background runs', () => {
     dir = mkdtempSync(join(tmpdir(), 'es-run-'));
     let started!: () => void;
     const running = new Promise<void>((resolve) => (started = resolve));
+
     const exec: Exec = (_argv, { signal }) =>
       new Promise((resolve) => {
         started();
@@ -242,14 +269,17 @@ describe('background runs', () => {
           resolve({ exitCode: null, output: 'stopped', timedOut: false }),
         );
       });
+
     const client = await connect(exec);
     const { body } = await run(client, { background: true });
     expect(body).toMatchObject({ runId: 'run-1', status: 'running' });
     await running;
+
     const progress = await client.callTool({
       name: 'get_run',
       arguments: { runId: 'run-1' },
     });
+
     expect(progress.structuredContent).toMatchObject({ status: 'running' });
     await client.callTool({
       name: 'cancel_run',
@@ -272,9 +302,11 @@ describe('background runs', () => {
 describe('testCommand', () => {
   it('runs the runner bin under node and matches titles literally', () => {
     expect(detectRunner(vitestProject)).toBe('vitest');
+
     const argv = testCommand('vitest', vitestProject, {
       titles: ['a (b)', 'c'],
     });
+
     expect(argv[0]).toBe(process.execPath);
     expect(argv[1]).toMatch(/vitest/);
     expect(argv.slice(2)).toEqual(['run', '-t', 'a \\(b\\)|c']);
@@ -284,6 +316,7 @@ describe('testCommand', () => {
 describe('execTests', () => {
   it('stops a run that outlives its timeout', async () => {
     dir = mkdtempSync(join(tmpdir(), 'es-run-'));
+
     const result = await execTests(
       [
         process.execPath,
@@ -292,6 +325,7 @@ describe('execTests', () => {
       ],
       { cwd: dir, env: {}, timeoutMs: 500 },
     );
+
     expect(result).toMatchObject({ timedOut: true });
     expect(result.output).toContain('started');
   });
@@ -300,10 +334,12 @@ describe('execTests', () => {
     dir = mkdtempSync(join(tmpdir(), 'es-run-'));
     const controller = new AbortController();
     setTimeout(() => controller.abort(), 200);
+
     const result = await execTests(
       [process.execPath, '-e', 'setTimeout(() => {}, 10000)'],
       { cwd: dir, env: {}, timeoutMs: 10000, signal: controller.signal },
     );
+
     expect(result).toMatchObject({ timedOut: false });
     expect(result.exitCode).not.toBe(0);
   });

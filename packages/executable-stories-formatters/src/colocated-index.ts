@@ -33,10 +33,22 @@ export interface ColocatedIndexEntry {
 
 /** Map a canonical status onto the four buckets the index counts. */
 function bucket(status: string): keyof ColocatedIndexEntry["counts"] | undefined {
-  if (status === "passed" || status === "pass") return "passed";
-  if (status === "failed" || status === "fail") return "failed";
-  if (status === "skipped" || status === "skip") return "skipped";
-  if (status === "pending" || status === "todo") return "pending";
+  if (status === "passed" || status === "pass") {
+    return "passed";
+  }
+
+  if (status === "failed" || status === "fail") {
+    return "failed";
+  }
+
+  if (status === "skipped" || status === "skip") {
+    return "skipped";
+  }
+
+  if (status === "pending" || status === "todo") {
+    return "pending";
+  }
+
   return undefined;
 }
 
@@ -49,35 +61,50 @@ export function buildIndexEntries(
   run: TestRunResult,
   reportsBySourceFile: ReadonlyMap<string, string>,
   indexDir: string,
-): ColocatedIndexEntry[] {
-  const entries: ColocatedIndexEntry[] = [];
+): Array<ColocatedIndexEntry> {
+  const entries: Array<ColocatedIndexEntry> = [];
+
   for (const [sourceFile, reportPath] of reportsBySourceFile) {
     const counts = { passed: 0, failed: 0, skipped: 0, pending: 0 };
+
     for (const tc of run.testCases) {
-      if (tc.sourceFile !== sourceFile) continue;
+      if (tc.sourceFile !== sourceFile) {
+        continue;
+      }
+
       const key = bucket(tc.status as string);
-      if (key) counts[key] += 1;
+
+      if (key) {
+        counts[key] += 1;
+      }
     }
+
     // Posix separators: this is an href, not a filesystem path.
     const href = path.relative(indexDir, reportPath).split(path.sep).join("/");
     entries.push({ href, sourceFile, counts });
   }
+
   return entries.sort((a, b) => {
     // Files with failures first — the index is a triage surface too.
-    if (a.counts.failed !== b.counts.failed) return b.counts.failed - a.counts.failed;
+    if (a.counts.failed !== b.counts.failed) {
+      return b.counts.failed - a.counts.failed;
+    }
+
     return a.sourceFile.localeCompare(b.sourceFile);
   });
 }
 
 /** Total the per-file counts for the header line. */
-function totals(entries: ColocatedIndexEntry[]): ColocatedIndexEntry["counts"] {
+function totals(entries: Array<ColocatedIndexEntry>): ColocatedIndexEntry["counts"] {
   const t = { passed: 0, failed: 0, skipped: 0, pending: 0 };
+
   for (const e of entries) {
     t.passed += e.counts.passed;
     t.failed += e.counts.failed;
     t.skipped += e.counts.skipped;
     t.pending += e.counts.pending;
   }
+
   return t;
 }
 
@@ -85,15 +112,17 @@ function totals(entries: ColocatedIndexEntry[]): ColocatedIndexEntry["counts"] {
  * Render the index page. Self-contained (inline CSS, no scripts, no CDN) so it
  * works from a file:// path or any static host, matching the standalone report.
  */
-export function renderColocatedIndex(entries: ColocatedIndexEntry[], title = "Test Reports"): string {
+export function renderColocatedIndex(entries: Array<ColocatedIndexEntry>, title = "Test Reports"): string {
   const t = totals(entries);
   const total = t.passed + t.failed + t.skipped + t.pending;
+
   const rows = entries
     .map((e) => {
       const pills = (["failed", "passed", "skipped", "pending"] as const)
         .filter((k) => e.counts[k] > 0)
         .map((k) => `<span class="pill ${k}">${e.counts[k]} ${k}</span>`)
         .join(" ");
+
       return (
         `<li class="${e.counts.failed > 0 ? "has-failures" : ""}">` +
         `<a href="${escapeHtml(e.href)}">${escapeHtml(e.sourceFile)}</a>` +

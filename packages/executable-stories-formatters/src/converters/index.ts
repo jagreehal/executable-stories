@@ -5,15 +5,18 @@
 // ACL (Layer 2)
 export { canonicalizeRun } from "executable-stories-core/converters/acl/canonicalize";
 export { normalizeStatus } from "executable-stories-core/converters/acl/status";
+
 export {
   generateTestCaseId,
   generateRunId,
   slugify,
 } from "executable-stories-core/converters/acl/ids";
+
 export {
   deriveStepResults,
   mergeStepResults,
 } from "executable-stories-core/converters/acl/steps";
+
 export {
   resolveAttachment,
   resolveAttachments,
@@ -38,6 +41,7 @@ export type {
   StoryFileReport,
   JestAdapterOptions,
 } from "./adapters/jest";
+
 export type {
   VitestState,
   VitestSerializedError,
@@ -46,6 +50,7 @@ export type {
   VitestTestModule,
   VitestAdapterOptions,
 } from "./adapters/vitest";
+
 export type {
   PlaywrightStatus,
   PlaywrightError,

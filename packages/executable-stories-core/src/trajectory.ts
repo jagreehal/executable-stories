@@ -42,6 +42,7 @@ export function advanceState(prev: RunState, run: TestRunResult): RunState {
   if (prev.sessionBaseline === null) {
     return { sessionBaseline: run, previous: null, current: run, runCount: 1 };
   }
+
   return {
     sessionBaseline: prev.sessionBaseline,
     previous: prev.current,
@@ -62,15 +63,29 @@ export interface RunSummaryCounts {
 /** Count scenarios by status. Pure; no diff engine — just tallies the run. */
 export function summarizeRun(run: TestRunResult | null): RunSummaryCounts {
   const counts: RunSummaryCounts = { total: 0, passed: 0, failed: 0, skipped: 0, pending: 0 };
-  if (!run) return counts;
+
+  if (!run) {
+    return counts;
+  }
+
   for (const tc of run.testCases) {
     counts.total += 1;
     const status = tc.status;
-    if (status === "passed") counts.passed += 1;
-    else if (status === "failed") counts.failed += 1;
-    else if (status === "skipped") counts.skipped += 1;
-    else if (status === "pending") counts.pending += 1;
+
+    if (status === "passed") {
+      counts.passed += 1;
+    }
+    else if (status === "failed") {
+      counts.failed += 1;
+    }
+    else if (status === "skipped") {
+      counts.skipped += 1;
+    }
+    else if (status === "pending") {
+      counts.pending += 1;
+    }
   }
+
   return counts;
 }
 
@@ -122,9 +137,11 @@ export function summarizeCountsTrajectory(input: {
   previous: RunSummaryCounts | null;
 }): TrajectorySummary {
   const { runCount, current, baseline, previous } = input;
+
   if (runCount <= 1 || baseline === null) {
     return { runCount, current, session: null, iteration: null };
   }
+
   return {
     runCount,
     current,

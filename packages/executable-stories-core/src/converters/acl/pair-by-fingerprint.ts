@@ -25,19 +25,25 @@
  * edited needs similarity scoring and belongs to the caller that wants it.
  */
 export function pairByFingerprint<T>(
-  removed: readonly T[],
-  added: readonly T[],
+  removed: ReadonlyArray<T>,
+  added: ReadonlyArray<T>,
   fingerprintOf: (item: T) => string,
 ): Array<{ removed: T; added: T }> {
-  const group = (items: readonly T[]): Map<string, T[]> => {
-    const byFingerprint = new Map<string, T[]>();
+  const group = (items: ReadonlyArray<T>): Map<string, Array<T>> => {
+    const byFingerprint = new Map<string, Array<T>>();
+
     for (const item of items) {
       const fingerprint = fingerprintOf(item);
-      if (fingerprint === "") continue;
+
+      if (fingerprint === "") {
+        continue;
+      }
+
       const bucket = byFingerprint.get(fingerprint) ?? [];
       bucket.push(item);
       byFingerprint.set(fingerprint, bucket);
     }
+
     return byFingerprint;
   };
 
@@ -46,6 +52,7 @@ export function pairByFingerprint<T>(
 
   for (const [fingerprint, removedGroup] of group(removed)) {
     const addedGroup = addedByFingerprint.get(fingerprint);
+
     if (removedGroup.length === 1 && addedGroup?.length === 1) {
       pairs.push({ removed: removedGroup[0], added: addedGroup[0] });
     }

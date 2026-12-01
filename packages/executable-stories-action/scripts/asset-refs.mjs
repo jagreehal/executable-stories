@@ -22,12 +22,15 @@ const MEDIA_REF =
 /** Every distinct media reference, in document order. */
 export function findReferences(markdown) {
   const refs = new Map(); // ref -> { alt }
+
   for (const match of markdown.matchAll(MEDIA_REF)) {
     const ref = match[2] ?? match[3];
+
     if (ref && !refs.has(ref)) {
       refs.set(ref, { alt: match[2] ? (match[1] ?? "") : "" });
     }
   }
+
   return refs;
 }
 
@@ -44,12 +47,18 @@ export function findReferences(markdown) {
  * cascade however the refs overlap.
  */
 export function rewriteReferences(markdown, urlByRef) {
-  if (!urlByRef || Object.keys(urlByRef).length === 0) return markdown;
+  if (!urlByRef || Object.keys(urlByRef).length === 0) {
+    return markdown;
+  }
 
   return markdown.replace(MEDIA_REF, (match, alt, mdSrc, tagSrc) => {
     const ref = mdSrc ?? tagSrc;
     const url = urlByRef[ref];
-    if (!url) return match;
+
+    if (!url) {
+      return match;
+    }
+
     return mdSrc !== undefined
       ? `![${alt ?? ""}](${url})`
       : match.replace(`src="${tagSrc}"`, `src="${url}"`);

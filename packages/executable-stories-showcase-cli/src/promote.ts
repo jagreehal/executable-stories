@@ -8,12 +8,12 @@ import { createCatalog, parseScenario, type Scenario, type ScenarioRule } from '
  */
 export function promoteScenarios(
   dir: string,
-  { rules = [], dryRun = false }: { rules?: ScenarioRule[]; dryRun?: boolean; } = {},
+  { rules = [], dryRun = false }: { rules?: Array<ScenarioRule>; dryRun?: boolean; } = {},
 ) {
   const proposedDir = join(dir, 'proposed');
 
-  const moved: string[] = [];
-  const skipped: string[] = [];
+  const moved: Array<string> = [];
+  const skipped: Array<string> = [];
 
   if (!existsSync(proposedDir)) {
     console.log(`No ${proposedDir}; nothing to promote.`);
@@ -68,7 +68,9 @@ export function promoteScenarios(
 
     const to = join(dir, file);
 
-    if (dryRun) console.log(`~ ${from} → ${to}`);
+    if (dryRun) {
+      console.log(`~ ${from} → ${to}`);
+    }
     else {
       renameSync(from, to);
       console.log(`+ ${to}`);

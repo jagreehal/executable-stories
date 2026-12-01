@@ -15,6 +15,7 @@ const meta: Meta<typeof ReportToc> = {
   title: "Interactive/ReportToc",
   component: ReportToc,
 };
+
 export default meta;
 
 type Story = StoryObj<typeof ReportToc>;
@@ -60,6 +61,7 @@ export const SingleFeature: Story = {
 export const LongRun: Story = {
   render: () => {
     const base = kitchenSinkReport();
+
     const features = Array.from({ length: 6 }, (_, f) => ({
       ...base.features[0]!,
       id: `feature-${f}`,
@@ -70,6 +72,7 @@ export const LongRun: Story = {
         title: `Scenario ${i + 1} of feature ${f + 1}, with a title long enough to wrap`,
       })),
     }));
+
     return (
       <ReportRoot report={{ ...base, features }}>
         <ReportToc />

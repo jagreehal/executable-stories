@@ -35,6 +35,7 @@ describe("the scenario's trace id flows into the StoryReport", () => {
     const report = toStoryReport(
       runWithMeta({ otel: { traceId: "4bf92f3577b34da6a3ce929d0e0e4736", spanId: "00f067aa0ba902b7" } }),
     );
+
     expect(report.features[0].scenarios[0].traceId).toBe("4bf92f3577b34da6a3ce929d0e0e4736");
     expect(validateStoryReport(report).errors).toEqual([]);
   });

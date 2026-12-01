@@ -16,7 +16,6 @@ const mockSpec = {
   relative: "cypress/e2e/test.cy.ts",
 };
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 (globalThis as any).Cypress = {
   currentTest: mockCurrentTest,
   spec: mockSpec,
@@ -25,7 +24,7 @@ const mockSpec = {
 // Import after setting up globals
 const { story, doc, getAndClearMeta } = await import("../story-api");
 
-function resetForTest(title: string, titlePath?: string[]) {
+function resetForTest(title: string, titlePath?: Array<string>) {
   mockCurrentTest.title = title;
   mockCurrentTest.titlePath = titlePath ?? ["Suite", title];
   // Clear previous meta
@@ -61,6 +60,7 @@ describe("assertions attributable to a step", () => {
     story.then("the result is 8");
 
     const meta = getAndClearMeta()!.meta;
+
     for (const step of meta.steps) {
       expect(step.assertions).toBeUndefined();
     }
@@ -126,6 +126,7 @@ describe("step callbacks", () => {
 
   it("void callback returns undefined", () => {
     story.init();
+
     const result = story.then("check passes", () => {
       expect(true).toBe(true);
     });
@@ -375,6 +376,7 @@ describe("doc methods return DocEntry", () => {
 
   it("state() over 100KB warns but still records", () => {
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+
     try {
       story.init();
       story.given("a huge world");
@@ -687,16 +689,19 @@ describe("scenario modifiers", () => {
 
   it("story.skip delegates to it.skip and initializes story context", () => {
     const calls: Array<{ title: string }> = [];
+
     const mockIt = ((title: string, body: () => void) => body()) as ((title: string, body: () => void) => void) & {
       skip?: (title: string, body: () => void) => void;
       only?: (title: string, body: () => void) => void;
     };
+
     mockIt.skip = (title, body) => {
       calls.push({ title });
       mockCurrentTest.title = title;
       mockCurrentTest.titlePath = ["Suite", title];
       body();
     };
+
     (globalThis as { it?: typeof mockIt }).it = mockIt;
 
     story.skip("skipped scenario", () => {
@@ -712,16 +717,19 @@ describe("scenario modifiers", () => {
 
   it("story.only delegates to it.only and initializes story context", () => {
     const calls: Array<{ title: string }> = [];
+
     const mockIt = ((title: string, body: () => void) => body()) as ((title: string, body: () => void) => void) & {
       skip?: (title: string, body: () => void) => void;
       only?: (title: string, body: () => void) => void;
     };
+
     mockIt.only = (title, body) => {
       calls.push({ title });
       mockCurrentTest.title = title;
       mockCurrentTest.titlePath = ["Suite", title];
       body();
     };
+
     (globalThis as { it?: typeof mockIt }).it = mockIt;
 
     story.only("focused scenario", () => {
@@ -778,15 +786,13 @@ describe("doc.story", () => {
 
 describe("step start times", () => {
   afterEach(() => {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     delete (globalThis as any).cy;
     getAndClearMeta();
   });
 
   it("stamps a step when Cypress's queue reaches it, not when it is declared", () => {
     resetForTest("start times");
-    const queue: (() => void)[] = [];
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const queue: Array<() => void> = [];
     (globalThis as any).cy = { then: (fn: () => void) => void queue.push(fn) };
     story.init();
     story.given("a queued step");
@@ -794,8 +800,12 @@ describe("step start times", () => {
 
     const steps = getAndClearMeta()!.meta.steps;
     expect(steps.map((s) => s.startedAtMs)).toEqual([undefined, undefined]);
+
     // The queue runs after the body, as Cypress does.
-    for (const run of queue) run();
+    for (const run of queue) {
+      run();
+    }
+
     expect(steps.every((s) => typeof s.startedAtMs === "number")).toBe(true);
   });
 

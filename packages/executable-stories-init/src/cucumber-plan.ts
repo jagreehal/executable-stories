@@ -10,10 +10,10 @@ import { convertFeature } from './cucumber';
 import type { CliDeps, Op } from './types';
 
 export async function planCucumberMigration(
-  args: { targets: string[] },
+  args: { targets: Array<string> },
   deps: CliDeps,
-): Promise<Op[]> {
-  const ops: Op[] = [];
+): Promise<Array<Op>> {
+  const ops: Array<Op> = [];
 
   for (const target of args.targets) {
     // Published packages ship .feature fixtures of their own; converting those
@@ -36,6 +36,7 @@ export async function planCucumberMigration(
     for (const feature of features.sort()) {
       const sourcePath = relative(target, feature);
       let converted;
+
       try {
         converted = convertFeature(await deps.fs.readFile(feature), { sourcePath });
       } catch (error) {

@@ -27,19 +27,19 @@ export type DocPhase = "static" | "runtime";
 
 /** Union type for all documentation entry kinds */
 export type DocEntry =
-  | { kind: "note"; text: string; phase: DocPhase; children?: DocEntry[] }
-  | { kind: "tag"; names: string[]; phase: DocPhase; children?: DocEntry[] }
-  | { kind: "kv"; label: string; value: unknown; phase: DocPhase; children?: DocEntry[] }
-  | { kind: "code"; label: string; content: string; lang?: string; phase: DocPhase; children?: DocEntry[] }
-  | { kind: "table"; label: string; columns: string[]; rows: string[][]; phase: DocPhase; children?: DocEntry[] }
-  | { kind: "link"; label: string; url: string; phase: DocPhase; children?: DocEntry[] }
-  | { kind: "section"; title: string; markdown: string; phase: DocPhase; children?: DocEntry[] }
-  | { kind: "mermaid"; code: string; title?: string; phase: DocPhase; children?: DocEntry[] }
-  | { kind: "screenshot"; path: string; alt?: string; aria?: string; phase: DocPhase; children?: DocEntry[] }
-  | { kind: "video"; path: string; caption?: string; poster?: string; phase: DocPhase; children?: DocEntry[] }
-  | { kind: "html"; path?: string; url?: string; content?: string; title?: string; height?: number | string; phase: DocPhase; children?: DocEntry[] }
-  | { kind: "state"; label?: string; value: unknown; phase: DocPhase; children?: DocEntry[] }
-  | { kind: "custom"; type: string; data: unknown; phase: DocPhase; children?: DocEntry[] };
+  | { kind: "note"; text: string; phase: DocPhase; children?: Array<DocEntry> }
+  | { kind: "tag"; names: Array<string>; phase: DocPhase; children?: Array<DocEntry> }
+  | { kind: "kv"; label: string; value: unknown; phase: DocPhase; children?: Array<DocEntry> }
+  | { kind: "code"; label: string; content: string; lang?: string; phase: DocPhase; children?: Array<DocEntry> }
+  | { kind: "table"; label: string; columns: Array<string>; rows: Array<Array<string>>; phase: DocPhase; children?: Array<DocEntry> }
+  | { kind: "link"; label: string; url: string; phase: DocPhase; children?: Array<DocEntry> }
+  | { kind: "section"; title: string; markdown: string; phase: DocPhase; children?: Array<DocEntry> }
+  | { kind: "mermaid"; code: string; title?: string; phase: DocPhase; children?: Array<DocEntry> }
+  | { kind: "screenshot"; path: string; alt?: string; aria?: string; phase: DocPhase; children?: Array<DocEntry> }
+  | { kind: "video"; path: string; caption?: string; poster?: string; phase: DocPhase; children?: Array<DocEntry> }
+  | { kind: "html"; path?: string; url?: string; content?: string; title?: string; height?: number | string; phase: DocPhase; children?: Array<DocEntry> }
+  | { kind: "state"; label?: string; value: unknown; phase: DocPhase; children?: Array<DocEntry> }
+  | { kind: "custom"; type: string; data: unknown; phase: DocPhase; children?: Array<DocEntry> };
 
 // ============================================================================
 // Story Step
@@ -58,7 +58,7 @@ export interface StoryStep {
   /** Step execution mode for docs rendering */
   mode?: StepMode;
   /** Rich documentation entries attached to this step */
-  docs?: DocEntry[];
+  docs?: Array<DocEntry>;
   /** Opt-in step duration in milliseconds */
   durationMs?: number;
   /** When the step started (epoch ms), so it can be lined up with a recording */
@@ -98,25 +98,25 @@ export interface StoryMeta {
   /** The scenario title (from test name) */
   scenario: string;
   /** All steps in this scenario */
-  steps: StoryStep[];
+  steps: Array<StoryStep>;
   /** Tags for filtering and categorization */
-  tags?: string[];
+  tags?: Array<string>;
   /** Ticket/issue references (normalized to array) */
-  tickets?: NormalizedTicket[];
+  tickets?: Array<NormalizedTicket>;
   /** Product-code paths/globs this scenario exercises (project-root-relative). */
-  covers?: string[];
+  covers?: Array<string>;
   /** User-defined metadata */
   meta?: Record<string, unknown>;
   /** Parent describe/suite names for hierarchical grouping */
-  suitePath?: string[];
+  suitePath?: Array<string>;
   /** Story-level docs (before any steps) */
-  docs?: DocEntry[];
+  docs?: Array<DocEntry>;
   /** Order in which story.init() was called (for source ordering) */
   sourceOrder?: number;
   /** OTel spans from autotel for trace waterfall rendering */
-  otelSpans?: OtelSpan[];
+  otelSpans?: Array<OtelSpan>;
   /** OTel logs from the scenario's trace, rendered under the span that wrote them */
-  otelLogs?: OtelLog[];
+  otelLogs?: Array<OtelLog>;
   /** When the scenario started (epoch ms): `story.init()` */
   startedAtMs?: number;
   /** Set when the scenario was screen-recorded (Playwright `featureVideo`) */
@@ -154,11 +154,11 @@ export interface StoryRecording {
   startedAtMs?: number;
   /** Page size in CSS pixels at the start; a point's own `viewport` wins */
   viewport?: { width: number; height: number };
-  attention: AttentionPoint[];
+  attention: Array<AttentionPoint>;
   /** Keys typed while recording: one per key press, or one per fill with how many characters it put in */
-  keys?: KeyPress[];
+  keys?: Array<KeyPress>;
   /** Each address the page showed, from when it showed it (epoch ms): navigations and client-side route changes */
-  pages?: { at: number; url: string }[];
+  pages?: Array<{ at: number; url: string }>;
 }
 
 /** Key used to store StoryMeta in test metadata */

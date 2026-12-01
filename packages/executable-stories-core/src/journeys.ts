@@ -16,7 +16,7 @@ import { humanizeSlug } from "./utils/humanize.js";
 
 /** Minimal scenario shape journeys derive from (ReportScenario satisfies it). */
 export interface JourneyScenarioLike {
-  tags: string[];
+  tags: Array<string>;
   status: TestStatus;
 }
 
@@ -33,7 +33,7 @@ export interface Journey<T extends JourneyScenarioLike = JourneyScenarioLike> {
    */
   status: TestStatus;
   /** Members ordered by explicit `:n` position, then input order. */
-  scenarios: T[];
+  scenarios: Array<T>;
 }
 
 const JOURNEY_TAG = /^journey:([a-z0-9][a-z0-9_-]*)(?::(\d+))?$/i;
@@ -41,8 +41,13 @@ const JOURNEY_TAG = /^journey:([a-z0-9][a-z0-9_-]*)(?::(\d+))?$/i;
 /** Parse one `journey:<id>[:<order>]` tag; undefined for any other tag. */
 export function parseJourneyTag(tag: string): { id: string; order?: number } | undefined {
   const m = JOURNEY_TAG.exec(tag.trim());
-  if (!m) return undefined;
+
+  if (!m) {
+    return undefined;
+  }
+
   const id = m[1]!.toLowerCase();
+
   return m[2] === undefined ? { id } : { id, order: Number(m[2]) };
 }
 
@@ -52,20 +57,26 @@ export function parseJourneyTag(tag: string): { id: string; order?: number } | u
  * orders sort first (ties by input order), unordered members follow in input
  * order.
  */
-export function extractJourneys<T extends JourneyScenarioLike>(scenarios: T[]): Journey<T>[] {
-  const order: string[] = [];
-  const members = new Map<string, { scenario: T; pos: number; index: number }[]>();
+export function extractJourneys<T extends JourneyScenarioLike>(scenarios: Array<T>): Array<Journey<T>> {
+  const order: Array<string> = [];
+  const members = new Map<string, Array<{ scenario: T; pos: number; index: number }>>();
 
   scenarios.forEach((scenario, index) => {
     for (const tag of scenario.tags) {
       const ref = parseJourneyTag(tag);
-      if (!ref) continue;
+
+      if (!ref) {
+        continue;
+      }
+
       let list = members.get(ref.id);
+
       if (!list) {
         list = [];
         members.set(ref.id, list);
         order.push(ref.id);
       }
+
       list.push({ scenario, pos: ref.order ?? Number.MAX_SAFE_INTEGER, index });
     }
   });
@@ -74,11 +85,13 @@ export function extractJourneys<T extends JourneyScenarioLike>(scenarios: T[]): 
     const list = members.get(id)!;
     list.sort((a, b) => a.pos - b.pos || a.index - b.index);
     const ordered = list.map((m) => m.scenario);
+
     const status: TestStatus = ordered.some((s) => s.status === "failed")
       ? "failed"
       : ordered.every((s) => s.status === "passed")
         ? "passed"
         : "pending";
+
     return { id, title: humanizeSlug(id), status, scenarios: ordered };
   });
 }

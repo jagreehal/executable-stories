@@ -63,7 +63,7 @@ function detectStack(cwd: string): Stack {
   return 'unknown';
 }
 
-function hasFile(cwd: string, names: string[]): boolean {
+function hasFile(cwd: string, names: Array<string>): boolean {
   return names.some((name) => existsSync(join(cwd, name)));
 }
 

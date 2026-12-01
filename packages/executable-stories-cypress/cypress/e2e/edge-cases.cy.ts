@@ -11,6 +11,7 @@ function flushAndGetMeta() {
   const payload = getAndClearMeta();
   expect(payload).not.to.be.null;
   cy.task(RECORD_TASK, payload);
+
   return cy.task(GET_STORED_TASK, {
     specRelative: payload!.specRelative,
     titlePath: payload!.titlePath,
@@ -41,7 +42,7 @@ describe("edge cases - empty and minimal values", () => {
   it("handles scenario with no steps", () => {
     story.init();
     flushAndGetMeta().then((meta: unknown) => {
-      const m = meta as { steps: unknown[] };
+      const m = meta as { steps: Array<unknown> };
       expect(m.steps).to.be.an("array").that.is.empty;
       expect(m.scenario).to.equal("handles scenario with no steps");
     });
@@ -50,14 +51,14 @@ describe("edge cases - empty and minimal values", () => {
   it("handles empty tags array", () => {
     story.init({ tags: [] });
     flushAndGetMeta().then((meta: unknown) => {
-      expect((meta as { tags: unknown[] }).tags).to.deep.equal([]);
+      expect((meta as { tags: Array<unknown> }).tags).to.deep.equal([]);
     });
   });
 
   it("handles empty ticket array", () => {
     story.init({ ticket: [] });
     flushAndGetMeta().then((meta: unknown) => {
-      expect((meta as { tickets: unknown[] }).tickets).to.deep.equal([]);
+      expect((meta as { tickets: Array<unknown> }).tickets).to.deep.equal([]);
     });
   });
 
@@ -107,7 +108,7 @@ describe("edge cases - special characters", () => {
       tags: ["tag-with-dash", "tag_with_underscore", "tag.with.dots"],
     });
     flushAndGetMeta().then((meta: unknown) => {
-      expect((meta as { tags: string[] }).tags).to.deep.equal([
+      expect((meta as { tags: Array<string> }).tags).to.deep.equal([
         "tag-with-dash",
         "tag_with_underscore",
         "tag.with.dots",
@@ -123,8 +124,9 @@ describe("edge cases - doc methods", () => {
     story.tag("single-tag");
     flushAndGetMeta().then((meta: unknown) => {
       const m = meta as {
-        steps: Array<{ docs: Array<{ kind: string; names: string[]; phase: string }> }>;
+        steps: Array<{ docs: Array<{ kind: string; names: Array<string>; phase: string }> }>;
       };
+
       expect(m.steps[0].docs).to.have.length(1);
       expect(m.steps[0].docs[0]).to.deep.include({
         kind: "tag",
@@ -140,8 +142,9 @@ describe("edge cases - doc methods", () => {
     story.tag(["tag1", "tag2", "tag3"]);
     flushAndGetMeta().then((meta: unknown) => {
       const m = meta as {
-        steps: Array<{ docs: Array<{ kind: string; names: string[]; phase: string }> }>;
+        steps: Array<{ docs: Array<{ kind: string; names: Array<string>; phase: string }> }>;
       };
+
       expect(m.steps[0].docs[0]).to.deep.include({
         kind: "tag",
         names: ["tag1", "tag2", "tag3"],
@@ -158,6 +161,7 @@ describe("edge cases - doc methods", () => {
       const m = meta as {
         steps: Array<{ docs: Array<{ kind: string; lang?: string }> }>;
       };
+
       expect(m.steps[0].docs[0].kind).to.equal("code");
       expect((m.steps[0].docs[0] as { lang?: string }).lang).to.be.undefined;
     });
@@ -171,6 +175,7 @@ describe("edge cases - doc methods", () => {
       const m = meta as {
         steps: Array<{ docs: Array<{ kind: string; path: string; alt?: string }> }>;
       };
+
       expect(m.steps[0].docs[0].kind).to.equal("screenshot");
       expect(m.steps[0].docs[0].path).to.equal("/path/to/image.png");
       expect((m.steps[0].docs[0] as { alt?: string }).alt).to.be.undefined;

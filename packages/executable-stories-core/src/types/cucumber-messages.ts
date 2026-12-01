@@ -78,13 +78,13 @@ export interface TableCell {
 
 export interface TableRow {
   location: Location;
-  cells: TableCell[];
+  cells: Array<TableCell>;
   id: string;
 }
 
 export interface DataTable {
   location: Location;
-  rows: TableRow[];
+  rows: Array<TableRow>;
 }
 
 export interface Step {
@@ -99,11 +99,11 @@ export interface Step {
 
 export interface Scenario {
   location: Location;
-  tags: Tag[];
+  tags: Array<Tag>;
   keyword: string;
   name: string;
   description: string;
-  steps: Step[];
+  steps: Array<Step>;
   id: string;
 }
 
@@ -112,7 +112,7 @@ export interface Background {
   keyword: string;
   name: string;
   description: string;
-  steps: Step[];
+  steps: Array<Step>;
   id: string;
 }
 
@@ -122,12 +122,12 @@ export type FeatureChild =
 
 export interface Feature {
   location: Location;
-  tags: Tag[];
+  tags: Array<Tag>;
   language: string;
   keyword: string;
   name: string;
   description: string;
-  children: FeatureChild[];
+  children: Array<FeatureChild>;
 }
 
 export interface GherkinDocument {
@@ -151,11 +151,11 @@ export interface PickleTableCell {
 }
 
 export interface PickleTableRow {
-  cells: PickleTableCell[];
+  cells: Array<PickleTableCell>;
 }
 
 export interface PickleTable {
-  rows: PickleTableRow[];
+  rows: Array<PickleTableRow>;
 }
 
 export interface PickleStepArgument {
@@ -164,7 +164,7 @@ export interface PickleStepArgument {
 }
 
 export interface PickleStep {
-  astNodeIds: string[];
+  astNodeIds: Array<string>;
   id: string;
   type: PickleStepType;
   text: string;
@@ -181,9 +181,9 @@ export interface Pickle {
   uri: string;
   name: string;
   language: string;
-  steps: PickleStep[];
-  tags: PickleTag[];
-  astNodeIds: string[];
+  steps: Array<PickleStep>;
+  tags: Array<PickleTag>;
+  astNodeIds: Array<string>;
 }
 
 // ============================================================================
@@ -208,13 +208,13 @@ export interface TestStepResult {
 export interface TestStep {
   id: string;
   pickleStepId?: string;
-  stepDefinitionIds?: string[];
+  stepDefinitionIds?: Array<string>;
 }
 
 export interface TestCase {
   id: string;
   pickleId: string;
-  testSteps: TestStep[];
+  testSteps: Array<TestStep>;
 }
 
 export interface TestRunStarted {

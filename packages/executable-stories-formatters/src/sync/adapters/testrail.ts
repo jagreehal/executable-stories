@@ -67,6 +67,7 @@ const DEFAULT_STEPS_FIELD = "custom_steps_separated";
 const DEFAULT_DESCRIPTION_FIELD = "custom_preconds";
 const DEFAULT_MAX_ATTACHMENT_BYTES = 64 * 1024 * 1024;
 const PAGE_LIMIT = 250;
+
 /** Attempts per request before a 429 becomes an error. */
 const MAX_ATTEMPTS = 3;
 
@@ -83,22 +84,37 @@ interface TestRailStep {
 }
 
 /** `{ cases: [...] }` on current TestRail, a bare array on older instances. */
-function unwrapList<T>(payload: unknown, key: string): T[] {
-  if (Array.isArray(payload)) return payload as T[];
+function unwrapList<T>(payload: unknown, key: string): Array<T> {
+  if (Array.isArray(payload)) {
+    return payload as Array<T>;
+  }
+
   if (payload && typeof payload === "object") {
     const list = (payload as Record<string, unknown>)[key];
-    if (Array.isArray(list)) return list as T[];
+
+    if (Array.isArray(list)) {
+      return list as Array<T>;
+    }
   }
+
   return [];
 }
 
 /** TestRail rejects an elapsed under one second, and "0s" outright. */
 function encodeElapsed(durationMs: number): string | undefined {
   const seconds = Math.floor(durationMs / 1000);
-  if (seconds < 1) return undefined;
-  if (seconds < 60) return `${seconds}s`;
+
+  if (seconds < 1) {
+    return undefined;
+  }
+
+  if (seconds < 60) {
+    return `${seconds}s`;
+  }
+
   const minutes = Math.floor(seconds / 60);
   const rest = seconds % 60;
+
   return rest === 0 ? `${minutes}m` : `${minutes}m ${rest}s`;
 }
 
@@ -114,9 +130,11 @@ function authHint(status: number): string {
   if (status === 401) {
     return "\n  TESTRAIL_USERNAME must be the login email and TESTRAIL_API_KEY an API key from My Settings -> API Keys. A password fails here when the instance enforces API keys.";
   }
+
   if (status === 403) {
     return "\n  The credentials were accepted but the request was refused. Usually the API is disabled: an admin enables it under Administration -> Site Settings -> API.";
   }
+
   return "";
 }
 
@@ -136,9 +154,11 @@ export function createTestRailProvider(
 
   async function api(method: string, init?: { body?: unknown; form?: FormData }): Promise<unknown> {
     const url = `${base}/index.php?/api/v2/${method}`;
+
     const headers: Record<string, string> = {
       Authorization: `Basic ${basicAuth}`,
     };
+
     // Spelled out rather than `BodyInit`: that name only exists when the DOM lib
     // is loaded, and this source is type-checked by packages that do not load it.
     let body: string | FormData | undefined;
@@ -169,8 +189,12 @@ export function createTestRailProvider(
       }
 
       const text = await response.text();
+
       if (text.length === 0) {
-        if (response.ok) return undefined;
+        if (response.ok) {
+          return undefined;
+        }
+
         throw new Error(
           `TestRail ${method} failed (${response.status}) with an empty response${authHint(response.status)}`,
         );
@@ -180,6 +204,7 @@ export function createTestRailProvider(
       // back with a 200, so checking the status first would leave the real
       // failure to surface as "Unexpected token '<'" further down.
       let parsed: unknown;
+
       try {
         parsed = JSON.parse(text);
       } catch {
@@ -203,14 +228,18 @@ export function createTestRailProvider(
   }
 
   /** Walk TestRail's offset pagination. */
-  async function paginate<T>(method: string, key: string): Promise<T[]> {
-    const all: T[] = [];
+  async function paginate<T>(method: string, key: string): Promise<Array<T>> {
+    const all: Array<T> = [];
+
     for (let offset = 0; ; offset += PAGE_LIMIT) {
       // The base URL already carries the "?", so every parameter appends with "&".
       const page = await api(`${method}&limit=${PAGE_LIMIT}&offset=${offset}`);
       const items = unwrapList<T>(page, key);
       all.push(...items);
-      if (items.length < PAGE_LIMIT) return all;
+
+      if (items.length < PAGE_LIMIT) {
+        return all;
+      }
     }
   }
 
@@ -229,8 +258,9 @@ export function createTestRailProvider(
         `TestRail ${context} returned no case id. The response was: ${JSON.stringify(raw)?.slice(0, 200)}`,
       );
     }
+
     const title = typeof raw.title === "string" ? raw.title : "";
-    const steps = Array.isArray(raw[stepsField]) ? (raw[stepsField] as TestRailStep[]) : [];
+    const steps = Array.isArray(raw[stepsField]) ? (raw[stepsField] as Array<TestRailStep>) : [];
     const rawDescription = typeof raw[descriptionField] === "string" ? (raw[descriptionField] as string) : "";
     const { description, links } = decodeDescription(rawDescription);
 
@@ -254,7 +284,11 @@ export function createTestRailProvider(
       [stepsField]: body.steps.map((step) => ({ content: encodeStepText(step), expected: "" })),
       [descriptionField]: encodeDescription(body),
     };
-    if (config.templateId !== undefined) payload["template_id"] = config.templateId;
+
+    if (config.templateId !== undefined) {
+      payload["template_id"] = config.templateId;
+    }
+
     return payload;
   }
 
@@ -267,6 +301,7 @@ export function createTestRailProvider(
     describeTarget() {
       const project = projectName ?? `project ${config.projectId}`;
       const suite = suiteName ?? (config.suiteId === undefined ? undefined : `suite ${config.suiteId}`);
+
       return suite ? `${project} / ${suite}` : project;
     },
 
@@ -276,20 +311,26 @@ export function createTestRailProvider(
       try {
         const project = (await api(`get_project/${config.projectId}`)) as { name?: string } | undefined;
         projectName = project?.name;
+
         if (config.suiteId !== undefined) {
           const suite = (await api(`get_suite/${config.suiteId}`)) as { name?: string } | undefined;
           suiteName = suite?.name;
         }
+
         const sections = await paginate<{ id: number; name: string }>(
           `get_sections/${config.projectId}${suiteQuery}`,
           "sections",
         );
-        for (const section of sections) sectionNames.set(section.id, section.name);
+
+        for (const section of sections) {
+          sectionNames.set(section.id, section.name);
+        }
       } catch (err) {
         deps.logger.warn(`TestRail metadata lookup failed, continuing without names: ${(err as Error).message}`);
       }
 
       const cases = await paginate<TestRailCase>(`get_cases/${config.projectId}${suiteQuery}`, "cases");
+
       return cases.map((raw) => toRemoteCase(raw, "get_cases"));
     },
 
@@ -299,14 +340,17 @@ export function createTestRailProvider(
           "TestRail needs a sectionId to create cases. Set sync.testrail.sectionId to the section new cases should land in.",
         );
       }
+
       const created = (await api(`add_case/${config.sectionId}`, {
         body: bodyToPayload(body),
       })) as TestRailCase;
+
       return toRemoteCase(created, `add_case/${config.sectionId}`);
     },
 
     async updateCase(id, body) {
       const updated = (await api(`update_case/${id}`, { body: bodyToPayload(body) })) as TestRailCase;
+
       return toRemoteCase(updated, `update_case/${id}`);
     },
 
@@ -322,11 +366,14 @@ export function createTestRailProvider(
 
       for (const result of results) {
         const caseId = Number(result.caseId);
+
         if (!Number.isFinite(caseId)) {
           skipped.push({ caseId: result.caseId, reason: "case id is not numeric" });
           continue;
         }
+
         const statusId = result.status === "skipped" ? statusIds.skipped : statusIds[result.status];
+
         if (statusId === undefined) {
           skipped.push({
             caseId: result.caseId,
@@ -334,6 +381,7 @@ export function createTestRailProvider(
           });
           continue;
         }
+
         sendable.push({ result, caseId, statusId });
       }
 
@@ -342,8 +390,10 @@ export function createTestRailProvider(
       }
 
       let runId = config.runId;
+
       if (runId === undefined) {
         const name = `${config.runName ?? "executable-stories"} ${new Date().toISOString()}`;
+
         const run = (await api(`add_run/${config.projectId}`, {
           body: {
             ...(config.suiteId === undefined ? {} : { suite_id: config.suiteId }),
@@ -354,15 +404,19 @@ export function createTestRailProvider(
             case_ids: [...new Set(sendable.map((s) => s.caseId))],
           },
         })) as { id: number };
+
         runId = run.id;
       }
+
       const runUrl = `${base}/index.php?/runs/view/${runId}`;
 
       const payload = sendable.map(({ result, caseId, statusId }) => {
         const elapsed = encodeElapsed(result.durationMs);
+
         const comment = [result.message, result.url ? `Living documentation: ${result.url}` : undefined]
           .filter(Boolean)
           .join("\n\n");
+
         return {
           case_id: caseId,
           status_id: statusId,
@@ -379,11 +433,14 @@ export function createTestRailProvider(
       // TestRail answers in submission order, so pair positionally rather than
       // trusting case_id, which repeats when a case appears twice in a run.
       let attachmentsUploaded = 0;
+
       for (const [index, entry] of recorded.entries()) {
         const source = sendable[index]?.result;
+
         for (const attachment of source?.attachments ?? []) {
           try {
             const form = new FormData();
+
             // Handed to Blob as a plain ArrayBuffer. `BlobPart` only exists with
             // the DOM lib loaded, and a Uint8Array view is not assignable to it
             // under this TypeScript version, so neither name works across every
@@ -392,6 +449,7 @@ export function createTestRailProvider(
               attachment.body.byteOffset,
               attachment.body.byteOffset + attachment.body.byteLength,
             ) as ArrayBuffer;
+
             form.append(
               "attachment",
               new Blob([bytes], { type: attachment.mediaType }),

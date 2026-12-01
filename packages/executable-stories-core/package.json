@@ -31,7 +31,6 @@
   ],
   "scripts": {
     "build": "tsup",
-    "lint": "eslint .",
     "test": "vitest run --passWithNoTests",
     "type-check": "tsc --noEmit"
   },

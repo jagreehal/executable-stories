@@ -22,6 +22,7 @@ describe('require-task-for-story-init', () => {
         import { story } from "executable-stories-vitest";
         story.init(task);
       `;
+
       const messages = linter.verify(code, config);
       expect(messages).toHaveLength(0);
     });
@@ -31,6 +32,7 @@ describe('require-task-for-story-init', () => {
         import { story } from "executable-stories-vitest";
         story.init(task, { tags: ["admin"] });
       `;
+
       const messages = linter.verify(code, config);
       expect(messages).toHaveLength(0);
     });
@@ -40,6 +42,7 @@ describe('require-task-for-story-init', () => {
         import { story } from "executable-stories-vitest";
         story.given("something");
       `;
+
       const messages = linter.verify(code, config);
       expect(messages).toHaveLength(0);
     });
@@ -57,6 +60,7 @@ describe('require-task-for-story-init', () => {
         import { story } from "executable-stories-vitest";
         story.init();
       `;
+
       const messages = linter.verify(code, config);
       expect(messages).toHaveLength(1);
       expect(messages[0].ruleId).toBe(
@@ -71,6 +75,7 @@ describe('require-task-for-story-init', () => {
         story.init();
         story.init();
       `;
+
       const messages = linter.verify(code, config);
       expect(messages).toHaveLength(2);
     });

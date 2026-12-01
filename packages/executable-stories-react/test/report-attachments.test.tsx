@@ -17,8 +17,9 @@ const base64 = (name: string, mediaType: string, text: string): ReportAttachment
   contentEncoding: "BASE64",
 });
 
-function group(attachments: ReportAttachment[]) {
+function group(attachments: Array<ReportAttachment>) {
   const { getByRole } = render(<ReportAttachments attachments={attachments} />);
+
   return getByRole("group", { name: "Attachments" });
 }
 
@@ -73,6 +74,7 @@ describe("ReportAttachments text documents", () => {
     const g = group([
       { name: "big.log", mediaType: "text/plain", body: "reports/big.log", contentEncoding: "IDENTITY", external: true },
     ]);
+
     expect(g.querySelector("pre")).toBeNull();
     expect(within(g).getByRole("link", { name: /big\.log/ })).toHaveAttribute("href", "reports/big.log");
   });
@@ -81,6 +83,7 @@ describe("ReportAttachments text documents", () => {
     const g = group([
       { name: "x.html", mediaType: "text/html", body: "javascript:alert(1)", contentEncoding: "IDENTITY", external: true },
     ]);
+
     expect(g.querySelector("iframe")).toBeNull();
     expect(g.querySelector("a")?.getAttribute("href") ?? "").not.toContain("javascript:");
   });

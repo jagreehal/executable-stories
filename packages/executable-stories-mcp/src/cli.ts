@@ -30,6 +30,7 @@ const { values, positionals } = parseArgs({
     help: { type: 'boolean', short: 'h' },
   },
 });
+
 if (values.help) {
   process.stdout.write(HELP);
   process.exit(0);
@@ -38,11 +39,14 @@ if (values.help) {
 const { version } = createRequire(import.meta.url)('../package.json') as {
   version: string;
 };
+
 const projectDir = path.resolve(values.project ?? '.');
+
 const reportsDir = path.resolve(
   projectDir,
   positionals[0] ?? 'reports/by-file',
 );
+
 // stdout carries the protocol, so anything else goes to stderr.
 Object.assign(console, { log: console.error, info: console.error });
 
@@ -59,11 +63,14 @@ const handle = serveStdio(
       process.stderr.write(`[executable-stories-mcp] ${error.message}\n`),
   },
 );
+
 process.stderr.write(
   `executable-stories-mcp on stdio, reading ${reportsDir}\n`,
 );
+
 await new Promise<void>((resolve) => {
   process.stdin.once('end', resolve);
   process.stdin.once('close', resolve);
 });
+
 await handle.close();

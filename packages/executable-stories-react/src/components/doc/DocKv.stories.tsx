@@ -7,11 +7,12 @@ const meta: Meta<typeof DocKv> = {
   title: "Doc/DocKv",
   component: DocKv,
 };
+
 export default meta;
 
 type Story = StoryObj<typeof DocKv>;
 
-function kv(value: unknown, label = "Requested discount"): { entries: ReportDocKv[] } {
+function kv(value: unknown, label = "Requested discount"): { entries: Array<ReportDocKv> } {
   return { entries: [{ kind: "kv", phase: "static", label, value }] };
 }
 
@@ -71,9 +72,11 @@ export const ManyPairs: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
+
     const lefts = canvas
       .getAllByRole("definition")
       .map((dd) => dd.getBoundingClientRect().left);
+
     expect(lefts).toHaveLength(5);
     expect(new Set(lefts).size).toBe(1);
   },

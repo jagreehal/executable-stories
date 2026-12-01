@@ -14,18 +14,22 @@ const BDD_KEYWORDS = ["Given", "When", "Then", "And", "But"];
 
 export function encodeStepText(step: { keyword: string; text: string }): string {
   const keyword = step.keyword.trim();
+
   return keyword ? `${keyword} ${step.text}` : step.text;
 }
 
 export function decodeStepText(content: string): { keyword: string; text: string } {
   const trimmed = content.trim();
   const firstSpace = trimmed.indexOf(" ");
+
   if (firstSpace > 0) {
     const head = trimmed.slice(0, firstSpace);
+
     if (BDD_KEYWORDS.some((keyword) => keyword.toLowerCase() === head.toLowerCase())) {
       return { keyword: head, text: trimmed.slice(firstSpace + 1) };
     }
   }
+
   return { keyword: "", text: trimmed };
 }
 
@@ -34,8 +38,12 @@ export function encodeDescription(body: {
   description: string;
   links: ReadonlyArray<{ label: string; url: string }>;
 }): string {
-  if (body.links.length === 0) return body.description;
+  if (body.links.length === 0) {
+    return body.description;
+  }
+
   const links = body.links.map((link) => `- [${link.label}](${link.url})`).join("\n");
+
   return `${body.description}\n\n${links}`;
 }
 
@@ -49,9 +57,17 @@ export function decodeDescription(raw: string): {
 
   for (let index = lines.length - 1; index >= 0; index--) {
     const line = lines[index]!.trim();
-    if (line === "") continue;
+
+    if (line === "") {
+      continue;
+    }
+
     const match = /^- \[([^\]]+)\]\(([^)]+)\)$/.exec(line);
-    if (!match) break;
+
+    if (!match) {
+      break;
+    }
+
     links.unshift({ label: match[1]!, url: match[2]! });
     cut = index;
   }

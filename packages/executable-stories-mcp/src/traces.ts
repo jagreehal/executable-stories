@@ -42,27 +42,35 @@ export interface SpanNode {
   status: OtelSpan['status'];
   statusMessage?: string;
   attributes?: OtelSpan['attributes'];
-  exceptions?: string[];
-  logs?: string[];
-  children: SpanNode[];
+  exceptions?: Array<string>;
+  logs?: Array<string>;
+  children: Array<SpanNode>;
 }
 
 /** Spans nested under their parents; a span whose parent is missing becomes a root. */
-export function spanTree(scenario: ReportScenario): SpanNode[] {
+export function spanTree(scenario: ReportScenario): Array<SpanNode> {
   const spans = scenario.otelSpans ?? [];
   const ids = new Set(spans.map((s) => s.spanId));
+
   const origin = Math.min(
     ...spans.map((s) => startOf(s) ?? Infinity),
     scenario.startedAtMs ?? Infinity,
   );
-  const logsBySpan = new Map<string, string[]>();
+
+  const logsBySpan = new Map<string, Array<string>>();
+
   for (const log of scenario.otelLogs ?? []) {
-    if (!log.spanId) continue;
+    if (!log.spanId) {
+      continue;
+    }
+
     const line = log.severity ? `${log.severity} ${log.body}` : log.body;
     logsBySpan.set(log.spanId, [...(logsBySpan.get(log.spanId) ?? []), line]);
   }
+
   const node = (span: OtelSpan): SpanNode => {
     const start = startOf(span);
+
     const exceptions = (span.events ?? [])
       .filter((e) => e.name === 'exception')
       .map((e) =>
@@ -70,6 +78,7 @@ export function spanTree(scenario: ReportScenario): SpanNode[] {
           .filter(Boolean)
           .join(': '),
       );
+
     return {
       name: span.name,
       spanId: span.spanId,
@@ -90,6 +99,7 @@ export function spanTree(scenario: ReportScenario): SpanNode[] {
         .map(node),
     };
   };
+
   return spans
     .filter((s) => !s.parentSpanId || !ids.has(s.parentSpanId))
     .sort((a, b) => (startOf(a) ?? 0) - (startOf(b) ?? 0))
@@ -101,31 +111,39 @@ export function spanTree(scenario: ReportScenario): SpanNode[] {
  * ends last, then its child that ends last, and so on.
  */
 export function criticalPath(
-  roots: SpanNode[],
+  roots: Array<SpanNode>,
 ): Array<{ name: string; durationMs: number }> {
   const end = (n: SpanNode) => (n.startOffsetMs ?? 0) + n.durationMs;
   const path: Array<{ name: string; durationMs: number }> = [];
   let current = [...roots].sort((a, b) => b.durationMs - a.durationMs)[0];
+
   while (current) {
     path.push({ name: current.name, durationMs: current.durationMs });
     current = [...current.children].sort((a, b) => end(b) - end(a))[0];
   }
+
   return path;
 }
 
 /** Milliseconds of the scenario that some span covers: the union of the root spans. */
-function coveredMs(roots: SpanNode[]): number {
+function coveredMs(roots: Array<SpanNode>): number {
   const intervals = roots
     .filter((r) => r.startOffsetMs !== undefined)
     .map((r) => [r.startOffsetMs!, r.startOffsetMs! + r.durationMs] as const)
     .sort((a, b) => a[0] - b[0]);
+
   let total = 0;
   let reach = -Infinity;
+
   for (const [from, to] of intervals) {
-    if (to <= reach) continue;
+    if (to <= reach) {
+      continue;
+    }
+
     total += to - Math.max(from, reach);
     reach = to;
   }
+
   return intervals.length
     ? total
     : roots.reduce((sum, r) => sum + r.durationMs, 0);
@@ -135,6 +153,7 @@ export function scenarioTrace({ feature, scenario }: Located) {
   const tree = spanTree(scenario);
   const covered = round(coveredMs(tree));
   const diagram = spanGraphToMermaid(deriveSpanGraph([scenario]));
+
   return {
     id: scenario.id,
     title: scenario.title,
@@ -166,18 +185,36 @@ export function findSpans(report: StoryReport, query: SpanQuery) {
   const name = query.name?.toLowerCase();
   const found = [];
   let total = 0;
+
   for (const feature of report.features) {
     for (const scenario of feature.scenarios) {
       for (const span of scenario.otelSpans ?? []) {
-        if (name && !span.name.toLowerCase().includes(name)) continue;
-        if (query.errorsOnly && span.status !== 'error') continue;
+        if (name && !span.name.toLowerCase().includes(name)) {
+          continue;
+        }
+
+        if (query.errorsOnly && span.status !== 'error') {
+          continue;
+        }
+
         if (key) {
           const actual = span.attributes?.[key];
-          if (actual === undefined) continue;
-          if (value !== undefined && String(actual) !== value) continue;
+
+          if (actual === undefined) {
+            continue;
+          }
+
+          if (value !== undefined && String(actual) !== value) {
+            continue;
+          }
         }
+
         total++;
-        if (found.length >= (query.limit ?? 50)) continue;
+
+        if (found.length >= (query.limit ?? 50)) {
+          continue;
+        }
+
         found.push({
           scenario: { id: scenario.id, title: scenario.title },
           ...(scenario.traceId ? { traceId: scenario.traceId } : {}),
@@ -191,6 +228,7 @@ export function findSpans(report: StoryReport, query: SpanQuery) {
       }
     }
   }
+
   return { total, spans: found };
 }
 
@@ -198,6 +236,7 @@ export function slowest(report: StoryReport, top = 10) {
   const scenarios = report.features.flatMap((feature) =>
     feature.scenarios.map((scenario) => ({ feature, scenario })),
   );
+
   return {
     scenarios: [...scenarios]
       .sort((a, b) => b.scenario.durationMs - a.scenario.durationMs)
@@ -206,6 +245,7 @@ export function slowest(report: StoryReport, top = 10) {
         const spans = scenario.otelSpans?.length
           ? { spanCoveredMs: round(coveredMs(spanTree(scenario))) }
           : {};
+
         return {
           id: scenario.id,
           title: scenario.title,
@@ -234,9 +274,13 @@ export function concurrentScenarios(
   report: StoryReport,
   { scenario }: Located,
 ) {
-  if (scenario.startedAtMs === undefined) return undefined;
+  if (scenario.startedAtMs === undefined) {
+    return undefined;
+  }
+
   const from = scenario.startedAtMs;
   const to = from + scenario.durationMs;
+
   return report.features
     .flatMap((feature) =>
       feature.scenarios.map((other) => ({ feature, other })),

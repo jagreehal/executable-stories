@@ -23,6 +23,7 @@ const SHORTCUTS: ReadonlyArray<{ keys: string; description: string }> = [
 function Keys({ keys }: { keys: string }) {
   // Split combos ("Shift F") into one chip per key with a "+" between.
   const parts = keys.split(" ");
+
   return (
     <span className="inline-flex items-center gap-1">
       {parts.map((k, i) => (
@@ -42,9 +43,17 @@ export function ReportShortcutsHelp({ open, onClose }: ReportShortcutsHelpProps)
 
   useEffect(() => {
     const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
-    else if (!open && dialog.open) dialog.close();
+
+    if (!dialog) {
+      return;
+    }
+
+    if (open && !dialog.open) {
+      dialog.showModal();
+    }
+    else if (!open && dialog.open) {
+      dialog.close();
+    }
   }, [open]);
 
   return (

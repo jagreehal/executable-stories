@@ -165,6 +165,7 @@ describe("release gate", () => {
       stepResults: [],
       story: stubs.storyMeta({ scenario: "Feature A", docs: [] }),
     });
+
     const s2 = stubs.testCaseResult({
       id: "scenario-2",
       status: "passed",

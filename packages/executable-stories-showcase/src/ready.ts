@@ -50,7 +50,9 @@ export function selectorForElement(el: Element): string | undefined {
   for (const attr of ['data-testid', 'data-test-id']) {
     const testId = el.getAttribute(attr);
 
-    if (testId) return `[${attr}=${JSON.stringify(testId)}]`;
+    if (testId) {
+      return `[${attr}=${JSON.stringify(testId)}]`;
+    }
   }
 
   const role = roleOf(el);
@@ -66,10 +68,14 @@ export function selectorForElement(el: Element): string | undefined {
     const selector = `text=${JSON.stringify(text)}`;
     const check = checkReadySelector(selector, el.ownerDocument);
 
-    if (check.status === 'match' && check.count === 1) return selector;
+    if (check.status === 'match' && check.count === 1) {
+      return selector;
+    }
   }
 
-  if (role) return `role=${role}`;
+  if (role) {
+    return `role=${role}`;
+  }
 
   return undefined;
 }
@@ -82,7 +88,9 @@ export function closestReadySelector(el: Element): { element: Element; selector:
   for (let node: Element | null = el; node && node !== node.ownerDocument.body; node = node.parentElement) {
     const selector = selectorForElement(node);
 
-    if (selector) return { element: node, selector };
+    if (selector) {
+      return { element: node, selector };
+    }
   }
 
   return undefined;
@@ -95,16 +103,20 @@ export function closestReadySelector(el: Element): { element: Element; selector:
 export function suggestReadySelectors(
   root?: ParentNode | null,
   { limit = 3 }: { limit?: number; } = {},
-): string[] {
+): Array<string> {
   const target = root ?? globalThis.document?.body;
 
-  if (!target) return [];
+  if (!target) {
+    return [];
+  }
 
-  const ranked: { score: number; selector: string; }[] = [];
+  const ranked: Array<{ score: number; selector: string; }> = [];
   const seen = new Set<string>();
 
   const walk = (node: Element) => {
-    if (SKIP.has(node.tagName) || node.localName === 'scenario-panel' || !isVisible(node)) return;
+    if (SKIP.has(node.tagName) || node.localName === 'scenario-panel' || !isVisible(node)) {
+      return;
+    }
 
     const selector = selectorForElement(node);
     // A count or a single character ("0" in "0 countries") is too generic to suggest.
@@ -115,11 +127,19 @@ export function suggestReadySelectors(
       ranked.push({ score: scoreSelector(selector, node), selector });
     }
 
-    for (const child of node.children) walk(child);
+    for (const child of node.children) {
+      walk(child);
+    }
   };
 
-  if (target instanceof Element) walk(target);
-  else for (const child of target.children) walk(child);
+  if (target instanceof Element) {
+    walk(target);
+  }
+  else {
+    for (const child of target.children) {
+      walk(child);
+    }
+  }
 
   return ranked.toSorted((a, b) => b.score - a.score).slice(0, limit).map((r) => r.selector);
 }
@@ -139,7 +159,9 @@ export type ReadyCheck =
 export function checkReadySelector(selector: string, doc: Document = document): ReadyCheck {
   const s = selector.trim();
 
-  if (!s || s.includes('>>')) return { status: 'unchecked' };
+  if (!s || s.includes('>>')) {
+    return { status: 'unchecked' };
+  }
 
   const found = s.startsWith('text=')
     ? matchText(s.slice(5), doc)
@@ -149,9 +171,13 @@ export function checkReadySelector(selector: string, doc: Document = document): 
     ? matchCss(s.replace(/^css=/, ''), doc)
     : undefined;
 
-  if (!found) return { status: 'unchecked' };
+  if (!found) {
+    return { status: 'unchecked' };
+  }
 
-  if ('error' in found) return { status: 'invalid', error: found.error };
+  if ('error' in found) {
+    return { status: 'invalid', error: found.error };
+  }
 
   const [first] = found;
 
@@ -160,7 +186,7 @@ export function checkReadySelector(selector: string, doc: Document = document): 
     : { status: 'none' };
 }
 
-type Found = Element[] | { error: string; } | undefined;
+type Found = Array<Element> | { error: string; } | undefined;
 
 function matchText(body: string, doc: Document): Found {
   const quoted = unquote(body);
@@ -174,12 +200,16 @@ function matchText(body: string, doc: Document): Found {
     );
   }
 
-  if (body.startsWith('/')) return undefined;
+  if (body.startsWith('/')) {
+    return undefined;
+  }
 
   // Unquoted: the smallest elements whose text contains it, ignoring case.
   const needle = collapse(body).toLowerCase();
 
-  if (!needle) return undefined;
+  if (!needle) {
+    return undefined;
+  }
 
   const has = (el: Element) => collapse(el.textContent ?? '').toLowerCase().includes(needle);
 
@@ -189,12 +219,16 @@ function matchText(body: string, doc: Document): Found {
 function matchRole(body: string, doc: Document): Found {
   const m = /^([a-z]+)(?:\[name=(".*")\])?$/.exec(body);
 
-  if (!m) return undefined;
+  if (!m) {
+    return undefined;
+  }
 
   const [, role, rawName] = m;
   const name = rawName === undefined ? undefined : unquote(rawName);
 
-  if (rawName !== undefined && name === undefined) return undefined;
+  if (rawName !== undefined && name === undefined) {
+    return undefined;
+  }
 
   // Like Playwright's role engine, hidden elements don't count.
   const found = appElements(doc).filter((el) =>
@@ -204,7 +238,9 @@ function matchRole(body: string, doc: Document): Found {
 
   // We only know some implicit roles (<main> is "main", <p> is "paragraph"…), so a miss
   // on any other role isn't proof of absence.
-  if (!found.length && !IMPLICIT_ROLES.has(role)) return undefined;
+  if (!found.length && !IMPLICIT_ROLES.has(role)) {
+    return undefined;
+  }
 
   return found;
 }
@@ -219,7 +255,9 @@ function matchCss(css: string, doc: Document): Found {
 
 /** A JSON-style "quoted" string, or undefined when `s` isn't one. */
 function unquote(s: string): string | undefined {
-  if (!s.startsWith('"') || !s.endsWith('"') || s.length < 2) return undefined;
+  if (!s.startsWith('"') || !s.endsWith('"') || s.length < 2) {
+    return undefined;
+  }
 
   try {
     return JSON.parse(s);
@@ -228,17 +266,24 @@ function unquote(s: string): string | undefined {
   }
 }
 
-function appElements(doc: Document): Element[] {
-  const out: Element[] = [];
+function appElements(doc: Document): Array<Element> {
+  const out: Array<Element> = [];
 
   const walk = (el: Element) => {
-    if (SKIP.has(el.tagName) || el.localName === 'scenario-panel') return;
+    if (SKIP.has(el.tagName) || el.localName === 'scenario-panel') {
+      return;
+    }
+
     out.push(el);
 
-    for (const child of el.children) walk(child);
+    for (const child of el.children) {
+      walk(child);
+    }
   };
 
-  if (doc.body) walk(doc.body);
+  if (doc.body) {
+    walk(doc.body);
+  }
 
   return out;
 }
@@ -246,24 +291,42 @@ function appElements(doc: Document): Element[] {
 function scoreSelector(selector: string, el: Element): number {
   let score = 0;
 
-  if (selector.startsWith('[data-test')) score += 100;
-  else if (selector.startsWith('role=') && selector.includes('[name=')) score += 80;
-  else if (selector.startsWith('text=')) score += 60;
-  else if (selector.startsWith('role=')) score += 40;
+  if (selector.startsWith('[data-test')) {
+    score += 100;
+  }
+  else if (selector.startsWith('role=') && selector.includes('[name=')) {
+    score += 80;
+  }
+  else if (selector.startsWith('text=')) {
+    score += 60;
+  }
+  else if (selector.startsWith('role=')) {
+    score += 40;
+  }
 
   // Prefer leaf-ish content over giant containers.
-  if (el.children.length === 0) score += 10;
+  if (el.children.length === 0) {
+    score += 10;
+  }
 
-  if (el.tagName === 'H1' || el.tagName === 'H2' || el.tagName === 'H3') score += 15;
+  if (el.tagName === 'H1' || el.tagName === 'H2' || el.tagName === 'H3') {
+    score += 15;
+  }
 
   const role = el.getAttribute('role');
 
-  if (role === 'alert' || role === 'status') score += 20;
+  if (role === 'alert' || role === 'status') {
+    score += 20;
+  }
 
   // Headers, navs, sidebars and inputs render in every state, so they make weak ready signals.
-  if (el.closest(CHROME)) score -= 50;
+  if (el.closest(CHROME)) {
+    score -= 50;
+  }
 
-  if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT') score -= 50;
+  if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT') {
+    score -= 50;
+  }
 
   return score;
 }
@@ -275,33 +338,51 @@ function roleOf(el: Element): string | undefined {
 function implicitRole(el: Element): string | undefined {
   const tag = el.tagName;
 
-  if (tag === 'BUTTON') return 'button';
+  if (tag === 'BUTTON') {
+    return 'button';
+  }
 
-  if (tag === 'A' && el.hasAttribute('href')) return 'link';
+  if (tag === 'A' && el.hasAttribute('href')) {
+    return 'link';
+  }
 
   if (tag === 'H1' || tag === 'H2' || tag === 'H3' || tag === 'H4' || tag === 'H5' || tag === 'H6') {
     return 'heading';
   }
 
-  if (tag === 'IMG') return 'img';
+  if (tag === 'IMG') {
+    return 'img';
+  }
 
   if (tag === 'INPUT') {
     const type = (el.getAttribute('type') ?? 'text').toLowerCase();
 
-    if (type === 'submit' || type === 'button') return 'button';
+    if (type === 'submit' || type === 'button') {
+      return 'button';
+    }
 
-    if (type === 'checkbox') return 'checkbox';
+    if (type === 'checkbox') {
+      return 'checkbox';
+    }
 
-    if (type === 'radio') return 'radio';
+    if (type === 'radio') {
+      return 'radio';
+    }
 
-    if (type === 'search') return 'searchbox';
+    if (type === 'search') {
+      return 'searchbox';
+    }
 
     return 'textbox';
   }
 
-  if (tag === 'TEXTAREA') return 'textbox';
+  if (tag === 'TEXTAREA') {
+    return 'textbox';
+  }
 
-  if (tag === 'SELECT') return 'combobox';
+  if (tag === 'SELECT') {
+    return 'combobox';
+  }
 
   return undefined;
 }
@@ -315,26 +396,38 @@ function accessibleName(el: Element, role: string): string | undefined {
       labelledBy.split(/\s+/).map((id) => el.ownerDocument.getElementById(id)?.textContent ?? '').join(' '),
     );
 
-    if (text) return text;
+    if (text) {
+      return text;
+    }
   }
 
   const label = collapse(el.getAttribute('aria-label') ?? '');
 
-  if (label) return label;
+  if (label) {
+    return label;
+  }
 
   if (
     el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement
   ) {
     const fromLabel = collapse([...(el.labels ?? [])].map((l) => l.textContent ?? '').join(' '));
 
-    if (fromLabel) return fromLabel;
+    if (fromLabel) {
+      return fromLabel;
+    }
 
-    if (!(el instanceof HTMLSelectElement) && el.placeholder) return collapse(el.placeholder);
+    if (!(el instanceof HTMLSelectElement) && el.placeholder) {
+      return collapse(el.placeholder);
+    }
   }
 
-  if (el instanceof HTMLImageElement && el.alt) return collapse(el.alt);
+  if (el instanceof HTMLImageElement && el.alt) {
+    return collapse(el.alt);
+  }
 
-  if (NAME_FROM_CONTENT.has(role)) return collapse(el.textContent ?? '') || undefined;
+  if (NAME_FROM_CONTENT.has(role)) {
+    return collapse(el.textContent ?? '') || undefined;
+  }
 
   return collapse(el.getAttribute('title') ?? '') || undefined;
 }
@@ -344,7 +437,9 @@ function ownText(el: Element): string {
   for (const n of el.childNodes) {
     const text = n.nodeType === Node.TEXT_NODE ? collapse(n.textContent ?? '') : '';
 
-    if (text) return text;
+    if (text) {
+      return text;
+    }
   }
 
   // No own text: a lone descendant text still identifies this element's content.
@@ -356,12 +451,19 @@ function collapse(s: string): string {
 }
 
 function isVisible(el: Element): boolean {
-  if (!(el instanceof HTMLElement)) return true;
+  if (!(el instanceof HTMLElement)) {
+    return true;
+  }
+
   const style = el.ownerDocument.defaultView?.getComputedStyle(el);
 
-  if (style && (style.display === 'none' || style.visibility === 'hidden')) return false;
+  if (style && (style.display === 'none' || style.visibility === 'hidden')) {
+    return false;
+  }
 
-  if (el.hidden || el.getAttribute('aria-hidden') === 'true') return false;
+  if (el.hidden || el.getAttribute('aria-hidden') === 'true') {
+    return false;
+  }
 
   return true;
 }
@@ -369,12 +471,19 @@ function isVisible(el: Element): boolean {
 /** Rendered including ancestors: what Playwright's waitFor needs. */
 function isShown(el: Element): boolean {
   for (let node: Element | null = el; node; node = node.parentElement) {
-    if (!(node instanceof HTMLElement)) continue;
+    if (!(node instanceof HTMLElement)) {
+      continue;
+    }
 
-    if (node.hidden) return false;
+    if (node.hidden) {
+      return false;
+    }
+
     const style = node.ownerDocument.defaultView?.getComputedStyle(node);
 
-    if (style && (style.display === 'none' || style.visibility === 'hidden')) return false;
+    if (style && (style.display === 'none' || style.visibility === 'hidden')) {
+      return false;
+    }
   }
 
   return true;

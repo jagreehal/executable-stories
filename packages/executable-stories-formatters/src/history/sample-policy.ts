@@ -15,7 +15,7 @@ export const MIN_FLAKINESS_SAMPLES = 3;
 
 /** Check whether an array meets the minimum sample threshold. */
 export function hasSufficientHistory(
-  entries: unknown[],
+  entries: Array<unknown>,
   min: number,
 ): boolean {
   return entries.length >= min;

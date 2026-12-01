@@ -25,7 +25,7 @@ const testCase = (
   scenario: string,
   startedAtMs: number,
   durationMs: number,
-  otelSpans: unknown[] = [],
+  otelSpans: Array<unknown> = [],
   traceId?: string,
 ) => ({
   id,
@@ -102,9 +102,11 @@ beforeAll(async () => {
       ],
     }),
   );
+
   const server = (
     await createServerFactory({ version: '0', reportsDir: dir, skillFiles: {} })
   )();
+
   const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
   await server.connect(serverSide);
   client = new Client({ name: 'traces', version: '0' });
@@ -116,13 +118,11 @@ afterAll(async () => {
   rmSync(dir, { recursive: true, force: true });
 });
 
-/* eslint-disable @typescript-eslint/no-explicit-any -- tool answers are deep JSON the assertions walk freely */
 const call = async (
   name: string,
   args: Record<string, unknown>,
 ): Promise<any> =>
   (await client.callTool({ name, arguments: args })).structuredContent;
-/* eslint-enable @typescript-eslint/no-explicit-any */
 
 describe('trace tools', () => {
   it('matches the whole attribute value when it contains equals signs', () => {
@@ -145,6 +145,7 @@ describe('trace tools', () => {
         },
       ],
     } as unknown as StoryReport;
+
     expect(
       findSpans(report, {
         attribute: 'url.full=https://example.test/search?q=cart',
@@ -156,6 +157,7 @@ describe('trace tools', () => {
     const { trace } = await call('get_scenario_trace', {
       idOrTitle: 'checks out a cart',
     });
+
     expect(trace.traceId).toBe('4bf92f3577b34da6a3ce929d0e0e4736');
     expect(trace.tree).toHaveLength(1);
     expect(trace.tree[0].children.map((c: { name: string }) => c.name)).toEqual(
@@ -199,6 +201,7 @@ describe('trace tools', () => {
     const result = await call('get_concurrent_scenarios', {
       idOrTitle: 'checks out a cart',
     });
+
     expect(result.concurrent).toEqual([
       expect.objectContaining({ title: 'shows the receipt', overlapMs: 50 }),
     ]);

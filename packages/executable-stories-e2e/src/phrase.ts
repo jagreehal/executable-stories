@@ -30,15 +30,22 @@ function unquote(json: string): string {
 /** A locator description as a noun phrase, or `undefined` when it is not a simple query. */
 export function describeTarget(label: string): string | undefined {
   const match = SIMPLE_QUERY.exec(label);
-  if (!match) return undefined;
+
+  if (!match) {
+    return undefined;
+  }
+
   const [, kind, rawValue, rawName] = match;
   const value = unquote(rawValue!);
   const name = rawName === undefined ? undefined : unquote(rawName);
+
   switch (kind) {
     case 'Role': {
       const noun = ROLE_NOUNS[value] ?? value;
+
       return name === undefined ? `the ${noun}` : `the "${name}" ${noun}`;
     }
+
     case 'Text':
       return `the text "${value}"`;
     case 'Label':
@@ -114,30 +121,45 @@ const APP: Record<string, string> = {
 export function phraseStep(api: string, label: string): string {
   const raw = label ? `${api} ${label}` : api;
 
-  if (api === 'app.open') return label ? `open ${label}` : 'open the app';
-  if (api === 'app.screenshot')
+  if (api === 'app.open') {
+    return label ? `open ${label}` : 'open the app';
+  }
+
+  if (api === 'app.screenshot') {
     return label ? `take a screenshot: ${label}` : 'take a screenshot';
-  if (api === 'session.save')
+  }
+
+  if (api === 'session.save') {
     return label ? `save the session as ${label}` : 'save the session';
-  if (APP[api]) return APP[api];
+  }
+
+  if (APP[api]) {
+    return APP[api];
+  }
 
   const action = /^locator\.(\w+)$/.exec(api)?.[1];
+
   if (action !== undefined) {
     if (action === 'waitFor') {
       // `<target> → <state>`
       const [target, state] = label.split(' → ');
       const noun = target === undefined ? undefined : describeTarget(target);
+
       return noun && state ? `wait until ${noun} is ${state}` : raw;
     }
+
     const verb = ACTIONS[action];
     const noun = describeTarget(label);
+
     return verb && noun ? `${verb} ${noun}` : raw;
   }
 
   const claim = /^expect\.(not\.)?(\w+)$/.exec(api);
+
   if (claim) {
     const words = CLAIMS[claim[2]!];
     const noun = describeTarget(label);
+
     return words && noun ? `${noun} ${words[claim[1] ? 1 : 0]}` : raw;
   }
 

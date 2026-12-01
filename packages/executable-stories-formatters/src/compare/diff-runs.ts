@@ -12,8 +12,11 @@ import {
   type BehaviourIdentityInput,
 } from "executable-stories-core/converters/acl/ids";
 
-function compareStringArrays(a: string[], b: string[]): boolean {
-  if (a.length !== b.length) return false;
+function compareStringArrays(a: Array<string>, b: Array<string>): boolean {
+  if (a.length !== b.length) {
+    return false;
+  }
+
   return a.every((value, index) => value === b[index]);
 }
 
@@ -33,9 +36,11 @@ function getPrimaryKind(
   if (isFailedStatus(current.status) && !isFailedStatus(baseline.status)) {
     return "regressed";
   }
+
   if (!isFailedStatus(current.status) && isFailedStatus(baseline.status)) {
     return "fixed";
   }
+
   return hasChanges ? "changed" : "unchanged";
 }
 
@@ -64,7 +69,7 @@ function buildFlags(
   };
 }
 
-function sortDiffs(scenarios: ScenarioDiff[]): ScenarioDiff[] {
+function sortDiffs(scenarios: Array<ScenarioDiff>): Array<ScenarioDiff> {
   const rank: Record<ScenarioChangeKind, number> = {
     regressed: 0,
     fixed: 1,
@@ -80,12 +85,15 @@ function sortDiffs(scenarios: ScenarioDiff[]): ScenarioDiff[] {
     if (rank[a.kind] !== rank[b.kind]) {
       return rank[a.kind] - rank[b.kind];
     }
+
     if (a.sourceFile !== b.sourceFile) {
       return a.sourceFile.localeCompare(b.sourceFile);
     }
+
     if (a.sourceLine !== b.sourceLine) {
       return a.sourceLine - b.sourceLine;
     }
+
     return a.scenario.localeCompare(b.scenario);
   });
 }
@@ -102,7 +110,7 @@ function identityInput(tc: TestCaseResult): BehaviourIdentityInput {
   };
 }
 
-function changedFieldsOf(flags: ScenarioChangeFlags): string[] {
+function changedFieldsOf(flags: ScenarioChangeFlags): Array<string> {
   return Object.entries(flags)
     .filter(([, changed]) => changed)
     .map(([field]) => field);
@@ -138,10 +146,10 @@ interface IdentityPair {
  * unique fuzzy best above {@link SIMILARITY_THRESHOLD}. Anything ambiguous stays add/remove.
  */
 function matchIdentities(
-  removed: TestCaseResult[],
-  added: TestCaseResult[]
-): { pairs: IdentityPair[]; unmatchedRemoved: TestCaseResult[]; unmatchedAdded: TestCaseResult[] } {
-  const pairs: IdentityPair[] = [];
+  removed: Array<TestCaseResult>,
+  added: Array<TestCaseResult>
+): { pairs: Array<IdentityPair>; unmatchedRemoved: Array<TestCaseResult>; unmatchedAdded: Array<TestCaseResult> } {
+  const pairs: Array<IdentityPair> = [];
   const remainingRemoved = new Set(removed);
   const remainingAdded = new Set(added);
 
@@ -164,8 +172,10 @@ function matchIdentities(
     let best: TestCaseResult | undefined;
     let bestScore = 0;
     let tied = false;
+
     for (const after of remainingAdded) {
       const score = behaviourSimilarity(identityInput(before), identityInput(after));
+
       if (score > bestScore) {
         bestScore = score;
         best = after;
@@ -174,6 +184,7 @@ function matchIdentities(
         tied = true;
       }
     }
+
     if (best && !tied && bestScore >= SIMILARITY_THRESHOLD) {
       pairs.push({ before, after: best, confidence: Math.round(bestScore * 100) / 100, matchedBy: "similarity" });
       remainingRemoved.delete(before);
@@ -192,6 +203,7 @@ function matchIdentities(
 function identityKind(before: TestCaseResult, after: TestCaseResult): "renamed" | "moved" {
   const titleChanged = before.story.scenario !== after.story.scenario;
   const fileChanged = before.sourceFile !== after.sourceFile;
+
   return fileChanged && !titleChanged ? "moved" : "renamed";
 }
 
@@ -223,9 +235,9 @@ export function diffRuns(
     ? new Set(current.testCases.map((tc) => tc.sourceFile))
     : undefined;
 
-  const scenarios: ScenarioDiff[] = [];
-  const removedCases: TestCaseResult[] = [];
-  const addedCases: TestCaseResult[] = [];
+  const scenarios: Array<ScenarioDiff> = [];
+  const removedCases: Array<TestCaseResult> = [];
+  const addedCases: Array<TestCaseResult> = [];
   let notRun = 0;
 
   // First pass: id-matched scenarios diff in place; id-unique ones are collected so we can
@@ -238,6 +250,7 @@ export function diffRuns(
       addedCases.push(after);
       continue;
     }
+
     if (before && !after) {
       // Out of a partial run's scope: not observed, so nothing can be said about
       // it. It also stays out of rename/move matching, since the file that would
@@ -246,10 +259,14 @@ export function diffRuns(
         notRun += 1;
         continue;
       }
+
       removedCases.push(before);
       continue;
     }
-    if (!before || !after) continue;
+
+    if (!before || !after) {
+      continue;
+    }
 
     const flags = buildFlags(before, after);
     const changedFields = changedFieldsOf(flags);
@@ -321,6 +338,7 @@ export function diffRuns(
   }
 
   const sorted = sortDiffs(scenarios);
+
   const summary = {
     totalBaseline: baseline.testCases.length,
     totalCurrent: current.testCases.length,

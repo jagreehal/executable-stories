@@ -18,6 +18,7 @@ import { totalsPatch as basePatch } from "./stubs";
 function anchorOnFirstAdd(patch: string) {
   const files = parseUnifiedDiff(patch);
   const lineIndex = files[0].hunks[0].lines.findIndex((l) => l.kind !== "context");
+
   return createAnchor({ file: files[0], hunkIndex: 0, lineIndex });
 }
 
@@ -46,6 +47,7 @@ describe("parseUnifiedDiff", () => {
  middle
  end
 `;
+
     const files = parseUnifiedDiff(patch);
     expect(files).toHaveLength(1);
     expect(files[0].hunks[0].lines[1]).toEqual({
@@ -61,6 +63,7 @@ describe("parseUnifiedDiff", () => {
 @@ -0,0 +1,1 @@
 +export const x = 1;
 `;
+
     const [file] = parseUnifiedDiff(patch);
     expect(file.oldPath).toBeUndefined();
     expect(file.newPath).toBe("new.ts");
@@ -84,6 +87,7 @@ describe("relocateAnchor", () => {
 
   it("survives a whitespace-only regeneration", () => {
     const anchor = anchorOnFirstAdd(basePatch);
+
     const reindented = basePatch
       .split("\n")
       .map((l) =>
@@ -92,6 +96,7 @@ describe("relocateAnchor", () => {
           : l[0] + "    " + l.slice(1).trim()
       )
       .join("\n");
+
     const result = relocateAnchor(anchor, parseUnifiedDiff(reindented));
     expect(result.state).toBe("anchored");
     expect(result.fuzz).toBe(0);
@@ -127,6 +132,7 @@ describe("relocateAnchor", () => {
    a: 1,
  }
 `;
+
     const files = parseUnifiedDiff(patch);
     const anchor = createAnchor({ file: files[0], hunkIndex: 0, lineIndex: 1 });
     expect(relocateAnchor(anchor, files)).toEqual({ state: "ambiguous" });
@@ -134,9 +140,11 @@ describe("relocateAnchor", () => {
 
   it("becomes orphaned when the anchored lines are rewritten, never reattaching", () => {
     const anchor = anchorOnFirstAdd(basePatch);
+
     const rewritten = basePatch
       .replace("+    sum += item.price * item.quantity;", "+    sum += lineTotal(item);")
       .replace("+    sum += item.tax;", "+    sum += taxFor(item);");
+
     const result = relocateAnchor(anchor, parseUnifiedDiff(rewritten));
     expect(result).toEqual({ state: "orphaned" });
   });
@@ -161,9 +169,11 @@ describe("relocateAnchor", () => {
   it("gives identical content the same anchor hash and different content a different one", () => {
     const a = anchorOnFirstAdd(basePatch);
     const b = anchorOnFirstAdd(basePatch);
+
     const c = anchorOnFirstAdd(
       basePatch.replace("+    sum += item.tax;", "+    sum += item.shipping;")
     );
+
     expect(a.hash).toBe(b.hash);
     expect(a.hash).not.toBe(c.hash);
   });

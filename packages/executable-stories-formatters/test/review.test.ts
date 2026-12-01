@@ -92,6 +92,7 @@ describe("gradeEvidence", () => {
       attachments: [],
       story: stubs.storyMeta({ docs: [], otelSpans: undefined }),
     });
+
     expect(gradeEvidence(tc, "engineer").strength).toBe("weak");
   });
 
@@ -102,6 +103,7 @@ describe("gradeEvidence", () => {
       attachments: [],
       story: stubs.storyMeta({ docs: [], otelSpans: undefined }),
     });
+
     expect(gradeEvidence(tc, "engineer").strength).toBe("moderate");
   });
 
@@ -113,6 +115,7 @@ describe("gradeEvidence", () => {
       story: stubs.storyMeta({ docs: [], otelSpans: undefined }),
       evidence: { mutationScorePct: 88 },
     });
+
     const result = gradeEvidence(tc, "engineer");
     expect(result.strength).toBe("strong");
     expect(result.reasons.join(" ")).toContain("mutation score 88%");
@@ -126,6 +129,7 @@ describe("gradeEvidence", () => {
       story: stubs.storyMeta({ docs: [], otelSpans: undefined }),
       evidence: { failingFirstVerified: true },
     });
+
     expect(gradeEvidence(tc, "engineer").strength).toBe("strong");
   });
 
@@ -136,6 +140,7 @@ describe("gradeEvidence", () => {
       attachments: [screenshot],
       story: stubs.storyMeta({ docs: [], otelSpans: undefined }),
     });
+
     expect(gradeEvidence(tc, "stakeholder").strength).toBe("strong");
   });
 
@@ -146,6 +151,7 @@ describe("gradeEvidence", () => {
       attachments: [screenshot],
       story: stubs.storyMeta({ docs: [], otelSpans: undefined }),
     });
+
     expect(gradeEvidence(tc, "engineer").strength).toBe("moderate");
   });
 });
@@ -189,7 +195,7 @@ function bandedRun() {
   });
 }
 
-const changedFiles: ChangedFile[] = [
+const changedFiles: Array<ChangedFile> = [
   { path: "src/cart/checkout.ts", changeKind: "modified" },
   { path: "src/cart/totals.ts", changeKind: "modified" },
   { path: "src/cart/discount.ts", changeKind: "added" },
@@ -306,6 +312,7 @@ describe("ReviewHtmlFormatter", () => {
         }),
       ],
     });
+
     const html = formatter.format(buildReview(run));
     expect(html).toContain("Handle &lt;script&gt; &amp; co");
     expect(html).not.toContain("Handle <script>");
@@ -328,6 +335,7 @@ function runWithScenario(id: string) {
 /** Anchor on totalsPatch's changed run (del + 2 adds). */
 function anchorOnTotalsPatch() {
   const files = parseUnifiedDiff(totalsPatch);
+
   return createAnchor({ file: files[0], hunkIndex: 0, lineIndex: 2 });
 }
 
@@ -338,6 +346,7 @@ describe("buildReview code diff evidence", () => {
 
   it("parses the patch, anchors the annotation, and resolves cited scenarios", () => {
     const run = runWithScenario("tc-1");
+
     const review = buildReview(run, {
       changedFiles: [],
       baseRef: "main",
@@ -381,9 +390,11 @@ describe("buildReview code diff evidence", () => {
 
   it("surfaces an orphaned annotation when the anchored lines were rewritten", () => {
     const anchor = anchorOnTotalsPatch();
+
     const rewritten = totalsPatch
       .replace("+    sum += item.price * item.quantity;", "+    sum += lineTotal(item);")
       .replace("+    sum += item.tax;", "+    sum += taxFor(item);");
+
     const review = buildReview(runWithScenario("tc-1"), {
       changedFiles: [],
       codeDiffs: [
@@ -394,6 +405,7 @@ describe("buildReview code diff evidence", () => {
         },
       ],
     });
+
     const [annotation] = review.codeDiffs[0].annotations;
     expect(annotation.resolution).toEqual({ state: "orphaned" });
     // Scenario refs still resolve — the prose and its evidence stay visible.
@@ -408,6 +420,7 @@ describe("buildReview code diff evidence", () => {
         { title: "T", patch: totalsPatch, baseLabel: "v1.2.0", annotations: [] },
       ],
     });
+
     expect(review.codeDiffs[0].baseLabel).toBe("v1.2.0");
     expect(review.codeDiffs[0].headLabel).toBeUndefined();
   });
@@ -429,6 +442,7 @@ describe("assembleCodeDiff (sidecar authoring seam)", () => {
       },
       patch: totalsPatch,
     });
+
     expect(warnings).toEqual([]);
     const anchor = input.annotations[0].anchor;
     expect(anchor).toBeDefined();
@@ -451,14 +465,17 @@ describe("assembleCodeDiff (sidecar authoring seam)", () => {
       },
       patch: totalsPatch,
     });
+
     expect(warnings).toHaveLength(1);
     expect(warnings[0]).toContain("no changed line");
     expect(input.annotations[0].anchor).toBeUndefined();
     expect(input.annotations[0].unresolved).toBe("orphaned");
+
     const review = buildReview(stubs.testRunResult(), {
       changedFiles: [],
       codeDiffs: [input],
     });
+
     expect(review.codeDiffs[0].annotations[0].resolution.state).toBe("orphaned");
     expect(review.codeDiffs[0].annotations[0].anchorHash).toBeUndefined();
   });
@@ -471,6 +488,7 @@ describe("assembleCodeDiff (sidecar authoring seam)", () => {
       },
       patch: totalsPatch,
     });
+
     expect(warnings[0]).toContain('file "src/other.ts" is not in the patch');
   });
 
@@ -482,12 +500,15 @@ describe("assembleCodeDiff (sidecar authoring seam)", () => {
       },
       patch: totalsPatch,
     });
+
     expect(warnings[0]).toContain("matches 3 changed lines");
     expect(input.annotations[0].unresolved).toBe("ambiguous");
+
     const review = buildReview(stubs.testRunResult(), {
       changedFiles: [],
       codeDiffs: [input],
     });
+
     expect(review.codeDiffs[0].annotations[0].resolution.state).toBe("ambiguous");
   });
 
@@ -496,6 +517,7 @@ describe("assembleCodeDiff (sidecar authoring seam)", () => {
       sidecar: { title: "T", patchUrl: "javascript:alert(1)", annotations: [] },
       patch: totalsPatch,
     });
+
     expect(warnings[0]).toContain("not https:");
   });
 });
@@ -509,6 +531,7 @@ describe("code diff rendering", () => {
 
   function reviewWithDiff() {
     const run = runWithScenario("tc-1");
+
     const { input } = assembleCodeDiff({
       sidecar: {
         title: "Quantity-aware totals",
@@ -527,6 +550,7 @@ describe("code diff rendering", () => {
       },
       patch,
     });
+
     return buildReview(run, { changedFiles: [], codeDiffs: [input] });
   }
 
@@ -569,9 +593,11 @@ describe("code diff rendering", () => {
       },
       patch,
     });
+
     const md = new ReviewMarkdownFormatter().format(
       buildReview(stubs.testRunResult(), { changedFiles: [], codeDiffs: [input] })
     );
+
     expect(md).toContain("_Not covered by a scenario._");
   });
 
@@ -581,12 +607,14 @@ describe("code diff rendering", () => {
       "+    sum += item.tax;",
       "+```js\n+const x = 1;\n+```"
     ).replace("@@ -10,6 +10,7 @@", "@@ -10,6 +10,9 @@");
+
     const md = new ReviewMarkdownFormatter().format(
       buildReview(stubs.testRunResult(), {
         changedFiles: [],
         codeDiffs: [{ title: "T", patch: mdPatch, annotations: [] }],
       })
     );
+
     // The fence must be 4 backticks, and the inner ``` must stay inside it.
     expect(md).toContain("````diff");
     const fenced = md.slice(md.indexOf("````diff"));
@@ -602,10 +630,12 @@ describe("code diff rendering", () => {
       },
       patch: totalsPatch,
     });
+
     const review = buildReview(stubs.testRunResult(), {
       changedFiles: [],
       codeDiffs: [input],
     });
+
     const html = new ReviewHtmlFormatter().format(review);
     expect(html).not.toContain('href="javascript:');
     expect(html).toContain("<code>javascript:alert(1)</code>");
@@ -620,6 +650,7 @@ describe("codeDiffDiagnostics", () => {
       sidecar: { title: "Totals", annotations },
       patch: totalsPatch,
     });
+
     return buildReview(run, { changedFiles: [], codeDiffs: [input] });
   }
 
@@ -627,6 +658,7 @@ describe("codeDiffDiagnostics", () => {
     const review = reviewFor([
       { file: "src/cart/totals.ts", match: "item.quantity", text: "t", scenarioIds: ["tc-1"] },
     ]);
+
     expect(codeDiffDiagnostics(review)).toEqual([]);
   });
 
@@ -635,6 +667,7 @@ describe("codeDiffDiagnostics", () => {
       { file: "src/cart/totals.ts", match: "gone", label: "Lost", text: "t" },
       { file: "src/cart/totals.ts", match: "sum +=", label: "Vague", text: "t" },
     ]);
+
     const issues = codeDiffDiagnostics(review);
     expect(issues).toHaveLength(2);
     expect(issues[0]).toContain('"Totals" Lost: anchor is orphaned');
@@ -645,6 +678,7 @@ describe("codeDiffDiagnostics", () => {
     const review = reviewFor([
       { file: "src/cart/totals.ts", match: "item.quantity", text: "t", scenarioIds: ["tc-ghost"] },
     ]);
+
     expect(codeDiffDiagnostics(review)).toEqual([
       '"Totals" annotation 1: cites scenario "tc-ghost" which is not in this run',
     ]);
@@ -655,6 +689,7 @@ describe("code diff end-to-end gate", () => {
   it("explains, links, regenerates, and orphans — the full authoring loop", () => {
     const patchV1 = totalsPatch;
     const run = runWithScenario("tc-1");
+
     const sidecar = {
       title: "Quantity-aware totals",
       annotations: [
@@ -680,10 +715,12 @@ describe("code diff end-to-end gate", () => {
     const patchV2 = patchV1
       .replace("+    sum += item.price * item.quantity;", "+    sum += lineTotal(item);")
       .replace("+    sum += item.tax;", "+    sum += taxFor(item);");
+
     const reviewV2 = buildReview(run, {
       changedFiles: [],
       codeDiffs: [{ ...v1.input, patch: patchV2 }],
     });
+
     const annotation = reviewV2.codeDiffs[0].annotations[0];
     expect(annotation.resolution.state).toBe("orphaned");
     expect(annotation.scenarios[0].resolved).toBe(true);
@@ -802,6 +839,7 @@ describe("reviewFindings", () => {
         }),
       ],
     });
+
     const findings = reviewFindings(buildReview(run, { changedFiles: [] }));
 
     // Every `it.skip` in the suite would otherwise block the merge.
@@ -815,6 +853,7 @@ describe("reviewFindings", () => {
     const review = buildReview(bandedRun(), {
       changedFiles: [{ path: "src/cart/checkout.ts", changeKind: "modified" }],
     });
+
     expect(reviewFindings(review)).toEqual([]);
   });
 });

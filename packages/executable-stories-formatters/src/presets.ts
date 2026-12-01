@@ -15,20 +15,20 @@ export const FORMAT_PRESETS = {
   ci: ["junit", "story-report-json"],
   /** Human-facing docs artifacts. */
   docs: ["html", "markdown"],
-} as const satisfies Record<string, readonly string[]>;
+} as const satisfies Record<string, ReadonlyArray<string>>;
 
 export type PresetName = keyof typeof FORMAT_PRESETS;
 
-export const PRESET_NAMES = Object.keys(FORMAT_PRESETS) as PresetName[];
+export const PRESET_NAMES = Object.keys(FORMAT_PRESETS) as Array<PresetName>;
 
 /** One line per preset, for `--help`. */
-export function presetHelpLines(): string[] {
+export function presetHelpLines(): Array<string> {
   return PRESET_NAMES.map((name) => `${name.padEnd(6)} ${FORMAT_PRESETS[name].join(", ")}`);
 }
 
 export interface PresetExpansion {
   /** The resolved format list (preset ∪ explicit), de-duplicated, order-stable. */
-  formats: string[];
+  formats: Array<string>;
   /** Set when the name isn't a preset — the caller reports the usage error. */
   error?: string;
 }
@@ -42,18 +42,23 @@ export interface PresetExpansion {
  */
 export function expandPreset(
   preset: string | undefined,
-  explicitFormats: string[],
+  explicitFormats: Array<string>,
   userSetFormat: boolean,
 ): PresetExpansion {
-  if (!preset) return { formats: explicitFormats };
+  if (!preset) {
+    return { formats: explicitFormats };
+  }
+
   if (!PRESET_NAMES.includes(preset as PresetName)) {
     return {
       formats: explicitFormats,
       error: `Unknown preset "${preset}". Valid presets: ${PRESET_NAMES.join(", ")}.`,
     };
   }
+
   const fromPreset = [...FORMAT_PRESETS[preset as PresetName]];
   // Union, preserving preset order first, then any extra explicit formats.
   const merged = userSetFormat ? [...fromPreset, ...explicitFormats] : fromPreset;
+
   return { formats: [...new Set(merged)] };
 }

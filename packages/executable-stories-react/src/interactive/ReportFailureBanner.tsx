@@ -6,7 +6,7 @@ import { scrollToScenarioId } from "../lib/scroll";
 import { formatCount } from "../lib/utils";
 
 export interface ReportFailureBannerProps {
-  failures: readonly FailureRef[];
+  failures: ReadonlyArray<FailureRef>;
   /** Copies every failure as one agent prompt. Omitted on a static render. */
   onCopyAll?: () => void;
 }
@@ -15,11 +15,16 @@ export function ReportFailureBanner({ failures, onCopyAll }: ReportFailureBanner
   const first = failures[0];
 
   const jumpToFirst = useCallback(() => {
-    if (!first) return;
+    if (!first) {
+      return;
+    }
+
     scrollToScenarioId(first.scenarioId);
   }, [first]);
 
-  if (failures.length === 0) return null;
+  if (failures.length === 0) {
+    return null;
+  }
 
   // A live status region: `role="status"` is not a valid role on <aside>
   // (whose implicit role is `complementary`), so use a <div> to carry it.

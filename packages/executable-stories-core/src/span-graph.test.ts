@@ -20,7 +20,7 @@ function span(
 }
 
 /** A checkout suite: an edge service, three services, two queues, two databases. */
-const SUITE: SpanGraphScenario[] = [
+const SUITE: Array<SpanGraphScenario> = [
   {
     id: "guest-checkout-succeeds",
     otelSpans: [
@@ -215,6 +215,7 @@ describe("deriveSpanGraph delta", () => {
     const renamed = SUITE.map((s) =>
       s.id === "receipt-email-is-queued" ? { ...s, title: "Receipt email goes out" } : s,
     );
+
     const graph = deriveSpanGraph(renamed, { added: ["receipt-email-is-queued"], changed: [] });
 
     expect(node(graph, "receipt.requested")?.delta).toBe("added");

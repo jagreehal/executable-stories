@@ -9,6 +9,7 @@ const meta: Meta<typeof ReportFreshness> = {
   title: "Interactive/ReportFreshness",
   component: ReportFreshness,
 };
+
 export default meta;
 
 type Story = StoryObj<typeof ReportFreshness>;

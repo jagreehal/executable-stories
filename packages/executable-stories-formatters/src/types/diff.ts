@@ -18,14 +18,14 @@ export interface DiffHunk {
   newStart: number;
   /** Trailing section heading from the `@@` line, if any. */
   header: string;
-  lines: DiffLine[];
+  lines: Array<DiffLine>;
 }
 
 /** One file's diff. `oldPath`/`newPath` are undefined for /dev/null (add/delete). */
 export interface FileDiff {
   oldPath?: string;
   newPath?: string;
-  hunks: DiffHunk[];
+  hunks: Array<DiffHunk>;
 }
 
 /**
@@ -40,9 +40,9 @@ export interface DiffAnchor {
   /** The anchored changed lines (add/del), in order. Never dropped during fuzz. */
   changed: Array<{ kind: "add" | "del"; text: string }>;
   /** Hunk lines preceding the changed run (outermost first). */
-  contextBefore: string[];
+  contextBefore: Array<string>;
   /** Hunk lines following the changed run (innermost first). */
-  contextAfter: string[];
+  contextAfter: Array<string>;
 }
 
 export type AnchorState = "anchored" | "ambiguous" | "orphaned";

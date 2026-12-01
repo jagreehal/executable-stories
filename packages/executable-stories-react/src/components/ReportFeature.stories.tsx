@@ -7,6 +7,7 @@ const meta: Meta<typeof ReportFeature> = {
   title: "Report/Feature",
   component: ReportFeature,
 };
+
 export default meta;
 
 type Story = StoryObj<typeof ReportFeature>;
@@ -34,6 +35,7 @@ export const PendingCountedSeparately: Story = {
         skippedScenario(),
         skippedScenario({ status: "pending", planned: true, title: "Gift wrapping is priced", steps: [] }),
       ];
+
       return featureFixture({ scenarios, summary: summaryOf(scenarios) });
     })(),
   },

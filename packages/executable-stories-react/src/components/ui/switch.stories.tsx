@@ -7,12 +7,14 @@ const meta: Meta<typeof Switch> = {
   title: "UI/Switch",
   component: Switch,
 };
+
 export default meta;
 
 type Story = StoryObj<typeof Switch>;
 
 function Demo() {
   const [on, setOn] = useState(true);
+
   return (
     <div className="es-report-island flex items-center gap-2">
       <Switch id="demo" checked={on} onCheckedChange={setOn} />

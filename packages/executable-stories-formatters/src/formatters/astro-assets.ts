@@ -7,7 +7,7 @@ export interface AstroAssetResult {
   markdown: string;
   copiedCount: number;
   missingCount: number;
-  missing: string[];
+  missing: Array<string>;
 }
 
 export interface CopyMarkdownAssetsOptions {
@@ -23,12 +23,14 @@ const SKIP_PREFIXES = ["http://", "https://", "data:", "#"];
 /** Remote (http/data) or in-page anchor refs — never copied or rewritten. */
 function isRemoteRef(src: string): boolean {
   const trimmed = src.trim();
+
   return SKIP_PREFIXES.some((prefix) => trimmed.startsWith(prefix));
 }
 
 /** An absolute filesystem path (posix or windows). */
 function isAbsoluteRef(src: string): boolean {
   const trimmed = src.trim();
+
   return path.posix.isAbsolute(trimmed) || path.win32.isAbsolute(trimmed);
 }
 
@@ -52,6 +54,7 @@ function stripCodeContent(markdown: string): string {
   // Strip HTML code/pre blocks so literal snippets are not scanned as assets
   result = result.replace(/<pre\b[^>]*>[\s\S]*?<\/pre>/gi, "");
   result = result.replace(/<code\b[^>]*>[\s\S]*?<\/code>/gi, "");
+
   return result;
 }
 
@@ -60,15 +63,17 @@ function stripCodeContent(markdown: string): string {
  * Returns an array of unique local paths found.
  * Ignores references inside fenced code blocks.
  */
-export function scanMarkdownAssets(markdown: string): string[] {
+export function scanMarkdownAssets(markdown: string): Array<string> {
   const found = new Set<string>();
   const stripped = stripCodeContent(markdown);
 
   // Markdown image syntax: ![alt](path) or ![alt](path "title")
   const mdImageRe = /!\[[^\]]*\]\(([^)"'\s]+)(?:\s+["'][^"']*["'])?\s*\)/g;
   let match: RegExpExecArray | null;
+
   while ((match = mdImageRe.exec(stripped)) !== null) {
     const src = match[1].trim();
+
     if (!isRemoteRef(src)) {
       found.add(src);
     }
@@ -76,8 +81,10 @@ export function scanMarkdownAssets(markdown: string): string[] {
 
   // HTML tags: <img src="...">, <source src="...">, <video src="...">
   const htmlSrcRe = /<(?:img|source|video)[^>]+\bsrc=["']([^"']+)["'][^>]*>/gi;
+
   while ((match = htmlSrcRe.exec(stripped)) !== null) {
     const src = match[1].trim();
+
     if (!isRemoteRef(src)) {
       found.add(src);
     }
@@ -85,8 +92,10 @@ export function scanMarkdownAssets(markdown: string): string[] {
 
   // Video poster frames: <video ... poster="...">
   const posterRe = /<video[^>]+\bposter=["']([^"']+)["'][^>]*>/gi;
+
   while ((match = posterRe.exec(stripped)) !== null) {
     const src = match[1].trim();
+
     if (!isRemoteRef(src)) {
       found.add(src);
     }
@@ -100,23 +109,27 @@ export function scanMarkdownAssets(markdown: string): string[] {
  * Fenced code blocks and inline code spans are returned verbatim;
  * only prose segments are rewritten.
  */
-function splitByCode(markdown: string): string[] {
+function splitByCode(markdown: string): Array<string> {
   // Match fenced code blocks (with optional indentation), HTML code blocks, or inline code spans.
   const codeRe =
     /^[ \t]*(`{3,}|~{3,})[^\n]*\n[\s\S]*?^[ \t]*\1\s*$|<pre\b[^>]*>[\s\S]*?<\/pre>|<code\b[^>]*>[\s\S]*?<\/code>|(`+)(?:(?!\2).)+\2/gim;
-  const segments: string[] = [];
+
+  const segments: Array<string> = [];
   let lastIndex = 0;
 
   for (const match of markdown.matchAll(codeRe)) {
     if (match.index! > lastIndex) {
       segments.push(markdown.slice(lastIndex, match.index!));
     }
+
     segments.push(match[0]); // code — preserved as-is
     lastIndex = match.index! + match[0].length;
   }
+
   if (lastIndex < markdown.length) {
     segments.push(markdown.slice(lastIndex));
   }
+
   return segments;
 }
 
@@ -138,12 +151,20 @@ function resolveRewrite(
   assetsBaseUrl: string,
   pathMap?: Map<string, string>,
 ): string | null {
-  if (isRemoteRef(trimmed)) return null;
+  if (isRemoteRef(trimmed)) {
+    return null;
+  }
+
   if (pathMap) {
     const mapped = pathMap.get(trimmed);
+
     return mapped === undefined ? null : `${assetsBaseUrl}/${mapped}`;
   }
-  if (!isRelativeLocalPath(trimmed)) return null;
+
+  if (!isRelativeLocalPath(trimmed)) {
+    return null;
+  }
+
   return `${assetsBaseUrl}/${trimmed}`;
 }
 
@@ -155,6 +176,7 @@ function rewriteProseSegment(
 ): string {
   const rewrite = (full: string, pre: string, src: string, post: string): string => {
     const target = resolveRewrite(src.trim(), assetsBaseUrl, pathMap);
+
     return target === null ? full : `${pre}${target}${post}`;
   };
 
@@ -194,6 +216,7 @@ export function extractInlineImages(
   assetsBaseUrl: string,
 ): { markdown: string; refs: Set<string> } {
   const refs = new Set<string>();
+
   const out = splitByCode(markdown)
     .map((seg) =>
       isCode(seg)
@@ -203,15 +226,18 @@ export function extractInlineImages(
             const hash = crypto.createHash("sha256").update(bytes).digest("hex").slice(0, 8);
             const name = `screenshot-${hash}.${type === "jpeg" ? "jpg" : type}`;
             const ref = `${assetsBaseUrl}/${name}`;
+
             if (!refs.has(ref)) {
               fs.mkdirSync(assetsDir, { recursive: true });
               fs.writeFileSync(path.join(assetsDir, name), bytes);
               refs.add(ref);
             }
+
             return ref;
           }),
     )
     .join("");
+
   return { markdown: out, refs };
 }
 
@@ -234,20 +260,26 @@ export function copyMarkdownAssets(options: CopyMarkdownAssetsOptions): AstroAss
   // Already written above.
   const refs = scanMarkdownAssets(extracted).filter((ref) => !inlined.has(ref));
   const pathMap = new Map<string, string>();
-  const missing: string[] = [];
+  const missing: Array<string> = [];
 
   for (const ref of refs) {
     const absPath = isAbsoluteRef(ref) ? ref : path.resolve(markdownDir, ref);
+
     if (!fs.existsSync(absPath)) {
       // An absolute path that isn't a real file is an already-served URL
       // (e.g. /stories/assets/x, /demo-assets/x) — leave it untouched, never error.
-      if (isAbsoluteRef(ref)) continue;
+      if (isAbsoluteRef(ref)) {
+        continue;
+      }
+
       if (!allowMissing) {
         throw new Error(`Asset not found: ${absPath}`);
       }
+
       missing.push(ref);
       continue;
     }
+
     // copyAsset returns "assets/<hashed-name>"
     const relativeCopied = copyAsset(absPath, assetsDir);
     // Strip leading "assets/" prefix since assetsBaseUrl already points there

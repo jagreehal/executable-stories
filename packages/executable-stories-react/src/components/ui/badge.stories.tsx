@@ -6,6 +6,7 @@ const meta: Meta<typeof Badge> = {
   title: "UI/Badge",
   component: Badge,
 };
+
 export default meta;
 
 type Story = StoryObj<typeof Badge>;

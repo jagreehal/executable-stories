@@ -58,6 +58,7 @@ describe("buildIndexEntries", () => {
       ...RUN,
       testCases: [tc("a.test.ts", "x", "pass"), tc("a.test.ts", "y", "fail"), tc("a.test.ts", "z", "skip")],
     } as TestRunResult;
+
     const entries = buildIndexEntries(raw, new Map([["a.test.ts", "reports/a.html"]]), "reports");
     expect(entries[0].counts).toEqual({ passed: 1, failed: 1, skipped: 1, pending: 0 });
   });
@@ -83,6 +84,7 @@ describe("renderColocatedIndex", () => {
       new Map([['a"><img src=x>.ts', "reports/x.html"]]),
       "reports",
     );
+
     const html = renderColocatedIndex(entries);
     expect(html).not.toContain("<img src=x>");
     expect(html).toContain("&quot;&gt;&lt;img");

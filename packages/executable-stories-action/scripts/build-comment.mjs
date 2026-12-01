@@ -71,7 +71,10 @@ const SEVERITY = {
 };
 
 function readJson(path) {
-  if (!path) return undefined;
+  if (!path) {
+    return undefined;
+  }
+
   try {
     return JSON.parse(fs.readFileSync(path, "utf8"));
   } catch {
@@ -102,19 +105,26 @@ function readText(path) {
  */
 function labelUnfetchableImages(markdown) {
   let labelled = 0;
+
   const out = markdown.replace(
     /!\[([^\]]*)\]\(([^)\s]+)\)/g,
     (match, alt, src) => {
-      if (/^https?:/i.test(src)) return match;
+      if (/^https?:/i.test(src)) {
+        return match;
+      }
+
       labelled++;
+
       return `_📎 ${alt && alt.trim() ? alt.trim() : "Screenshot"} (see HTML report)_`;
     }
   );
+
   if (labelled > 0) {
     console.log(
       `Labelled ${labelled} image(s) a comment cannot fetch — they are in the HTML report. Set host-images: branch to render them inline.`
     );
   }
+
   return out;
 }
 
@@ -135,6 +145,7 @@ function videoToLink(markdown) {
     /<video\b[^>]*>[\s\S]*?<\/video>|<video\b[^>]*\/?>/g,
     (block) => {
       const src = /\ssrc="([^"]+)"/.exec(block)?.[1];
+
       return src && /^https?:/i.test(src)
         ? `▶️ [Watch the recording](${src})`
         : "_▶️ Video (see HTML report)_";
@@ -165,9 +176,19 @@ function escapeProperty(value) {
  */
 function verdict(findings) {
   const has = (severity) => findings.some((f) => f.severity === severity);
-  if (has("blocker")) return { icon: "🔴", label: "High" };
-  if (has("major")) return { icon: "🟡", label: "Moderate" };
-  if (has("minor")) return { icon: "🟢", label: "Low" };
+
+  if (has("blocker")) {
+    return { icon: "🔴", label: "High" };
+  }
+
+  if (has("major")) {
+    return { icon: "🟡", label: "Moderate" };
+  }
+
+  if (has("minor")) {
+    return { icon: "🟢", label: "Low" };
+  }
+
   return { icon: "🟢", label: "Clear" };
 }
 
@@ -181,17 +202,25 @@ function verdictReason(findings, review) {
   const weak = count("weak");
   const policy = count("policy");
   const skipped = count("skipped");
+
   if (policy > 0) {
     parts.push(`${policy} release policy check${policy === 1 ? "" : "s"} not satisfied`);
   }
-  if (failed > 0) parts.push(`${failed} scenario${failed === 1 ? "" : "s"} failed`);
+
+  if (failed > 0) {
+    parts.push(`${failed} scenario${failed === 1 ? "" : "s"} failed`);
+  }
+
   if (unasserted > 0) {
     parts.push(`${unasserted} passed without asserting anything`);
   }
+
   const weakened = count("weakened");
+
   if (weakened > 0) {
     parts.push(`${weakened} scenario${weakened === 1 ? "" : "s"} check less than the base branch`);
   }
+
   if (uncovered > 0) {
     parts.push(
       uncovered === 1
@@ -199,6 +228,7 @@ function verdictReason(findings, review) {
         : `${uncovered} changed files ship with no evidence`
     );
   }
+
   if (weak > 0) {
     parts.push(
       weak === 1
@@ -206,20 +236,25 @@ function verdictReason(findings, review) {
         : `${weak} changed files rest on weak evidence`
     );
   }
+
   if (skipped > 0) {
     parts.push(`${skipped} scenario${skipped === 1 ? "" : "s"} did not run`);
   }
+
   if (parts.length === 0 && findings.length > 0) {
     // A kind added to the contract that this list has not caught up with. Say
     // how many rather than "nothing to flag" over a list of findings.
     parts.push(`${findings.length} finding${findings.length === 1 ? "" : "s"}`);
   }
+
   if (parts.length === 0) {
     const covered = review?.summary?.covered ?? 0;
+
     return covered > 0
       ? `every changed file is backed by a passing claim (${covered} covered)`
       : "nothing to flag";
   }
+
   return parts.join(", ");
 }
 
@@ -234,8 +269,14 @@ function countsStrip(review) {
   // would assert that no changed file is backed by evidence when nothing was
   // measured — the same false assurance as calling an unevaluated gate clear.
   if ((summary.changedSourceFiles ?? 0) > 0) {
-    if ((summary.uncovered ?? 0) > 0) cells.push(`🔴 ${summary.uncovered} uncovered`);
-    if ((summary.weaklyCovered ?? 0) > 0) cells.push(`🟠 ${summary.weaklyCovered} weak`);
+    if ((summary.uncovered ?? 0) > 0) {
+      cells.push(`🔴 ${summary.uncovered} uncovered`);
+    }
+
+    if ((summary.weaklyCovered ?? 0) > 0) {
+      cells.push(`🟠 ${summary.weaklyCovered} weak`);
+    }
+
     cells.push(`🟢 ${summary.covered ?? 0} covered`);
   }
 
@@ -243,9 +284,16 @@ function countsStrip(review) {
   // execution lives in the cloud, and "0/0 scenarios passed" reads as a claim
   // that nothing ran.
   if ((run.total ?? 0) > 0) {
-    if ((run.failed ?? 0) > 0) cells.unshift(`❌ ${run.failed} failed`);
+    if ((run.failed ?? 0) > 0) {
+      cells.unshift(`❌ ${run.failed} failed`);
+    }
+
     const unasserted = review.findings.filter((f) => f.kind === "unasserted").length;
-    if (unasserted > 0) cells.push(`⚠️ ${unasserted} unasserted`);
+
+    if (unasserted > 0) {
+      cells.push(`⚠️ ${unasserted} unasserted`);
+    }
+
     cells.push(`✅ ${run.passed ?? 0}/${run.total} scenarios passed`);
   }
 
@@ -264,13 +312,17 @@ function countsStrip(review) {
  * file would both be worse than saying nothing.
  */
 function findingLocation(finding) {
-  if (!finding.file) return "";
+  if (!finding.file) {
+    return "";
+  }
+
   return finding.line ? `${finding.file}:${finding.line}` : finding.file;
 }
 
 /** Trim a field to something a person will actually read. */
 function clip(value, limit = MAX_FIELD_CHARS) {
   const text = String(value ?? "");
+
   return text.length > limit ? `${text.slice(0, limit - 1)}…` : text;
 }
 
@@ -286,24 +338,31 @@ function renderFinding(finding) {
   );
   lines.push(`_${label}_\n`);
   lines.push(`${clip(finding.detail)}\n`);
+
   if (evidence.length > 0) {
     lines.push("**How this was verified:**\n");
+
     for (const item of evidence.slice(0, MAX_EVIDENCE_ITEMS)) {
       lines.push(`- ${clip(item, 300)}`);
     }
+
     if (evidence.length > MAX_EVIDENCE_ITEMS) {
       lines.push(`- _…and ${evidence.length - MAX_EVIDENCE_ITEMS} more._`);
     }
+
     lines.push("");
   }
+
   lines.push(`**Fix:** ${clip(finding.remedy)}\n`);
 
   // Whatever the fields turn out to be, one finding cannot run away with the
   // comment. The block is ours, so closing it is always well-formed.
   let block = lines.join("\n");
+
   if (block.length > MAX_FINDING_CHARS) {
     block = `${block.slice(0, MAX_FINDING_CHARS)}\n\n_Finding truncated._\n`;
   }
+
   return `${block}\n</details>\n`;
 }
 
@@ -317,24 +376,32 @@ function renderFindings(findings) {
   const rendered = [];
   let used = 0;
   let shown = 0;
+
   for (const finding of findings) {
     const block = renderFinding(finding);
-    if (used + block.length > FINDINGS_BUDGET && shown > 0) break;
+
+    if (used + block.length > FINDINGS_BUDGET && shown > 0) {
+      break;
+    }
+
     rendered.push(block);
     used += block.length;
     shown++;
   }
 
   const omitted = findings.length - shown;
+
   const heading =
     omitted > 0
       ? `### Findings (${findings.length}, showing the ${shown} most severe)`
       : `### Findings (${findings.length})`;
 
   let out = `${heading}\n\n${rendered.join("\n")}\n`;
+
   if (omitted > 0) {
     out += `\n> ${omitted} further finding${omitted === 1 ? "" : "s"} did not fit. The full set is in \`<output-name>.review.json\` and the HTML report.\n`;
   }
+
   return out;
 }
 
@@ -347,15 +414,22 @@ function renderFindings(findings) {
  * everything after it is data.
  */
 function agentPrompt(review) {
-  if (review.findings.length === 0) return "";
+  if (review.findings.length === 0) {
+    return "";
+  }
 
   // A prompt too long to post is worth nothing, and an agent given the twenty
   // worst items has plenty to do.
   const findings = [];
   let used = 0;
+
   for (const finding of review.findings.slice(0, 20)) {
     const size = finding.title.length + finding.detail.length + finding.remedy.length + 80;
-    if (used + size > PROMPT_BUDGET && findings.length > 0) break;
+
+    if (used + size > PROMPT_BUDGET && findings.length > 0) {
+      break;
+    }
+
     findings.push(finding);
     used += size;
   }
@@ -371,10 +445,12 @@ function agentPrompt(review) {
   );
   lines.push("any that no longer hold, with a one-line reason.");
   lines.push("");
+
   const range =
     review.baseRef && review.headRef
       ? ` (${review.baseRef}...${review.headRef})`
       : "";
+
   lines.push(`Evidence review of this change${range} found ${review.findings.length} item(s):`);
   lines.push("");
   findings.forEach((finding, index) => {
@@ -385,10 +461,12 @@ function agentPrompt(review) {
     lines.push(`   Fix: ${finding.remedy}`);
     lines.push("");
   });
+
   if (review.findings.length > findings.length) {
     lines.push(`(${review.findings.length - findings.length} more in the full report.)`);
     lines.push("");
   }
+
   // Advice an agent can act on depends on who decided the finding: a policy
   // verdict comes from the control plane and no amount of local testing clears
   // it by itself.
@@ -401,6 +479,7 @@ function agentPrompt(review) {
     );
     lines.push("the suite and the review to confirm each item is gone.");
   }
+
   if (findings.some((f) => f.kind === "policy")) {
     lines.push("");
     lines.push(
@@ -411,8 +490,10 @@ function agentPrompt(review) {
     );
     lines.push("change the policy to make them pass.");
   }
+
   lines.push("```");
   lines.push("\n</details>\n");
+
   return lines.join("\n");
 }
 
@@ -421,10 +502,17 @@ function emitAnnotations(findings) {
   for (const finding of findings.slice(0, MAX_ANNOTATIONS)) {
     const level = (SEVERITY[finding.severity] ?? SEVERITY.minor).annotation;
     const props = [`title=${escapeProperty(finding.title)}`];
+
     // Without a file the annotation still lands on the Checks tab; with a made
     // up one it would land on code that has nothing to do with the finding.
-    if (finding.file) props.unshift(`file=${escapeProperty(finding.file)}`);
-    if (finding.file && finding.line) props.push(`line=${finding.line}`);
+    if (finding.file) {
+      props.unshift(`file=${escapeProperty(finding.file)}`);
+    }
+
+    if (finding.file && finding.line) {
+      props.push(`line=${finding.line}`);
+    }
+
     console.log(
       `::${level} ${props.join(",")}::${escapeData(`${finding.detail} ${finding.remedy}`)}`
     );
@@ -445,35 +533,59 @@ function runOutcomeLine(counts, total) {
   if (counts.failed > 0) {
     return `**🔴 ${counts.failed} of ${total} scenarios failed**`;
   }
+
   if (counts.passed === total) {
     return `**🟢 All ${total} scenario${total === 1 ? "" : "s"} passed**`;
   }
+
   return `**🟡 ${counts.passed} of ${total} scenarios passed**, the rest did not run`;
 }
 
 /** The cells under a headline. Zeroes are omitted; a clean run says so. */
 function outcomeCells(counts) {
   const cells = [];
-  if (counts.failed > 0) cells.push(`❌ ${counts.failed} failed`);
+
+  if (counts.failed > 0) {
+    cells.push(`❌ ${counts.failed} failed`);
+  }
+
   cells.push(`✅ ${counts.passed} passed`);
-  if (counts.skipped > 0) cells.push(`⊘ ${counts.skipped} skipped`);
-  if (counts.pending > 0) cells.push(`◷ ${counts.pending} pending`);
+
+  if (counts.skipped > 0) {
+    cells.push(`⊘ ${counts.skipped} skipped`);
+  }
+
+  if (counts.pending > 0) {
+    cells.push(`◷ ${counts.pending} pending`);
+  }
+
   return cells.join(" · ");
 }
 
 function reportHeadline(rawRun) {
   const cases = Array.isArray(rawRun?.testCases) ? rawRun.testCases : [];
-  if (cases.length === 0) return { headline: "", failures: [] };
+
+  if (cases.length === 0) {
+    return { headline: "", failures: [] };
+  }
 
   const counts = { passed: 0, failed: 0, skipped: 0, pending: 0 };
   const failures = [];
+
   for (const testCase of cases) {
     // Raw runs carry adapter-native status strings; anything that is not a
     // recognised pass/skip/pending reads as a failure rather than vanishing.
     const status = String(testCase.status ?? "");
-    if (/^(passed|pass)$/i.test(status)) counts.passed++;
-    else if (/^(skipped|skip)$/i.test(status)) counts.skipped++;
-    else if (/^(pending|todo)$/i.test(status)) counts.pending++;
+
+    if (/^(passed|pass)$/i.test(status)) {
+      counts.passed++;
+    }
+    else if (/^(skipped|skip)$/i.test(status)) {
+      counts.skipped++;
+    }
+    else if (/^(pending|todo)$/i.test(status)) {
+      counts.pending++;
+    }
     else {
       counts.failed++;
       failures.push({
@@ -489,40 +601,57 @@ function reportHeadline(rawRun) {
   }
 
   const headline = `${runOutcomeLine(counts, cases.length)}\n\n${outcomeCells(counts)}\n`;
+
   return { headline, failures };
 }
 
 function renderReportFailures(failures) {
-  if (failures.length === 0) return "";
+  if (failures.length === 0) {
+    return "";
+  }
+
   const lines = [];
   lines.push(
     `<details open>\n<summary>❌ <b>Failing scenarios (${failures.length})</b></summary>\n`
   );
+
   for (const failure of failures.slice(0, 30)) {
     const where = failure.file
       ? ` — \`${failure.file}${failure.line ? `:${failure.line}` : ""}\``
       : "";
+
     lines.push(`- **${failure.scenario}**${where}`);
+
     if (failure.error) {
       const first = failure.error.split("\n").find((l) => l.trim()) ?? "";
       lines.push(`  - \`${first.trim().slice(0, 200)}\``);
     }
   }
+
   if (failures.length > 30) {
     lines.push(`- _…and ${failures.length - 30} more._`);
   }
+
   lines.push("\n</details>\n");
+
   return lines.join("\n");
 }
 
 function emitReportAnnotations(failures) {
   for (const failure of failures.slice(0, MAX_ANNOTATIONS)) {
-    if (!failure.file) continue;
+    if (!failure.file) {
+      continue;
+    }
+
     const props = [
       `file=${escapeProperty(failure.file)}`,
       `title=${escapeProperty(`Scenario failed: ${failure.scenario}`)}`,
     ];
-    if (failure.line) props.push(`line=${failure.line}`);
+
+    if (failure.line) {
+      props.push(`line=${failure.line}`);
+    }
+
     console.log(`::error ${props.join(",")}::${escapeData(failure.error ?? "Scenario failed")}`);
   }
 }
@@ -541,8 +670,14 @@ function emitReportAnnotations(failures) {
  */
 function fitReport(markdown, used) {
   const budget = COMMENT_LIMIT - used;
-  if (budget <= 0) return { body: "", truncated: true };
-  if (markdown.length <= budget) return { body: markdown, truncated: false };
+
+  if (budget <= 0) {
+    return { body: "", truncated: true };
+  }
+
+  if (markdown.length <= budget) {
+    return { body: markdown, truncated: false };
+  }
 
   const slice = markdown.slice(0, budget);
   const cut = slice.lastIndexOf("\n");
@@ -564,7 +699,9 @@ function fitReport(markdown, used) {
  * run that most needed one.
  */
 function clampBody(content, limit) {
-  if (content.length <= limit) return content;
+  if (content.length <= limit) {
+    return content;
+  }
 
   const slice = content.slice(0, limit);
   const cut = slice.lastIndexOf("\n");
@@ -574,6 +711,7 @@ function clampBody(content, limit) {
   const closed = (out.match(/<\/details>/g) || []).length;
   out += "\n" + "</details>\n".repeat(Math.max(0, opened - closed));
   out += "\n> **Comment truncated to fit GitHub's size limit.** The full detail is in the HTML report.\n";
+
   return out;
 }
 
@@ -587,11 +725,13 @@ function main() {
       : undefined;
 
   const hostedUrls = readJson(process.env.ASSET_URLS) ?? {};
+
   const reportMarkdown = videoToLink(
     labelUnfetchableImages(
       rewriteReferences(readText(process.env.MD_PATH), hostedUrls)
     )
   );
+
   const runUrl = process.env.RUN_URL || "";
   const artifactName = process.env.ARTIFACT_NAME || "";
   const gateFailed = process.env.GATE_FAILED === "true";
@@ -636,10 +776,12 @@ function main() {
     // risk to report, and the run's own outcome is the honest headline.
     const measured =
       review.findings.length > 0 || (review.summary?.changedSourceFiles ?? 0) > 0;
+
     if (measured) {
       const { icon, label } = gateFailed
         ? { icon: "🔴", label: "High" }
         : verdict(review.findings);
+
       head.push(`**Merge risk: ${icon} ${label}** · ${verdictReason(review.findings, review)}`);
       head.push("");
     } else if ((review.run?.total ?? 0) > 0) {
@@ -650,6 +792,7 @@ function main() {
     }
 
     const strip = measured ? countsStrip(review) : "";
+
     if (strip) {
       head.push(strip);
       head.push("");
@@ -658,12 +801,14 @@ function main() {
     if (review.findings.length > 0) {
       findingsBlock = renderFindings(review.findings);
     }
+
     promptBlock = agentPrompt(review);
     emitAnnotations(review.findings);
   } else {
     // report mode (or a formatter too old to write review JSON): the run's own
     // outcomes are the finding.
     const { headline, failures } = reportHeadline(readJson(process.env.RAW_RUN));
+
     if (headline) {
       // Under a failed gate the counts are context, not the verdict — the line
       // above already gave that — so they never lead with a green tick.
@@ -678,6 +823,7 @@ function main() {
   // until a workflow opts in with `cloud-links: true`. Everything else about
   // ingest mode works without it.
   const cloudLinks = process.env.CLOUD_LINKS === "true";
+
   const reportUrl =
     cloudLinks && typeof review?.reportUrl === "string" ? review.reportUrl : "";
 
@@ -685,6 +831,7 @@ function main() {
   // does not run for ingest, so offering a download there names a file that was
   // never uploaded.
   const hasArtifact = MODE !== "ingest";
+
   const footer = reportUrl
     ? `\n---\n[View this run in Executable Stories Cloud](${reportUrl}) · [workflow run](${runUrl})\n`
     : hasArtifact
@@ -695,6 +842,7 @@ function main() {
 
   const detailsOpen = "<details>\n<summary>📖 Full report</summary>\n\n";
   const detailsClose = "\n</details>\n";
+
   const used =
     header.length +
     findingsBlock.length +
@@ -707,13 +855,17 @@ function main() {
   const { body: fittedReport, truncated } = fitReport(reportMarkdown, used);
 
   let content = `${header}\n${findingsBlock}\n${promptBlock}\n`;
+
   if (fittedReport) {
     content += `${detailsOpen}${fittedReport}`;
+
     if (truncated) {
       content += "\n\n> **Report truncated.** Download the HTML report for the rest.\n";
     }
+
     content += detailsClose;
   }
+
   // The footer is the one thing that must always survive: it is how a reader
   // reaches everything the comment could not fit.
   const body = clampBody(content, COMMENT_LIMIT - footer.length) + footer;

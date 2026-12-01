@@ -10,8 +10,10 @@ export const ink = '#f4f4f5';
 export const muted = '#a1a1aa';
 export const accent = '#34d399';
 export const panel = '#18181b';
+
 export const font =
   'Inter, ui-sans-serif, system-ui, -apple-system, sans-serif';
+
 export const mono = 'ui-monospace, SFMono-Regular, Menlo, monospace';
 
 /** 0 to 1 as an element settles in, `delay` frames after its sequence starts. */

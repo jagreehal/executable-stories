@@ -16,6 +16,7 @@ const TRACE_ID = "99998888777766665555444433332222";
 
 vi.mock("executable-stories-core/utils/otel-detect", async (importOriginal) => {
   const actual = (await importOriginal()) as Record<string, unknown>;
+
   return {
     ...actual,
     tryGetActiveOtelContext: () => ({ traceId: TRACE_ID, spanId: "root" }),

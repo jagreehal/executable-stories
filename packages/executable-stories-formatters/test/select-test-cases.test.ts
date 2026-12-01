@@ -10,6 +10,7 @@ describe("selectTestCases", () => {
 
   it("applies source globs, tags, and sorting consistently", () => {
     const logger = { warn: vi.fn() };
+
     const selected = selectTestCases(
       {
         testCases: [

@@ -43,6 +43,7 @@ export type {
   StoryMeta,
   NormalizedTicket,
 } from "executable-stories-core/types/story";
+
 export { STORY_META_KEY } from "executable-stories-core/types/story";
 
 // OTel span types (trace waterfall rendering)
@@ -104,6 +105,7 @@ export type {
   RecordResultsSummary,
   AdapterDeps,
 } from "./sync/port";
+
 export {
   analyzeSync,
   applySync,
@@ -116,6 +118,7 @@ export {
   type AttachPolicy,
   type CoverageClass,
 } from "./sync/engine";
+
 export {
   renderCoverageText,
   renderCoverageMarkdown,
@@ -124,6 +127,7 @@ export {
   buildCoverageJson,
   type CoverageJson,
 } from "./sync/report";
+
 export {
   buildProvider,
   isProviderName,
@@ -131,8 +135,10 @@ export {
   type ProviderName,
   type SyncTargets,
 } from "./sync/adapters/registry";
+
 export { createTestRailProvider, type TestRailConfig } from "./sync/adapters/testrail";
 export { createXrayProvider, type XrayConfig } from "./sync/adapters/xray";
+
 export {
   readLockfile,
   writeLockfile,
@@ -169,6 +175,7 @@ export type {
   ReportFeature,
   StoryReport,
 } from "executable-stories-core/types/story-report";
+
 export {
   STORY_REPORT_SCHEMA_VERSION,
   STORY_REPORT_SCHEMA_MAJOR,
@@ -190,6 +197,7 @@ export type {
   ResolvedFormatterOptions,
   SortTestCasesMode,
 } from "./types/options";
+
 export type {
   ScenarioChangeKind,
   ScenarioChangeFlags,
@@ -232,17 +240,20 @@ export { canonicalizeRun } from "executable-stories-core/converters/acl/canonica
 
 /** @internal */
 export { normalizeStatus } from "executable-stories-core/converters/acl/status";
+
 /** @internal */
 export {
   generateTestCaseId,
   generateRunId,
   slugify,
 } from "executable-stories-core/converters/acl/ids";
+
 /** @internal */
 export {
   deriveStepResults,
   mergeStepResults,
 } from "executable-stories-core/converters/acl/steps";
+
 /** @internal */
 export {
   resolveAttachment,
@@ -404,26 +415,35 @@ export { parseNdjson, parseEnvelopes } from "executable-stories-core/converters/
 
 /** @internal */
 export { readGitSha } from "./utils/git-info";
+
 /** @internal */
 export { findGitDir } from "./utils/git-info";
+
 /** @internal */
 export { readBranchName } from "./utils/git-info";
+
 /** @internal */
 export { formatDuration } from "executable-stories-core/utils/duration";
+
 /** @internal */
 export { msToNanoseconds } from "executable-stories-core/utils/duration";
+
 /** @internal */
 export { nanosecondsToMs } from "executable-stories-core/utils/duration";
+
 /** @internal */
 export { readPackageVersion } from "./utils/metadata";
+
 /** @internal */
 export { clearVersionCache } from "./utils/metadata";
 export { detectCI } from "./utils/ci-detect";
+
 export {
   tryGetActiveOtelContext,
   resolveTraceUrl,
   type OtelTraceContext,
 } from "executable-stories-core/utils/otel-detect";
+
 export { buildHtmlDocEntry, type HtmlDocOptions } from "executable-stories-core/utils/doc-builders";
 
 // ============================================================================
@@ -454,6 +474,7 @@ export { calculateFlakiness } from "./history/flakiness";
 export { detectPerformanceTrend } from "./history/performance";
 export { calculateStability } from "./history/stability";
 export { computeTestMetrics } from "./history/metrics";
+
 export {
   MIN_PERF_SAMPLES,
   MIN_METRIC_SAMPLES,
@@ -479,6 +500,7 @@ export { listScenarios } from "./list-scenarios";
 export type { ListScenariosArgs, ListScenariosDeps } from "./list-scenarios";
 
 export { buildCheck, renderCheck } from "./check";
+
 export type {
   CheckArgs,
   CheckDeps,
@@ -488,6 +510,7 @@ export type {
 } from "./check";
 
 export { buildGoal, enrichGoal, renderGoal } from "./goal";
+
 export type {
   GoalArgs,
   GoalDeps,
@@ -497,6 +520,7 @@ export type {
 } from "./goal";
 
 export { buildTriage, enrichTriage, renderTriage } from "./triage";
+
 export type {
   TriageArgs,
   TriageDeps,
@@ -539,10 +563,12 @@ export async function generateRunComparison(args: {
 }): Promise<GenerateCompareResult> {
   const outputDir = args.outputDir ?? "reports";
   const outputName = args.outputName ?? "test-results-diff";
+
   const diff = diffRuns(args.baseline, args.current, {
     partialCurrent: args.partialCurrent,
   });
-  const files: string[] = [];
+
+  const files: Array<string> = [];
 
   await fsPromises.mkdir(outputDir, { recursive: true });
 
@@ -551,12 +577,14 @@ export async function generateRunComparison(args: {
     // together never writes both to the same file.
     const ext = format === "html" ? ".html" : format === "changelog" ? ".changelog.md" : ".md";
     const outputPath = toPosix(path.join(outputDir, `${outputName}${ext}`));
+
     const content =
       format === "html"
         ? new RunDiffHtmlFormatter({ title: args.title }).format(diff)
         : format === "changelog"
           ? new RunDiffChangelogFormatter().format(diff)
           : new RunDiffMarkdownFormatter({ title: args.title }).format(diff);
+
     await fsPromises.writeFile(outputPath, content, "utf8");
     files.push(outputPath);
   }
@@ -569,12 +597,15 @@ export { createPrCommentSummary } from "./compare/pr-summary";
 
 // Review domain + formatter (Evidence-Driven Review report)
 export { buildReview, enrichReview, gradeEvidence, codeDiffDiagnostics } from "./review/build-review";
+
 export {
   assembleCodeDiff,
   type CodeDiffSidecar,
   type CodeDiffSidecarAnnotation,
 } from "./review/code-diff-sidecar";
+
 export { parseUnifiedDiff, createAnchor, relocateAnchor } from "./review/diff-anchor";
+
 export type {
   DiffAnchor,
   AnchorResolution,
@@ -583,16 +614,19 @@ export type {
   DiffHunk,
   DiffLine,
 } from "./types/diff";
+
 export {
   deriveAudience,
   deriveChangeType,
   isReviewableSource,
   isTestFile,
 } from "./review/conventions";
+
 export {
   ReviewMarkdownFormatter,
   type ReviewMarkdownOptions,
 } from "./formatters/review-markdown";
+
 export {
   ReviewHtmlFormatter,
   type ReviewHtmlOptions,
@@ -620,6 +654,7 @@ export type {
   StoryFileReport,
   JestAdapterOptions,
 } from "./converters/adapters/jest";
+
 export type {
   VitestState,
   VitestSerializedError,
@@ -628,6 +663,7 @@ export type {
   VitestTestModule,
   VitestAdapterOptions,
 } from "./converters/adapters/vitest";
+
 export type {
   PlaywrightStatus,
   PlaywrightError,
@@ -651,6 +687,7 @@ export function normalizeJestResults(
   canonicalizeOptions?: CanonicalizeOptions
 ): TestRunResult {
   const raw: RawRun = adaptJestRun(jestResults, storyReports, adapterOptions);
+
   return canonicalizeRun(raw, canonicalizeOptions);
 }
 
@@ -665,6 +702,7 @@ export function normalizeVitestResults(
   canonicalizeOptions?: CanonicalizeOptions
 ): TestRunResult {
   const raw: RawRun = adaptVitestRun(testModules, adapterOptions);
+
   return canonicalizeRun(raw, canonicalizeOptions);
 }
 
@@ -679,6 +717,7 @@ export function normalizePlaywrightResults(
   canonicalizeOptions?: CanonicalizeOptions
 ): TestRunResult {
   const raw: RawRun = adaptPlaywrightRun(testResults, adapterOptions);
+
   return canonicalizeRun(raw, canonicalizeOptions);
 }
 
@@ -686,6 +725,7 @@ export type { DeploymentEntry, DeploymentLedger } from "./deploy/ledger";
 export type { DeploymentStatus, EnvironmentDrift, RecordDeploymentArgs, RecordDeploymentResult } from "./deploy/deployments";
 export { recordDeployment, getDeploymentStatus, getEnvironmentDrift } from "./deploy/deployments";
 export { ReleaseManifestFormatter, toReleaseManifest, type ReleaseManifest } from "./formatters/release-manifest";
+
 export {
   TraceabilityMatrixFormatter,
   TraceabilityCsvFormatter,

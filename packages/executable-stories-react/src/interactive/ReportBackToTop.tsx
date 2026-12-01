@@ -15,6 +15,7 @@ export function ReportBackToTop() {
     const onScroll = () => setShown(window.scrollY > window.innerHeight);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
+
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 

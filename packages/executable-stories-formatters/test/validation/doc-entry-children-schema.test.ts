@@ -35,6 +35,7 @@ describe("DocEntry children in JSON schema", () => {
         children: [{ kind: "note", text: "child", phase: "static" }],
       }),
     );
+
     expect(result.valid).toBe(true);
   });
 
@@ -47,6 +48,7 @@ describe("DocEntry children in JSON schema", () => {
         children: [{ kind: "note", text: "child", phase: "static" }],
       }),
     );
+
     expect(result.valid).toBe(true);
   });
 
@@ -60,6 +62,7 @@ describe("DocEntry children in JSON schema", () => {
         children: [{ kind: "note", text: "child", phase: "static" }],
       }),
     );
+
     expect(result.valid).toBe(true);
   });
 
@@ -73,6 +76,7 @@ describe("DocEntry children in JSON schema", () => {
         children: [{ kind: "note", text: "child", phase: "static" }],
       }),
     );
+
     expect(result.valid).toBe(true);
   });
 
@@ -87,6 +91,7 @@ describe("DocEntry children in JSON schema", () => {
         children: [{ kind: "note", text: "child", phase: "static" }],
       }),
     );
+
     expect(result.valid).toBe(true);
   });
 
@@ -100,6 +105,7 @@ describe("DocEntry children in JSON schema", () => {
         children: [{ kind: "note", text: "child", phase: "static" }],
       }),
     );
+
     expect(result.valid).toBe(true);
   });
 
@@ -113,6 +119,7 @@ describe("DocEntry children in JSON schema", () => {
         children: [{ kind: "note", text: "child", phase: "static" }],
       }),
     );
+
     expect(result.valid).toBe(true);
   });
 
@@ -125,6 +132,7 @@ describe("DocEntry children in JSON schema", () => {
         children: [{ kind: "note", text: "child", phase: "static" }],
       }),
     );
+
     expect(result.valid).toBe(true);
   });
 
@@ -137,6 +145,7 @@ describe("DocEntry children in JSON schema", () => {
         children: [{ kind: "note", text: "child", phase: "static" }],
       }),
     );
+
     expect(result.valid).toBe(true);
   });
 
@@ -150,6 +159,7 @@ describe("DocEntry children in JSON schema", () => {
         children: [{ kind: "note", text: "child", phase: "static" }],
       }),
     );
+
     expect(result.valid).toBe(true);
   });
 
@@ -161,6 +171,7 @@ describe("DocEntry children in JSON schema", () => {
         phase: "static",
       }),
     );
+
     expect(result.valid).toBe(true);
   });
 
@@ -180,6 +191,7 @@ describe("DocEntry children in JSON schema", () => {
         ],
       }),
     );
+
     expect(result.valid).toBe(true);
   });
 });

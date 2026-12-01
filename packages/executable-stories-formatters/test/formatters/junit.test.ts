@@ -66,6 +66,7 @@ describe("JUnitFormatter", () => {
       const customFormatter = new JUnitFormatter({
         suiteName: "My Tests",
       });
+
       const raw = createRawRun();
       const run = canonicalizeRun(raw);
       const result = customFormatter.format(run);
@@ -182,6 +183,7 @@ describe("JUnitFormatter", () => {
           }),
         ],
       });
+
       const run = canonicalizeRun(raw);
       const result = formatter.format(run);
 
@@ -212,6 +214,7 @@ describe("JUnitFormatter", () => {
           }),
         ],
       });
+
       const run = canonicalizeRun(raw);
       const result = formatter.format(run);
 
@@ -275,6 +278,7 @@ describe("JUnitFormatter — state docs", () => {
         }),
       ],
     });
+
     const result = new JUnitFormatter().format(canonicalizeRun(raw));
 
     expect(result).toContain('State (Basket): {&quot;items&quot;:[&quot;apple&quot;]}');

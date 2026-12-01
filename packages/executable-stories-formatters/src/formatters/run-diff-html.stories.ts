@@ -21,6 +21,7 @@ const meta: Meta = {
     },
   },
 };
+
 export default meta;
 
 function noFlags(): ScenarioDiff['flags'] {
@@ -40,10 +41,11 @@ function noFlags(): ScenarioDiff['flags'] {
 
 function emptyRun(): TestRunResult {
   const r = createFixtureRun([]);
+
   return r;
 }
 
-function buildDiff(scenarios: ScenarioDiff[]): RunDiffResult {
+function buildDiff(scenarios: Array<ScenarioDiff>): RunDiffResult {
   const summary = {
     totalBaseline: scenarios.filter((s) => s.baseline).length,
     totalCurrent: scenarios.filter((s) => s.current).length,
@@ -57,6 +59,7 @@ function buildDiff(scenarios: ScenarioDiff[]): RunDiffResult {
     unchanged: scenarios.filter((s) => s.kind === 'unchanged').length,
     notRun: 0,
   };
+
   return {
     baseline: emptyRun(),
     current: emptyRun(),
@@ -71,12 +74,14 @@ function inIframe(html: string): HTMLElement {
   iframe.style.minHeight = '100vh';
   iframe.style.border = '0';
   iframe.srcdoc = html;
+
   return iframe;
 }
 
 function regressedDiff(): ScenarioDiff {
   const passed = passedScenario();
   const failed = failedScenario({ id: passed.id });
+
   return {
     kind: 'regressed',
     id: passed.id,
@@ -96,10 +101,12 @@ function fixedDiff(): ScenarioDiff {
     id: 'fix-1',
     story: { ...failedScenario().story, scenario: 'API now returns 200' },
   });
+
   const passed = passedScenario({
     id: 'fix-1',
     story: { ...passedScenario().story, scenario: 'API now returns 200' },
   });
+
   return {
     kind: 'fixed',
     id: 'fix-1',
@@ -118,6 +125,7 @@ function addedDiff(): ScenarioDiff {
     id: 'add-1',
     story: { ...passedScenario().story, scenario: 'New scenario for SSO' },
   });
+
   return {
     kind: 'added',
     id: tc.id,
@@ -135,6 +143,7 @@ function removedDiff(): ScenarioDiff {
     id: 'rm-1',
     story: { ...passedScenario().story, scenario: 'Legacy logout flow' },
   });
+
   return {
     kind: 'removed',
     id: tc.id,
@@ -152,10 +161,12 @@ function renamedDiff(): ScenarioDiff {
     id: 'rn-1',
     story: { ...passedScenario().story, scenario: 'User can log in' },
   });
+
   const after = passedScenario({
     id: 'rn-1',
     story: { ...passedScenario().story, scenario: 'Registered user signs in with email' },
   });
+
   return {
     kind: 'renamed',
     id: 'rn-1',
@@ -175,11 +186,13 @@ function movedDiff(): ScenarioDiff {
     sourceFile: 'src/auth/legacy/login.test.ts',
     story: { ...passedScenario().story, scenario: 'Session persists across reload' },
   });
+
   const after = passedScenario({
     id: 'mv-1',
     sourceFile: 'src/auth/session.test.ts',
     story: { ...passedScenario().story, scenario: 'Session persists across reload' },
   });
+
   return {
     kind: 'moved',
     id: 'mv-1',
@@ -199,11 +212,13 @@ function changedDiff(): ScenarioDiff {
     durationMs: 120,
     story: { ...passedScenario().story, scenario: 'Checkout applies the loyalty discount', tags: ['checkout'] },
   });
+
   const after = passedScenario({
     id: 'ch-1',
     durationMs: 410,
     story: { ...passedScenario().story, scenario: 'Checkout applies the loyalty discount', tags: ['checkout', 'slow'] },
   });
+
   return {
     kind: 'changed',
     id: 'ch-1',
@@ -221,9 +236,11 @@ function changedDiff(): ScenarioDiff {
 export const Regressions: StoryObj = {
   render: () => {
     const formatter = new RunDiffHtmlFormatter({ title: 'Run Comparison' });
+
     const html = formatter.format(
       buildDiff([regressedDiff(), regressedDiff()]),
     );
+
     return inIframe(html);
   },
 };
@@ -232,6 +249,7 @@ export const FixedOnly: StoryObj = {
   render: () => {
     const formatter = new RunDiffHtmlFormatter({ title: 'Run Comparison' });
     const html = formatter.format(buildDiff([fixedDiff(), fixedDiff()]));
+
     return inIframe(html);
   },
 };
@@ -239,9 +257,11 @@ export const FixedOnly: StoryObj = {
 export const MixedChanges: StoryObj = {
   render: () => {
     const formatter = new RunDiffHtmlFormatter({ title: 'Run Comparison' });
+
     const html = formatter.format(
       buildDiff([regressedDiff(), fixedDiff(), addedDiff(), removedDiff()]),
     );
+
     return inIframe(html);
   },
 };
@@ -250,6 +270,7 @@ export const NoChanges: StoryObj = {
   render: () => {
     const formatter = new RunDiffHtmlFormatter({ title: 'Run Comparison' });
     const html = formatter.format(buildDiff([]));
+
     return inIframe(html);
   },
 };
@@ -258,9 +279,11 @@ export const RenamedMovedAndChanged: StoryObj = {
   name: 'Renamed, moved, and changed',
   render: () => {
     const formatter = new RunDiffHtmlFormatter({ title: 'Run Comparison' });
+
     const html = formatter.format(
       buildDiff([renamedDiff(), movedDiff(), changedDiff()]),
     );
+
     return inIframe(html);
   },
 };
@@ -269,10 +292,18 @@ export const LargeComparison: StoryObj = {
   name: 'Large comparison',
   render: () => {
     const formatter = new RunDiffHtmlFormatter({ title: 'Sprint 24 vs Sprint 25' });
-    const scenarios: ScenarioDiff[] = [];
-    for (let i = 0; i < 6; i++) scenarios.push(regressedDiff(), fixedDiff());
-    for (let i = 0; i < 4; i++) scenarios.push(addedDiff(), removedDiff(), changedDiff());
+    const scenarios: Array<ScenarioDiff> = [];
+
+    for (let i = 0; i < 6; i++) {
+      scenarios.push(regressedDiff(), fixedDiff());
+    }
+
+    for (let i = 0; i < 4; i++) {
+      scenarios.push(addedDiff(), removedDiff(), changedDiff());
+    }
+
     const html = formatter.format(buildDiff(scenarios));
+
     return inIframe(html);
   },
 };

@@ -48,6 +48,7 @@ export { DocTable } from "./components/doc/DocTable";
 export { DocLink } from "./components/doc/DocLink";
 export { DocSection } from "./components/doc/DocSection";
 export { DocMermaid, MermaidSource } from "./components/doc/DocMermaid";
+
 // Opt-in client renderer that draws mermaid diagrams (dynamically imports the
 // `mermaid` peer dep). Wire via `renderers={{ mermaid: (e) => <MermaidDiagram entry={e} /> }}`.
 export { MermaidDiagram } from "./components/doc/MermaidDiagram";
@@ -55,6 +56,7 @@ export { DocScreenshot } from "./components/doc/DocScreenshot";
 export { DocVideo } from "./components/doc/DocVideo";
 export { DocHtml } from "./components/doc/DocHtml";
 export { DocCustom } from "./components/doc/DocCustom";
+
 // Narrative blocks: `story.custom` types an agent uses to explain a change.
 export {
   FileTreeBlock,

@@ -47,11 +47,13 @@ describe("DocKv", () => {
 
   it("groups adjacent kv entries into one <dl>, leaving other kinds between them alone", () => {
     const kv = (label: string) => ({ kind: "kv" as const, label, value: 1, phase: "static" as const });
+
     const { container } = render(
       <ReportDocEntries
         entries={[kv("a"), kv("b"), { kind: "note", text: "n", phase: "static" }, kv("c")]}
       />,
     );
+
     const lists = container.querySelectorAll("dl");
     expect(lists).toHaveLength(2);
     expect(lists[0].querySelectorAll("dt")).toHaveLength(2);
@@ -64,6 +66,7 @@ describe("DocCode", () => {
     const { container } = render(
       <DocCode entry={{ kind: "code", label: "Request", content: "const x = 1", lang: "ts", phase: "static" }} />
     );
+
     expect(container.querySelector("figure")).toBeInTheDocument();
     expect(container.querySelector("code")?.className).toContain("language-ts");
     expect(screen.getByText("const x = 1")).toBeInTheDocument();
@@ -95,6 +98,7 @@ describe("DocTable", () => {
         }}
       />,
     );
+
     const table = container.querySelector("table")!;
     expect(within(table).getByText("Name").getAttribute("scope")).toBe("col");
     expect(within(table).getByText("application/json")).toBeInTheDocument();
@@ -123,6 +127,7 @@ describe("DocSection", () => {
         }}
       />,
     );
+
     expect(screen.getByRole("heading", { name: "Notes", level: 4 })).toBeInTheDocument();
     expect(container.querySelector("h2")).toBeInTheDocument();
     expect(container.querySelector("em")).toBeInTheDocument();
@@ -147,6 +152,7 @@ describe("DocMermaid", () => {
     const { container } = render(
       <DocMermaid entry={{ kind: "mermaid", code: "graph TD\nA-->B", title: "Flow", phase: "static" }} />,
     );
+
     const pre = container.querySelector("pre[data-mermaid]");
     expect(pre).toBeInTheDocument();
     expect(pre?.textContent).toBe("graph TD\nA-->B");
@@ -176,12 +182,14 @@ describe("DocScreenshot", () => {
     const { container } = render(
       <DocScreenshot entry={{ kind: "screenshot", path: "assets/a.png", phase: "runtime" }} />,
     );
+
     expect(container.querySelector("figcaption")).toBeNull();
   });
 
   it("renders a data: image URI", () => {
     const png =
       "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADElEQVR42mP8z8BQDwAFgwJ/lYd9KgAAAABJRU5ErkJggg==";
+
     render(<DocScreenshot entry={{ kind: "screenshot", path: png, alt: "Inlined", phase: "runtime" }} />);
     expect(screen.getByAltText("Inlined")).toHaveAttribute("src", png);
   });
@@ -221,6 +229,7 @@ describe("DocVideo", () => {
         entry={{ kind: "video", path: "https://example.com/a.webm", caption: "Demo", phase: "runtime" }}
       />,
     );
+
     expect(container.querySelector("video")).toHaveAttribute("src", "https://example.com/a.webm");
     expect(screen.getByText("Demo")).toBeInTheDocument();
   });
@@ -239,6 +248,7 @@ describe("DocCustom", () => {
     const { container } = render(
       <DocCustom entry={{ kind: "custom", type: "chart", data: { x: 1 }, phase: "runtime" }} />,
     );
+
     expect(container.querySelector("[data-type=\"chart\"]")).toBeInTheDocument();
     expect(screen.getByText(/x.*1/s)).toBeInTheDocument();
   });
@@ -270,6 +280,7 @@ describe("DocState", () => {
     const { container } = render(
       <DocState entry={{ kind: "state", label: "Basket", value: { items: 1 }, phase: "runtime" }} />,
     );
+
     expect(screen.getByText("Basket")).toBeInTheDocument();
     expect(container.querySelector("code")?.textContent).toBe('{\n  "items": 1\n}');
   });
@@ -286,6 +297,7 @@ describe("DocEntry dispatcher", () => {
     const { rerender, container } = render(
       <DocEntry entry={{ kind: "note", text: "n", phase: "static" }} />,
     );
+
     expect(container.querySelector("p")).toHaveTextContent("n");
 
     rerender(<DocEntry entry={{ kind: "kv", label: "k", value: "v", phase: "static" }} />);
@@ -308,6 +320,7 @@ describe("DocSection", () => {
         }}
       />,
     );
+
     expect(container.querySelector("pre")).toBeNull();
     expect(container.querySelectorAll("p")).toHaveLength(2);
     expect(container.querySelector("em")?.textContent).toBe("out");

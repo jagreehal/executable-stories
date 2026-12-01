@@ -48,6 +48,7 @@ describe("AstroFormatter", () => {
         ...createRawRun(),
         testCases: [createTestCase(), createTestCase()],
       };
+
       const run = canonicalizeRun(rawMulti);
       const result = formatter.format(run);
 
@@ -85,6 +86,7 @@ describe("AstroFormatter", () => {
         ...createRawRun(),
         testCases: [createSkippedTestCase()],
       };
+
       const run = canonicalizeRun(rawSkipped);
       const badge = AstroFormatter.computeBadge(run.testCases);
 
@@ -96,6 +98,7 @@ describe("AstroFormatter", () => {
         ...createRawRun(),
         testCases: [createTestCase({ status: "pass" }), createSkippedTestCase()],
       };
+
       const run = canonicalizeRun(rawMixed);
       const badge = AstroFormatter.computeBadge(run.testCases);
 
@@ -167,6 +170,7 @@ describe("AstroFormatter", () => {
       const customFormatter = new AstroFormatter({
         markdown: { title: "My Custom Stories" },
       });
+
       const run = canonicalizeRun(createRawRun());
       const result = customFormatter.format(run);
 
@@ -177,6 +181,7 @@ describe("AstroFormatter", () => {
       const customFormatter = new AstroFormatter({
         markdown: { title: "Auth Flows" },
       });
+
       const run = canonicalizeRun(createRawRun());
       const result = customFormatter.format(run);
 

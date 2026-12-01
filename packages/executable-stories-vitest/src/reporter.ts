@@ -99,8 +99,8 @@ export interface StoryReporterProtocol {
   onTestCaseReady(testCase: unknown): void;
   onTestCaseResult(testCase: unknown): void;
   onTestRunEnd(
-    testModules: readonly unknown[],
-    unhandledErrors: readonly unknown[],
+    testModules: ReadonlyArray<unknown>,
+    unhandledErrors: ReadonlyArray<unknown>,
     reason: unknown,
   ): Promise<void>;
 }
@@ -121,16 +121,18 @@ export interface StoryReporterOptions extends FormatterOptions {
 // ============================================================================
 
 type CoverageMetric = { total: number; covered: number; pct: number };
+
 type CoverageData = {
   statements: CoverageMetric;
   branches: CoverageMetric;
   functions: CoverageMetric;
   lines?: CoverageMetric;
 };
+
 type CoverageFile = {
   s: Record<string, number>;
   f: Record<string, number>;
-  b: Record<string, number[]>;
+  b: Record<string, Array<number>>;
   l?: Record<string, number>;
 };
 
@@ -144,10 +146,13 @@ type CoverageFile = {
 function normalizeCoveragePayload(
   coverage: unknown
 ): Record<string, CoverageFile> | undefined {
-  if (!coverage || typeof coverage !== "object" || Array.isArray(coverage))
+  if (!coverage || typeof coverage !== "object" || Array.isArray(coverage)) {
     return undefined;
+  }
+
   const raw = coverage as Record<string, unknown>;
   const data: Record<string, CoverageFile> = {};
+
   for (const [filePath, file] of Object.entries(raw)) {
     if (
       file &&
@@ -159,7 +164,11 @@ function normalizeCoveragePayload(
       data[filePath] = file as CoverageFile;
     }
   }
-  if (Object.keys(data).length === 0) return undefined;
+
+  if (Object.keys(data).length === 0) {
+    return undefined;
+  }
+
   return data;
 }
 
@@ -182,23 +191,39 @@ function summarizeCoverage(
   for (const file of Object.values(data)) {
     for (const count of Object.values(file.s)) {
       statementsTotal += 1;
-      if (count > 0) statementsCovered += 1;
+
+      if (count > 0) {
+        statementsCovered += 1;
+      }
     }
+
     for (const count of Object.values(file.f)) {
       functionsTotal += 1;
-      if (count > 0) functionsCovered += 1;
+
+      if (count > 0) {
+        functionsCovered += 1;
+      }
     }
+
     for (const counts of Object.values(file.b)) {
       for (const count of counts) {
         branchesTotal += 1;
-        if (count > 0) branchesCovered += 1;
+
+        if (count > 0) {
+          branchesCovered += 1;
+        }
       }
     }
+
     if (file.l) {
       hasLines = true;
+
       for (const count of Object.values(file.l)) {
         linesTotal += 1;
-        if (count > 0) linesCovered += 1;
+
+        if (count > 0) {
+          linesCovered += 1;
+        }
       }
     }
   }
@@ -223,9 +248,11 @@ function summarizeCoverage(
     branches: metric(branchesCovered, branchesTotal),
     functions: metric(functionsCovered, functionsTotal),
   };
+
   if (hasLines) {
     summary.lines = metric(linesCovered, linesTotal);
   }
+
   return summary;
 }
 
@@ -235,7 +262,10 @@ function summarizeCoverage(
 function toCoverageSummary(
   data: CoverageData | undefined
 ): CoverageSummary | undefined {
-  if (!data) return undefined;
+  if (!data) {
+    return undefined;
+  }
+
   return {
     statementsPct: data.statements.pct,
     branchesPct: data.branches.pct,
@@ -288,6 +318,7 @@ export default class StoryReporter implements StoryReporterProtocol {
     this.ctx = ctx;
     this.startTime = Date.now();
     const root = ctx.config?.root ?? process.cwd();
+
     // `vitest -t` reports the matching tests and nothing else, so consumers
     // must not read this run as the full contents of the files it touches.
     // Vitest hands us the pattern either way, so the answer is never a guess.
@@ -297,6 +328,7 @@ export default class StoryReporter implements StoryReporterProtocol {
 
     // Read metadata if needed
     const includeMetadata = this.options.markdown?.includeMetadata ?? true;
+
     if (includeMetadata) {
       this.packageVersion = readPackageVersion(root);
       this.gitSha = readGitSha(root);
@@ -313,6 +345,7 @@ export default class StoryReporter implements StoryReporterProtocol {
 
   onCoverage(coverage: unknown): void {
     const data = normalizeCoveragePayload(coverage);
+
     if (data) {
       this.coverageByFile = { ...this.coverageByFile, ...data };
     }
@@ -323,7 +356,9 @@ export default class StoryReporter implements StoryReporterProtocol {
     _unhandledErrors: ReadonlyArray<SerializedError>,
     reason: TestRunEndReason
   ): Promise<void> {
-    if (reason === "interrupted") return;
+    if (reason === "interrupted") {
+      return;
+    }
 
     const root = this.ctx?.config?.root ?? process.cwd();
 
@@ -350,13 +385,19 @@ export default class StoryReporter implements StoryReporterProtocol {
 
     // Optionally write raw run JSON for CLI/binary consumption
     const rawRunPath = this.options.rawRunPath;
+
     if (rawRunPath) {
       try {
         const absolutePath = path.isAbsolute(rawRunPath)
           ? rawRunPath
           : path.join(root, rawRunPath);
+
         const dir = path.dirname(absolutePath);
-        if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+
+        if (!fs.existsSync(dir)) {
+          fs.mkdirSync(dir, { recursive: true });
+        }
+
         const payload = { schemaVersion: 1, ...rawRun };
         fs.writeFileSync(absolutePath, JSON.stringify(payload, null, 2), "utf8");
       } catch (err) {
@@ -369,19 +410,23 @@ export default class StoryReporter implements StoryReporterProtocol {
 
     // Add coverage if available
     const coverageData = summarizeCoverage(this.coverageByFile);
+
     if (coverageData) {
       canonicalRun.coverage = toCoverageSummary(coverageData);
     }
 
     // 1. Generate reports
     const generator = new ReportGenerator(this.options);
+
     try {
       const results = await generator.generate(canonicalRun);
 
       // Append to GitHub Actions summary if enabled
       const enableGithubSummary = this.options.enableGithubActionsSummary ?? true;
+
       if (process.env.GITHUB_ACTIONS === "true" && enableGithubSummary) {
         const markdownPaths = results.get("markdown") ?? [];
+
         if (markdownPaths.length > 0) {
           const firstPath = markdownPaths[0];
           const content = fs.readFileSync(firstPath, "utf8");
@@ -395,10 +440,12 @@ export default class StoryReporter implements StoryReporterProtocol {
     // 2. Update history (independent of report generation)
     try {
       const histOpts = this.options.history;
+
       if (histOpts?.filePath) {
         const historyPath = path.isAbsolute(histOpts.filePath)
           ? histOpts.filePath
           : path.join(root, histOpts.filePath);
+
         const store = loadHistory(
           { filePath: historyPath },
           {
@@ -406,9 +453,14 @@ export default class StoryReporter implements StoryReporterProtocol {
             logger: console,
           },
         );
+
         const updated = updateHistory({ store, run: canonicalRun, maxRuns: histOpts.maxRuns ?? 10 });
         const dir = path.dirname(historyPath);
-        if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+
+        if (!fs.existsSync(dir)) {
+          fs.mkdirSync(dir, { recursive: true });
+        }
+
         saveHistory(
           { filePath: historyPath, store: updated },
           { writeFile: (p: string, c: string) => fs.writeFileSync(p, c, "utf8") },
@@ -444,15 +496,21 @@ export default class StoryReporter implements StoryReporterProtocol {
   private collectCoveredSourceFiles(
     testModules: ReadonlyArray<TestModule>,
     root: string
-  ): string[] {
+  ): Array<string> {
     const files = new Set<string>();
+
     for (const mod of testModules) {
       const moduleId =
         mod.moduleId ?? (mod as { relativeModuleId?: string }).relativeModuleId ?? "";
-      if (!moduleId) continue;
+
+      if (!moduleId) {
+        continue;
+      }
+
       const absolute = path.isAbsolute(moduleId) ? moduleId : path.resolve(root, moduleId);
       files.add(toRelativePosix(absolute, root));
     }
+
     return [...files].sort();
   }
 
@@ -468,72 +526,101 @@ export default class StoryReporter implements StoryReporterProtocol {
   private collectIncompleteSourceFiles(
     testModules: ReadonlyArray<TestModule>,
     root: string
-  ): string[] {
+  ): Array<string> {
     const incomplete = new Set<string>();
+
     for (const mod of testModules) {
       const moduleId =
         mod.moduleId ?? (mod as { relativeModuleId?: string }).relativeModuleId ?? "";
-      if (!moduleId) continue;
+
+      if (!moduleId) {
+        continue;
+      }
+
       const absolute = path.isAbsolute(moduleId) ? moduleId : path.resolve(root, moduleId);
       const sourceFile = toRelativePosix(absolute, root);
 
-      const errors = (mod as { errors?: () => unknown[] }).errors?.() ?? [];
+      const errors = (mod as { errors?: () => Array<unknown> }).errors?.() ?? [];
       const collection = mod.children;
+
       if (errors.length > 0 || !collection) {
         const state = (mod as { state?: () => string }).state?.();
-        if (errors.length > 0 || state === "failed") incomplete.add(sourceFile);
+
+        if (errors.length > 0 || state === "failed") {
+          incomplete.add(sourceFile);
+        }
+
         continue;
       }
 
       for (const test of collection.allTests()) {
         const meta = this.getStoryMeta(test);
-        if (meta?.scenario && Array.isArray(meta.steps)) continue;
-        if (test.options?.mode === "todo") continue;
+
+        if (meta?.scenario && Array.isArray(meta.steps)) {
+          continue;
+        }
+
+        if (test.options?.mode === "todo") {
+          continue;
+        }
+
         if (test.result?.()?.state === "failed") {
           incomplete.add(sourceFile);
           break;
         }
       }
     }
+
     return [...incomplete].sort();
   }
 
   private collectTestCases(
     testModules: ReadonlyArray<TestModule>,
     root: string
-  ): RawTestCase[] {
-    const testCases: RawTestCase[] = [];
+  ): Array<RawTestCase> {
+    const testCases: Array<RawTestCase> = [];
 
     for (const mod of testModules) {
       const collection = mod.children;
-      if (!collection) continue;
+
+      if (!collection) {
+        continue;
+      }
 
       const moduleId =
         mod.moduleId ??
         (mod as { relativeModuleId?: string }).relativeModuleId ??
         "";
+
       const absoluteModuleId = path.isAbsolute(moduleId)
         ? moduleId
         : path.resolve(root, moduleId);
+
       const sourceFile = toRelativePosix(absoluteModuleId, root);
 
       // Bodyless `it.todo(...)` never runs `story.init()`, so those tests have
       // no story meta. Collect them separately and emit them as planned
       // scenarios — but only for modules that contain story tests, so plain
       // (non-story) suites full of todos don't leak into the generated docs.
-      const plannedTests: TestCase[] = [];
+      const plannedTests: Array<TestCase> = [];
       let moduleHasStoryTests = false;
 
       for (const test of collection.allTests()) {
         const meta = this.getStoryMeta(test);
+
         if (!meta?.scenario || !Array.isArray(meta.steps)) {
-          if (test.options?.mode === "todo") plannedTests.push(test);
+          if (test.options?.mode === "todo") {
+            plannedTests.push(test);
+          }
+
           continue;
         }
+
         moduleHasStoryTests = true;
 
         const result = test.result?.();
         const state = result?.state ?? "pending";
+
         const durationMs =
           typeof (result as { duration?: number } | undefined)?.duration ===
           "number"
@@ -544,8 +631,10 @@ export default class StoryReporter implements StoryReporterProtocol {
         let errorMessage: string | undefined;
         let errorStack: string | undefined;
         let comparison: { expected?: string; actual?: string } = {};
+
         if (state === "failed" && result) {
-          const errors = (result as { errors?: SerializedError[] }).errors;
+          const errors = (result as { errors?: Array<SerializedError> }).errors;
+
           if (errors?.length) {
             const err = errors[0];
             errorMessage = err.message?.split(STEP_TRAIL_MARKER)[0];
@@ -565,6 +654,7 @@ export default class StoryReporter implements StoryReporterProtocol {
 
         // Extract attachments from task.meta.storyAttachments
         const taskMeta = test.meta() as Record<string, unknown>;
+
         const scopedAttachments = (taskMeta?.storyAttachments ?? []) as Array<{
           name: string;
           mediaType: string;
@@ -576,7 +666,8 @@ export default class StoryReporter implements StoryReporterProtocol {
           stepIndex?: number;
           stepId?: string;
         }>;
-        const attachments: RawAttachment[] = scopedAttachments.map((a) => ({
+
+        const attachments: Array<RawAttachment> = scopedAttachments.map((a) => ({
           name: a.name,
           mediaType: a.mediaType,
           path: a.path,
@@ -589,7 +680,7 @@ export default class StoryReporter implements StoryReporterProtocol {
         }));
 
         // Extract step events (timing) from story steps
-        const stepEvents: RawStepEvent[] = meta.steps
+        const stepEvents: Array<RawStepEvent> = meta.steps
           .filter((s: { durationMs?: number }) => s.durationMs !== undefined)
           .map((s: { durationMs?: number }, i: number) => ({
             index: i,
@@ -599,6 +690,7 @@ export default class StoryReporter implements StoryReporterProtocol {
 
         // Read autotel OTel spans from task.meta.otelSpans
         const otelSpans = taskMeta?.otelSpans;
+
         if (Array.isArray(otelSpans) && otelSpans.length > 0) {
           const valid = otelSpans.filter(
             (s: unknown): s is OtelSpan =>
@@ -607,6 +699,7 @@ export default class StoryReporter implements StoryReporterProtocol {
               typeof (s as Record<string, unknown>).spanId === "string" &&
               typeof (s as Record<string, unknown>).name === "string",
           );
+
           if (valid.length > 0) {
             meta.otelSpans = valid;
           }
@@ -614,6 +707,7 @@ export default class StoryReporter implements StoryReporterProtocol {
 
         // Retry info from Vitest result
         const retryCount = (result as { retryCount?: number } | undefined)?.retryCount ?? 0;
+
         const configuredRetries = Math.max(
           retryCount,
           (test as { retries?: number }).retries ??
@@ -670,6 +764,7 @@ export default class StoryReporter implements StoryReporterProtocol {
 
   private getStoryMeta(test: TestCase): StoryMeta | undefined {
     const meta = test.meta() as Record<string, unknown>;
+
     return meta?.["story"] as StoryMeta | undefined;
   }
 
@@ -678,9 +773,11 @@ export default class StoryReporter implements StoryReporterProtocol {
       // A specifier in a variable, so Vite does not try to resolve this optional
       // dependency when a jsdom test pulls the adapter through its transform.
       const actionsCore = "@actions/core";
+
       const { summary } = (await import(
         /* @vite-ignore */ actionsCore
       )) as typeof import("@actions/core");
+
       summary.addRaw(reportText);
       await summary.write();
     } catch {
@@ -729,22 +826,28 @@ export { StoryReporter };
 function collectFeatures(
   testModules: ReadonlyArray<TestModule>,
   root: string
-): RawFeature[] {
+): Array<RawFeature> {
   const byFile = new Map<string, RawFeature>();
 
   for (const mod of testModules) {
     const collection = mod.children;
-    if (!collection) continue;
+
+    if (!collection) {
+      continue;
+    }
 
     const moduleId =
       mod.moduleId ?? (mod as { relativeModuleId?: string }).relativeModuleId ?? "";
+
     const absoluteModuleId = path.isAbsolute(moduleId)
       ? moduleId
       : path.resolve(root, moduleId);
+
     const sourceFile = toRelativePosix(absoluteModuleId, root);
 
     for (const test of collection.allTests()) {
       const declared = (test.meta() as { storyFeature?: RawFeature } | undefined)?.storyFeature;
+
       if (declared?.title) {
         byFile.set(sourceFile, { ...declared, sourceFile });
         break;

@@ -28,7 +28,7 @@ function normalizeKeyword(keyword: string): StepKeyword {
 /**
  * Normalize all step keywords in a StoryStep array to title case.
  */
-function normalizeStepKeywords(steps: StoryStep[]): StoryStep[] {
+function normalizeStepKeywords(steps: Array<StoryStep>): Array<StoryStep> {
   return steps.map((step) => ({
     ...step,
     keyword: normalizeKeyword(step.keyword),
@@ -39,10 +39,14 @@ function normalizeStepKeywords(steps: StoryStep[]): StoryStep[] {
  * Derive a scenario name from a raw test case.
  */
 function deriveScenarioName(tc: RawTestCase): string {
-  if (tc.title) return tc.title;
+  if (tc.title) {
+    return tc.title;
+  }
+
   if (tc.titlePath && tc.titlePath.length > 0) {
     return tc.titlePath[tc.titlePath.length - 1];
   }
+
   return "Untitled";
 }
 
@@ -70,6 +74,7 @@ function synthesizeTestCase(tc: RawTestCase): RawTestCase {
   if (tc.story == null) {
     // No story at all — synthesize from test title
     const scenario = deriveScenarioName(tc);
+
     return {
       ...tc,
       story: {
@@ -81,6 +86,7 @@ function synthesizeTestCase(tc: RawTestCase): RawTestCase {
 
   // Story exists — check if steps are missing/empty
   const steps = tc.story.steps;
+
   if (!steps || steps.length === 0) {
     return {
       ...tc,

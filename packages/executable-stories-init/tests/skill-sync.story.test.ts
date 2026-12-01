@@ -12,19 +12,31 @@ const SKILL_PATH = join(HERE, '../../../skills/executable-stories-init/SKILL.md'
 
 function extractBlock(md: string, anchor: string): string {
   const idx = md.indexOf(anchor);
-  if (idx === -1) throw new Error(`anchor not found in SKILL.md: ${JSON.stringify(anchor)}`);
+
+  if (idx === -1) {
+    throw new Error(`anchor not found in SKILL.md: ${JSON.stringify(anchor)}`);
+  }
+
   const fenceStart = md.indexOf('```', idx);
-  if (fenceStart === -1) throw new Error(`no code fence after anchor: ${anchor}`);
+
+  if (fenceStart === -1) {
+    throw new Error(`no code fence after anchor: ${anchor}`);
+  }
+
   const langEnd = md.indexOf('\n', fenceStart);
   const fenceEnd = md.indexOf('```', langEnd);
-  if (fenceEnd === -1) throw new Error(`unterminated code block after anchor: ${anchor}`);
+
+  if (fenceEnd === -1) {
+    throw new Error(`unterminated code block after anchor: ${anchor}`);
+  }
+
   return md.slice(langEnd + 1, fenceEnd).trim();
 }
 
 // Anchors are substrings of headings/prose that immediately precede each
 // canonical code block in SKILL.md. Update both the anchor and SKILL.md if
 // the file's prose changes.
-const PAIRS: { anchor: string; tmpl: TemplateName }[] = [
+const PAIRS: Array<{ anchor: string; tmpl: TemplateName }> = [
   { anchor: 'Write `vitest.config.ts`', tmpl: 'vitest-config.ts' },
   { anchor: 'Drop `src/example.story.test.ts`', tmpl: 'vitest-sample.story.test.ts' },
   { anchor: 'Write `playwright.config.ts`', tmpl: 'playwright-config.ts' },
@@ -81,39 +93,65 @@ async function publishedVersion(library: string): Promise<string | undefined> {
   const dir = library.startsWith('ExecutableStories.')
     ? join(PACKAGES_DIR, `executable-stories-${library.split('.')[1]!.toLowerCase()}`)
     : join(PACKAGES_DIR, library);
+
   for (const { file, pattern } of VERSION_SOURCES) {
     const manifest = join(dir, file);
-    if (!existsSync(manifest)) continue;
+
+    if (!existsSync(manifest)) {
+      continue;
+    }
+
     const match = pattern.exec(await readFile(manifest, 'utf8'));
-    if (match?.[1]) return match[1];
+
+    if (match?.[1]) {
+      return match[1];
+    }
   }
+
   const csproj = join(dir, library, `${library}.csproj`);
+
   if (existsSync(csproj)) {
     return /<Version>([^<]+)<\/Version>/.exec(await readFile(csproj, 'utf8'))?.[1];
   }
+
   return undefined;
 }
 
 type SkillVersion = { skill: string; library: string; declared: string; actual: string };
 
-async function declaredSkillVersions(): Promise<SkillVersion[]> {
+async function declaredSkillVersions(): Promise<Array<SkillVersion>> {
   const entries = await readdir(SKILLS_DIR, { withFileTypes: true });
-  const found: SkillVersion[] = [];
+  const found: Array<SkillVersion> = [];
+
   for (const entry of entries) {
-    if (!entry.isDirectory()) continue;
+    if (!entry.isDirectory()) {
+      continue;
+    }
+
     let md: string;
+
     try {
       md = await readFile(join(SKILLS_DIR, entry.name, 'SKILL.md'), 'utf8');
     } catch {
       continue;
     }
+
     const library = /^ {2}library: (.+)$/m.exec(md)?.[1]?.trim();
     const declared = /^ {2}library_version: ['"]?([^'"\n]+)['"]?$/m.exec(md)?.[1]?.trim();
-    if (!library || !declared) continue;
+
+    if (!library || !declared) {
+      continue;
+    }
+
     const actual = await publishedVersion(library);
-    if (actual === undefined) continue;
+
+    if (actual === undefined) {
+      continue;
+    }
+
     found.push({ skill: entry.name, library, declared, actual });
   }
+
   return found;
 }
 
@@ -168,12 +206,15 @@ describe('SKILL.md ↔ package version parity', () => {
 async function skillFiles(): Promise<Array<{ skill: string; md: string }>> {
   const entries = await readdir(SKILLS_DIR, { withFileTypes: true });
   const out: Array<{ skill: string; md: string }> = [];
+
   for (const entry of entries) {
     const path = join(SKILLS_DIR, entry.name, 'SKILL.md');
+
     if (entry.isDirectory() && existsSync(path)) {
       out.push({ skill: entry.name, md: await readFile(path, 'utf8') });
     }
   }
+
   return out;
 }
 
@@ -185,13 +226,25 @@ describe('SKILL.md installs standalone', () => {
     const skills = await skillFiles();
 
     story.when('its frontmatter is parsed as YAML');
+
     const broken = skills.flatMap(({ skill, md }) => {
       const block = /^---\n([\s\S]*?)\n---/.exec(md)?.[1];
-      if (block === undefined) return [`${skill}: no frontmatter`];
+
+      if (block === undefined) {
+        return [`${skill}: no frontmatter`];
+      }
+
       try {
         const fm = parseYaml(block) as { name?: unknown; description?: unknown };
-        if (fm?.name !== skill) return [`${skill}: name is ${JSON.stringify(fm?.name)}`];
-        if (typeof fm.description !== 'string') return [`${skill}: no description`];
+
+        if (fm?.name !== skill) {
+          return [`${skill}: name is ${JSON.stringify(fm?.name)}`];
+        }
+
+        if (typeof fm.description !== 'string') {
+          return [`${skill}: no description`];
+        }
+
         return [];
       } catch (error) {
         return [`${skill}: ${(error as Error).message.split('\n')[0]}`];
@@ -209,13 +262,16 @@ describe('SKILL.md installs standalone', () => {
     const skills = await skillFiles();
 
     story.when('each link is resolved against the skill directory');
+
     const dangling = skills.flatMap(({ skill, md }) => {
       const dir = join(SKILLS_DIR, skill);
+
       return [...md.matchAll(/\]\(([^)\s#]+)(?:#[^)]*)?\)/g)]
         .map((m) => m[1]!)
         .filter((href) => !/^[a-z]+:/i.test(href))
         .filter((href) => {
           const target = resolve(dir, href);
+
           return relative(dir, target).startsWith('..') || !existsSync(target);
         })
         .map((href) => `${skill}: ${href}`);
@@ -234,11 +290,14 @@ describe('SKILL.md installs standalone', () => {
     const skills = await skillFiles();
 
     story.when('each copy is compared with its source');
-    const drift: string[] = [];
+    const drift: Array<string> = [];
+
     for (const file of shared) {
       const source = await readFile(join(SKILLS_DIR, 'spec-shared', file), 'utf8');
+
       for (const { skill } of skills) {
         const copy = join(SKILLS_DIR, skill, file);
+
         if (existsSync(copy) && (await readFile(copy, 'utf8')) !== source) {
           drift.push(`cp skills/spec-shared/${file} skills/${skill}/${file}`);
         }

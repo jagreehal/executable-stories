@@ -23,6 +23,7 @@ const CONFIG_CANDIDATES = [
 
 export async function loadConfig(configPath?: string): Promise<ExecutableStoriesConfig> {
   let resolved: string | undefined;
+
   if (configPath) {
     resolved = resolve(configPath);
   } else {
@@ -31,6 +32,7 @@ export async function loadConfig(configPath?: string): Promise<ExecutableStories
     // `.js` (or vice versa), loading a different config object with no warning.
     // Fail loudly and make the user disambiguate with `--config` instead.
     const present = CONFIG_CANDIDATES.map((name) => resolve(process.cwd(), name)).filter(existsSync);
+
     if (present.length > 1) {
       throw new Error(
         `Multiple config files found in this directory:\n` +
@@ -38,16 +40,20 @@ export async function loadConfig(configPath?: string): Promise<ExecutableStories
           `\nKeep only one, or pass --config <path> to choose which to load.`,
       );
     }
+
     resolved = present[0];
   }
 
-  if (!resolved || !existsSync(resolved)) return {};
+  if (!resolved || !existsSync(resolved)) {
+    return {};
+  }
 
   // JSON is read rather than imported: an import attribute (`with { type:
   // "json" }`) does not survive the tsup bundle, and the CLI also ships as a Bun
   // single binary where a runtime JSON import is not resolvable either.
   const isJson = resolved.endsWith(".json");
   let config: unknown;
+
   if (isJson) {
     try {
       config = JSON.parse(readFileSync(resolved, "utf8"));
@@ -59,7 +65,7 @@ export async function loadConfig(configPath?: string): Promise<ExecutableStories
   } else {
     // A config file is a path chosen at runtime, so there is no static import
     // to write: this is the one thing dynamic import is for.
-    // eslint-disable-next-line no-restricted-syntax
+    // oxlint-disable-next-line stories/no-dynamic-import
     config = (await import(resolved)).default;
   }
 
@@ -77,6 +83,7 @@ export async function loadConfig(configPath?: string): Promise<ExecutableStories
   // returning the whole module: a site config (source/sources, neither key)
   // then naturally contributes nothing, with no shape-sniffing needed.
   const { formatters, sync, defaults } = config as ExecutableStoriesConfig;
+
   return {
     ...(formatters === undefined ? {} : { formatters }),
     ...(sync === undefined ? {} : { sync }),
@@ -91,7 +98,7 @@ export interface CliOptionSpec {
 }
 
 /** A value the CLI's own parser could have produced for one flag. */
-export type CliOptionValue = string | boolean | string[];
+export type CliOptionValue = string | boolean | Array<string>;
 
 /**
  * Config-file `defaults` translated into parser values.
@@ -113,10 +120,13 @@ export function resolveConfigDefaults(args: {
   options: Record<string, CliOptionSpec>;
   /** Flags the user typed on the command line. Those always win. */
   typed: ReadonlySet<string>;
-}): { values: Record<string, CliOptionValue>; errors: string[] } {
+}): { values: Record<string, CliOptionValue>; errors: Array<string> } {
   const values: Record<string, CliOptionValue> = {};
-  const errors: string[] = [];
-  if (!args.defaults) return { values, errors };
+  const errors: Array<string> = [];
+
+  if (!args.defaults) {
+    return { values, errors };
+  }
 
   for (const [rawKey, rawValue] of Object.entries(args.defaults)) {
     // Forgiving about the dashes a reader copies out of `--help`.
@@ -126,20 +136,27 @@ export function resolveConfigDefaults(args: {
       errors.push(`"${rawKey}" cannot be set in the config file's defaults.`);
       continue;
     }
+
     const spec = args.options[key];
+
     if (!spec) {
       errors.push(`"${rawKey}" in the config file's defaults is not a CLI option.`);
       continue;
     }
-    if (args.typed.has(key)) continue; // the command line wins
+
+    if (args.typed.has(key)) {
+      continue; // the command line wins
+    }
 
     if (spec.multiple) {
       const list = Array.isArray(rawValue) ? rawValue : [rawValue];
       const bad = list.some((v) => typeof v !== "string" && typeof v !== "number");
+
       if (bad) {
         errors.push(`"${rawKey}" expects a string or a list of strings.`);
         continue;
       }
+
       values[key] = list.map((v) => String(v));
       continue;
     }
@@ -149,6 +166,7 @@ export function resolveConfigDefaults(args: {
         errors.push(`"${rawKey}" expects true or false, got ${describe(rawValue)}.`);
         continue;
       }
+
       values[key] = rawValue;
       continue;
     }
@@ -166,8 +184,14 @@ export function resolveConfigDefaults(args: {
 }
 
 function describe(value: unknown): string {
-  if (value === null) return "null";
-  if (Array.isArray(value)) return "a list";
+  if (value === null) {
+    return "null";
+  }
+
+  if (Array.isArray(value)) {
+    return "a list";
+  }
+
   return typeof value;
 }
 
@@ -188,19 +212,25 @@ const NO_SYNTHESIZE = "no-synthesize-stories";
  */
 export function resolveSynthesizeStories(args: {
   /** Flag names the command line gave, in the order it gave them. */
-  typed: readonly string[];
+  typed: ReadonlyArray<string>;
   /** `synthesize-stories`, from the command line or the config file. */
   positive: unknown;
   /** `no-synthesize-stories`, from the command line or the config file. */
   negative: unknown;
-}): { value: boolean; errors: string[] } {
+}): { value: boolean; errors: Array<string> } {
   for (let i = args.typed.length - 1; i >= 0; i--) {
-    if (args.typed[i] === SYNTHESIZE) return { value: true, errors: [] };
-    if (args.typed[i] === NO_SYNTHESIZE) return { value: false, errors: [] };
+    if (args.typed[i] === SYNTHESIZE) {
+      return { value: true, errors: [] };
+    }
+
+    if (args.typed[i] === NO_SYNTHESIZE) {
+      return { value: false, errors: [] };
+    }
   }
 
   const fromPositive = typeof args.positive === "boolean" ? args.positive : undefined;
   const fromNegative = typeof args.negative === "boolean" ? !args.negative : undefined;
+
   if (
     fromPositive !== undefined &&
     fromNegative !== undefined &&

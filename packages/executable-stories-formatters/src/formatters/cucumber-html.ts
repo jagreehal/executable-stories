@@ -43,7 +43,8 @@ export class CucumberHtmlFormatter {
     const htmlStream = new CucumberHtmlStream();
 
     // 3. Collect output chunks
-    const chunks: Buffer[] = [];
+    const chunks: Array<Buffer> = [];
+
     const collector = new Writable({
       write(chunk, _encoding, callback) {
         chunks.push(Buffer.from(chunk));
@@ -57,6 +58,7 @@ export class CucumberHtmlFormatter {
     // 5. Write each envelope through the stream
     for (const envelope of envelopes) {
       const accepted = htmlStream.write(envelope);
+
       if (!accepted) {
         await new Promise<void>((resolve) => htmlStream.once("drain", resolve));
       }

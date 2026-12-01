@@ -38,10 +38,16 @@ const decode = (part: string): JsonObject | undefined => {
 
 /** A JWT re-issued unsigned with the same claims, so the app still decodes it but no server accepts it. */
 const unsign = (token: string) => {
-  if (!JWT.test(token)) return undefined;
+  if (!JWT.test(token)) {
+    return undefined;
+  }
+
   const [header = '', payload = ''] = token.split('.');
 
-  if (!decode(header)) return undefined;
+  if (!decode(header)) {
+    return undefined;
+  }
+
   const claims = decode(payload);
 
   return claims && unsignedJwt(claims);
@@ -50,7 +56,7 @@ const unsign = (token: string) => {
 export interface Redacted {
   value: Json;
   /** Paths that changed, e.g. `user.accessToken`. */
-  redacted: string[];
+  redacted: Array<string>;
 }
 
 /**
@@ -59,7 +65,7 @@ export interface Redacted {
  * keep their claims.
  */
 export function redactSecrets(value: Json): Redacted {
-  const redacted: string[] = [];
+  const redacted: Array<string> = [];
 
   const walk = (node: Json, path: string, key: string): Json => {
     const text = z.string().safeParse(node);
@@ -67,7 +73,9 @@ export function redactSecrets(value: Json): Redacted {
     const jwt = text.success ? unsign(text.data) : undefined;
 
     if (jwt !== undefined) {
-      if (jwt !== text.data) redacted.push(path);
+      if (jwt !== text.data) {
+        redacted.push(path);
+      }
 
       return jwt;
     }
@@ -89,9 +97,13 @@ export function redactSecrets(value: Json): Redacted {
       return PLACEHOLDER;
     }
 
-    if (text.success || number.success) return node;
+    if (text.success || number.success) {
+      return node;
+    }
 
-    if (Array.isArray(node)) return node.map((item, i) => walk(item, `${path}[${i}]`, key));
+    if (Array.isArray(node)) {
+      return node.map((item, i) => walk(item, `${path}[${i}]`, key));
+    }
 
     if (node instanceof Object) {
       // Everything under a secret key is secret too, e.g. a private key's JWK fields.
@@ -115,7 +127,9 @@ export function withoutSecretParams(params: Record<string, string>, where: strin
   const redacted = z.record(z.string(), z.unknown()).parse(redactSecrets(params).value);
   const dropped = Object.keys(params).filter((key) => SECRET_PARAM.test(key) || redacted[key] !== params[key]);
 
-  if (dropped.length) console.info(`[executable-stories-showcase] left ${dropped.join(', ')} out of ${where}`);
+  if (dropped.length) {
+    console.info(`[executable-stories-showcase] left ${dropped.join(', ')} out of ${where}`);
+  }
 
   return Object.fromEntries(Object.entries(params).filter(([key]) => !dropped.includes(key)));
 }

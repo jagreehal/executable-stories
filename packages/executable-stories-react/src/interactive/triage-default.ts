@@ -26,17 +26,27 @@ function needsAttention(status: string): boolean {
  */
 export function defaultCollapsedIds(report: StoryReport): Set<string> {
   const collapsed = new Set<string>();
-  if (report.summary.failed === 0) return collapsed;
+
+  if (report.summary.failed === 0) {
+    return collapsed;
+  }
 
   for (const feature of report.features) {
     const featureHasFailure = feature.scenarios.some((s) => needsAttention(s.status));
+
     // A feature with no failures collapses whole — its scenarios stay in the
     // set too, so expanding the feature doesn't dump every step at once.
-    if (!featureHasFailure) collapsed.add(feature.id);
+    if (!featureHasFailure) {
+      collapsed.add(feature.id);
+    }
+
     for (const scenario of feature.scenarios) {
-      if (!needsAttention(scenario.status)) collapsed.add(scenario.id);
+      if (!needsAttention(scenario.status)) {
+        collapsed.add(scenario.id);
+      }
     }
   }
+
   return collapsed;
 }
 
@@ -46,12 +56,20 @@ export function defaultCollapsedIds(report: StoryReport): Set<string> {
  * order still carries meaning for everything else).
  */
 export function failuresFirst(report: StoryReport): StoryReport {
-  if (report.summary.failed === 0) return report;
+  if (report.summary.failed === 0) {
+    return report;
+  }
+
   const withFailures: StoryReport["features"] = [];
   const rest: StoryReport["features"] = [];
+
   for (const feature of report.features) {
     (feature.scenarios.some((s) => needsAttention(s.status)) ? withFailures : rest).push(feature);
   }
-  if (withFailures.length === 0) return report;
+
+  if (withFailures.length === 0) {
+    return report;
+  }
+
   return { ...report, features: [...withFailures, ...rest] };
 }

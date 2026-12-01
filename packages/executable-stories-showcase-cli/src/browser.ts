@@ -44,7 +44,9 @@ export function contextOptions(scenario: Scenario | undefined, flags: BrowserFla
 function parseViewport(text: string) {
   const match = /^(\d+)x(\d+)$/.exec(text);
 
-  if (!match) throw new CliError('INVALID_ARGUMENT', `--viewport must look like 1440x900, not "${text}"`);
+  if (!match) {
+    throw new CliError('INVALID_ARGUMENT', `--viewport must look like 1440x900, not "${text}"`);
+  }
 
   return { width: Number(match[1]), height: Number(match[2]) };
 }

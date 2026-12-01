@@ -81,7 +81,10 @@ function createMockLogger() {
 
 function createMockToCIInfo() {
   return vi.fn((raw?: unknown): CIInfo | undefined => {
-    if (!raw) return undefined;
+    if (!raw) {
+      return undefined;
+    }
+
     return {
       provider: raw.provider ?? "unknown",
       displayName: raw.name ?? "CI",
@@ -260,6 +263,7 @@ describe("sendNotifications", () => {
 
   it("builds correct summary from TestRunResult", async () => {
     const mockFetch = createMockFetch();
+
     const run = createRun({
       testCases: [
         {

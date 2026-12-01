@@ -6,12 +6,14 @@ import { failedScenario } from "../src/test/fixtures";
 describe("ReportSteps expected/actual", () => {
   it("shows the failed assertion's expected and actual values", () => {
     const base = failedScenario();
+
     const scenario = {
       ...base,
       steps: base.steps.map((step) =>
         step.status === "failed" ? { ...step, expected: "3", actual: "2" } : step,
       ),
     };
+
     const { container } = render(<ReportSteps scenario={scenario} />);
     const block = container.querySelector('[data-slot="step-comparison"]');
     expect(block).not.toBeNull();

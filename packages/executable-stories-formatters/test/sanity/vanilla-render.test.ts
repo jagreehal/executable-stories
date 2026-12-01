@@ -39,8 +39,10 @@ function renderDocEntry(entry: ReportDocEntry): string {
     case "table": {
       const head = entry.columns.map((c) => `<th>${escape(c)}</th>`).join("");
       const body = entry.rows.map((r) => `<tr>${r.map((c) => `<td>${escape(c)}</td>`).join("")}</tr>`).join("");
+
       return `<figure class="es-table"><figcaption>${escape(entry.label)}</figcaption><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></figure>`;
     }
+
     case "link":
       return `<a class="es-link" href="${escape(entry.url)}">${escape(entry.label)}</a>`;
     case "section":
@@ -57,6 +59,7 @@ function renderDocEntry(entry: ReportDocEntry): string {
 function renderStep(step: ReportStep): string {
   const error = step.errorMessage ? `<p class="es-step-error">${escape(step.errorMessage)}</p>` : "";
   const docs = step.docEntries.length > 0 ? `<div class="es-step-docs">${step.docEntries.map(renderDocEntry).join("")}</div>` : "";
+
   return `<li id="${escape(step.id)}" class="es-step es-step-${escape(step.status)}"><span class="es-step-keyword">${escape(step.keyword)}</span> <span class="es-step-text">${escape(step.text)}</span>${error}${docs}</li>`;
 }
 
@@ -64,15 +67,19 @@ function renderScenario(scenario: ReportScenario): string {
   const error = scenario.errorMessage
     ? `<p class="es-scenario-error" role="alert">${escape(scenario.errorMessage)}</p>`
     : "";
+
   const docs = scenario.docEntries.length > 0
     ? `<div class="es-scenario-docs">${scenario.docEntries.map(renderDocEntry).join("")}</div>`
     : "";
+
   const steps = scenario.steps.length > 0
     ? `<ol class="es-steps">${scenario.steps.map(renderStep).join("")}</ol>`
     : "";
+
   const tags = scenario.tags.length > 0
     ? `<ul class="es-tags" aria-label="Tags">${scenario.tags.map((t) => `<li>${escape(t)}</li>`).join("")}</ul>`
     : "";
+
   return `<article id="${escape(scenario.id)}" class="es-scenario es-status-${escape(scenario.status)}" aria-labelledby="${escape(scenario.id)}-title"><h3 id="${escape(scenario.id)}-title">${escape(scenario.title)}</h3>${tags}${error}${docs}${steps}</article>`;
 }
 

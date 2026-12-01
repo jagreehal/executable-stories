@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { basename } from 'node:path';
 import { CliError } from './errors.js';
 
-const git = (args: string[], input?: string | Buffer, env?: NodeJS.ProcessEnv) =>
+const git = (args: Array<string>, input?: string | Buffer, env?: NodeJS.ProcessEnv) =>
   execFileSync('git', args, { input, env, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] }).trim();
 
 const configured = (key: string) => {
@@ -28,7 +28,7 @@ export function githubRepo(url: string): string | undefined {
  */
 export function publishFiles(
   { files, folder, branch = 'scenario-shots', remote = 'origin' }: {
-    files: string[];
+    files: Array<string>;
     folder: string;
     branch?: string;
     remote?: string;
@@ -52,7 +52,9 @@ export function publishFiles(
 
   const duplicate = names.find((n, i) => names.indexOf(n) !== i);
 
-  if (duplicate) throw new CliError('INVALID_ARGUMENT', `two files are named ${duplicate}`);
+  if (duplicate) {
+    throw new CliError('INVALID_ARGUMENT', `two files are named ${duplicate}`);
+  }
 
   const repo = githubRepo(git(['remote', 'get-url', remote]));
 
@@ -107,7 +109,7 @@ export function publishFiles(
   }));
 }
 
-function listTree(commit: string, path: string): string[] {
+function listTree(commit: string, path: string): Array<string> {
   try {
     const out = git(['ls-tree', path ? `${commit}:${path}` : commit]);
 

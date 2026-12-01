@@ -24,12 +24,15 @@ type Call = { query: string; variables: Record<string, unknown> };
 
 /** A fake Linear: answers each GraphQL call through `answer`, records it. */
 function fakeLinear(answer: (call: Call) => object) {
-  const calls: Call[] = [];
+  const calls: Array<Call> = [];
+
   const fetch = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
     const call = JSON.parse(String(init?.body)) as Call;
     calls.push(call);
+
     return new Response(JSON.stringify(answer(call)));
   });
+
   return { fetch: fetch as unknown as typeof globalThis.fetch, calls, raw: fetch };
 }
 
@@ -58,8 +61,9 @@ const run = JSON.stringify({
 });
 
 function cli(env: CliDeps["env"], fetch: typeof globalThis.fetch = vi.fn() as unknown as typeof globalThis.fetch) {
-  const out: string[] = [];
-  const err: string[] = [];
+  const out: Array<string> = [];
+  const err: Array<string> = [];
+
   const deps: CliDeps = {
     env,
     readFile: async () => run,
@@ -69,6 +73,7 @@ function cli(env: CliDeps["env"], fetch: typeof globalThis.fetch = vi.fn() as un
     out: (line) => out.push(line),
     err: (line) => err.push(line),
   };
+
   return { deps, out, err };
 }
 
@@ -111,6 +116,7 @@ describe("the attachment's modal", () => {
     assertions: 3,
     ...overrides,
   });
+
   const failing = scenario({
     title: "Refund more than was paid",
     status: "failed",
@@ -122,7 +128,8 @@ describe("the attachment's modal", () => {
     failure: { step: "When the customer refunds more than was paid", message: "expected 409 to be 200" },
     assertions: 2,
   });
-  const status = (scenarios: TicketScenario[]): TicketStatus => ({
+
+  const status = (scenarios: Array<TicketScenario>): TicketStatus => ({
     ticket: "PAY-12",
     scope: "CI acme/app main",
     title: "CI acme/app main: 1 passed, 1 failed",
@@ -213,6 +220,7 @@ describe("the attachment's modal", () => {
 
   it("an oversized first failure is cut to fit, keeping its name and why, and the next failure still shows", () => {
     const huge = "x".repeat(20_000);
+
     const oversized = scenario({
       title: "Refund with a giant payload",
       status: "failed",
@@ -224,6 +232,7 @@ describe("the attachment's modal", () => {
       failure: { step: `When ${huge}`, message: `boom ${huge}` },
       assertions: 1,
     });
+
     const shortFailure = scenario({ title: "Refund twice", status: "failed", failure: { step: null, message: "duplicate refund" }, assertions: 1 });
     const many = Array.from({ length: 60 }, (_, index) => scenario({ title: `Passing ${index}` }));
     const messages = modalMessages(status([oversized, shortFailure, ...many]));
@@ -251,6 +260,7 @@ describe("the attachment's modal", () => {
     const long = scenario({
       steps: Array.from({ length: STEP_LIMIT + 5 }, (_, index) => ({ keyword: "And", text: `step ${index}`, status: "passed" as const })),
     });
+
     expect(scenarioMessage(long, null).body).toContain("… 5 more steps");
   });
 });
@@ -264,11 +274,23 @@ describe("executable-stories-linear publish", () => {
 
   it("posts one attachment per workspace issue, reports a refused one, exits 1", async () => {
     const linear = fakeLinear((call) => {
-      if (call.query.includes("viewer")) return workspace;
-      if (call.query.includes("attachmentDelete")) return { data: { attachmentDelete: { success: true } } };
-      if (call.query.includes("attachmentUpdate")) return { data: { attachmentUpdate: { success: true } } };
+      if (call.query.includes("viewer")) {
+        return workspace;
+      }
+
+      if (call.query.includes("attachmentDelete")) {
+        return { data: { attachmentDelete: { success: true } } };
+      }
+
+      if (call.query.includes("attachmentUpdate")) {
+        return { data: { attachmentUpdate: { success: true } } };
+      }
+
       if (call.query.includes("attachments { nodes")) {
-        if (call.variables.id === "PAY-404") return { data: null, errors: [{ message: "Entity not found" }] };
+        if (call.variables.id === "PAY-404") {
+          return { data: null, errors: [{ message: "Entity not found" }] };
+        }
+
         // The hosted app and an earlier CLI run both posted this scope (a race); a person's link is not ours.
         return {
           data: {
@@ -284,15 +306,19 @@ describe("executable-stories-linear publish", () => {
           },
         };
       }
+
       const input = (call.variables.input ?? {}) as { issueId?: string };
+
       return input.issueId === "PAY-404"
         ? { data: null, errors: [{ message: "Entity not found" }] }
         : { data: { attachmentCreate: { success: true } } };
     });
+
     const { deps, out, err } = cli(
       { ...github, LINEAR_API_KEY: "lin_api_x", EXECUTABLE_STORIES_TRUSTED_LINKS: "https://app.example" },
       linear.fetch,
     );
+
     expect(await runCli(["publish"], deps)).toBe(1);
     expect(out).toEqual(["posted PAY-12: CI acme/app main: 1 passed, 1 failed"]);
     expect(err).toEqual(["could not post PAY-404: Entity not found"]);
@@ -340,42 +366,70 @@ describe("two writers on one issue", () => {
    * n-th request (0-based) is answered, to stage another writer in between.
    * `ids` are handed to new attachments in order, so a test picks which is smaller.
    */
-  function statefulLinear(ids: string[], hooks: Record<number, () => Promise<void>> = {}) {
-    const store: Stored[] = [];
+  function statefulLinear(ids: Array<string>, hooks: Record<number, () => Promise<void>> = {}) {
+    const store: Array<Stored> = [];
     let request = 0;
+
     const fetch = (async (_input: RequestInfo | URL, init?: RequestInit) => {
       const hook = hooks[request];
       request += 1;
-      if (hook) await hook();
+
+      if (hook) {
+        await hook();
+      }
+
       const call = JSON.parse(String(init?.body)) as {
         query: string;
         variables: { input?: { url: string; subtitle: string; metadata: object }; id?: string };
       };
+
       const reply = (data: object) => new Response(JSON.stringify({ data }));
+
       if (call.query.includes("attachmentCreate")) {
         const input = call.variables.input!;
         const existing = store.find((row) => row.url === input.url);
-        if (existing) Object.assign(existing, { subtitle: input.subtitle, metadata: input.metadata });
-        else store.push({ id: ids.shift()!, url: input.url, subtitle: input.subtitle, metadata: input.metadata });
+
+        if (existing) {
+          Object.assign(existing, { subtitle: input.subtitle, metadata: input.metadata });
+        }
+        else {
+          store.push({ id: ids.shift()!, url: input.url, subtitle: input.subtitle, metadata: input.metadata });
+        }
+
         return reply({ attachmentCreate: { success: true } });
       }
+
       if (call.query.includes("attachmentUpdate")) {
         const row = store.find((each) => each.id === call.variables.id);
-        if (!row) return new Response(JSON.stringify({ data: null, errors: [{ message: "Entity not found" }] }));
+
+        if (!row) {
+          return new Response(JSON.stringify({ data: null, errors: [{ message: "Entity not found" }] }));
+        }
+
         Object.assign(row, { subtitle: call.variables.input!.subtitle, metadata: call.variables.input!.metadata });
+
         return reply({ attachmentUpdate: { success: true } });
       }
+
       if (call.query.includes("attachmentDelete")) {
         const index = store.findIndex((row) => row.id === call.variables.id);
-        if (index < 0) return new Response(JSON.stringify({ data: null, errors: [{ message: "Entity not found" }] }));
+
+        if (index < 0) {
+          return new Response(JSON.stringify({ data: null, errors: [{ message: "Entity not found" }] }));
+        }
+
         store.splice(index, 1);
+
         return reply({ attachmentDelete: { success: true } });
       }
+
       if (call.query.includes("attachments { nodes")) {
         return reply({ issue: { attachments: { nodes: store.map(({ id, url, metadata }) => ({ id, url, metadata })) } } });
       }
+
       throw new Error(`unexpected ${call.query}`);
     }) as typeof globalThis.fetch;
+
     return { fetch, store };
   }
 
@@ -390,6 +444,7 @@ describe("two writers on one issue", () => {
     stableUrl: `${link}?executable-stories-ticket=PAY-12`,
     context: { branch: null, commit: null, ranAt: null },
   });
+
   // Each writer trusts the other's link, as the CLI does with --trust for the hosted app.
   const auth = { auth: { apiKey: "k" }, trustedLinks: ["https://github.com/acme/app", "https://app.example"] };
 
@@ -399,6 +454,7 @@ describe("two writers on one issue", () => {
     const linear: ReturnType<typeof statefulLinear> = statefulLinear(["b", "a"], {
       1: () => postLinearStatus(auth, status("https://app.example", "from B"), { fetch: linear.fetch }),
     });
+
     await postLinearStatus(auth, status("https://github.com/acme/app", "from A"), { fetch: linear.fetch });
     expect(linear.store.map((row) => [row.id, row.subtitle])).toEqual([["a", "from A"]]);
   });
@@ -429,12 +485,14 @@ describe("two writers on one issue", () => {
     // A creates "b" and lists it; before A updates, B (which also saw none) creates "a" < "b",
     // updates "a" and deletes "b". A's update of "b" then fails: it lists again and updates "a".
     const marker = { source: "executable-stories", scope: "CI acme/app main" };
+
     const linear: ReturnType<typeof statefulLinear> = statefulLinear(["b"], {
       3: async () => {
         linear.store.push({ id: "a", url: "https://app.example?executable-stories-ticket=PAY-12", subtitle: "from B", metadata: marker });
         linear.store.splice(linear.store.findIndex((row) => row.id === "b"), 1);
       },
     });
+
     await postLinearStatus(auth, status("https://github.com/acme/app", "from A"), { fetch: linear.fetch });
     expect(linear.store.map((row) => [row.id, row.subtitle])).toEqual([["a", "from A"]]);
   });
@@ -458,8 +516,15 @@ describe("two writers on one issue", () => {
     const fetch = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
       const query = String(JSON.parse(String(init?.body)).query);
       const reply = (data: object) => new Response(JSON.stringify({ data }));
-      if (query.includes("attachmentUpdate")) return reply({ attachmentUpdate: { success: true } });
-      if (query.includes("attachmentDelete")) return reply({ attachmentDelete: { success: false } });
+
+      if (query.includes("attachmentUpdate")) {
+        return reply({ attachmentUpdate: { success: true } });
+      }
+
+      if (query.includes("attachmentDelete")) {
+        return reply({ attachmentDelete: { success: false } });
+      }
+
       return reply({
         issue: {
           attachments: {
@@ -471,6 +536,7 @@ describe("two writers on one issue", () => {
         },
       });
     }) as unknown as typeof globalThis.fetch;
+
     await expect(postLinearStatus(auth, status("https://github.com/acme/app"), { fetch })).rejects.toThrow(
       "would not remove a duplicate (b)",
     );
@@ -509,8 +575,10 @@ describe("isTrustedStatusUrl", () => {
 
   it("keeps the publisher's own link query as a requirement, dropping only the identity parameters", () => {
     const ownWithProject = "https://app.example/requirements?project=abc&executable-stories-ticket=PAY-12&executable-stories-scope=CI";
+
     const link = (project: string) =>
       `https://app.example/requirements?project=${project}&executable-stories-ticket=PAY-12&executable-stories-scope=CI`;
+
     expect(isTrustedStatusUrl(link("abc"), "PAY-12", ownWithProject)).toBe(true);
     expect(isTrustedStatusUrl(link("other"), "PAY-12", ownWithProject)).toBe(false);
     // Another scope's identity parameters do not count against it: only --link's own query does.
@@ -538,6 +606,7 @@ describe("attachVideo", () => {
   const options = { auth: { apiKey: "lin_api_x" } };
   const video = { ticket: "PAY-12", scenario: "Refund", scope: "Local", filename: "refund.mp4", bytes: new Uint8Array([1, 2, 3]) };
   const sha256 = "039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81";
+
   const uploaded = (id: string, hash: string, url = `https://uploads.linear.app/${id}`, scenario = "Refund") => ({
     id,
     url,
@@ -545,10 +614,14 @@ describe("attachVideo", () => {
   });
 
   /** A fake Linear and its storage: GraphQL goes through `fakeLinear`, the PUT through `storage`. */
-  function linear(nodes: object[], storage = new Response()) {
-    const puts: { url: string; init: RequestInit }[] = [];
+  function linear(nodes: Array<object>, storage = new Response()) {
+    const puts: Array<{ url: string; init: RequestInit }> = [];
+
     const graphql = fakeLinear((call) => {
-      if (call.query.includes("attachments")) return { data: { issue: { attachments: { nodes } } } };
+      if (call.query.includes("attachments")) {
+        return { data: { issue: { attachments: { nodes } } } };
+      }
+
       if (call.query.includes("fileUpload")) {
         return {
           data: {
@@ -563,16 +636,24 @@ describe("attachVideo", () => {
           },
         };
       }
-      if (call.query.includes("attachmentCreate")) return { data: { attachmentCreate: { success: true } } };
+
+      if (call.query.includes("attachmentCreate")) {
+        return { data: { attachmentCreate: { success: true } } };
+      }
+
       return { data: { attachmentDelete: { success: true } } };
     });
+
     const fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
       if (init?.method === "PUT") {
         puts.push({ url: String(input), init });
+
         return storage;
       }
+
       return graphql.fetch(input, init);
     }) as typeof globalThis.fetch;
+
     return { fetch, calls: graphql.calls, puts };
   }
 
@@ -621,6 +702,7 @@ describe("attachVideo", () => {
       uploaded("other", "x", undefined, "Another scenario"),
       uploaded("fake", "x", "https://evil.example/video.mp4"),
     ]);
+
     await attachVideo(options, video, { fetch });
     expect(calls.some((c) => c.query.includes("attachmentDelete"))).toBe(false);
   });
@@ -634,20 +716,35 @@ describe("attachVideo", () => {
 
 describe("publish --videos", () => {
   const key = { LINEAR_API_KEY: "lin_api_x", GITHUB_SERVER_URL: "https://github.com", GITHUB_REPOSITORY: "acme/app" };
+
   const withStorage = (status = 200) => {
-    const nodes: object[] = [];
+    const nodes: Array<object> = [];
+
     const graphql = fakeLinear((call) => {
-      if (call.query.includes("viewer")) return workspace;
+      if (call.query.includes("viewer")) {
+        return workspace;
+      }
+
       if (call.query.includes("fileUpload")) {
         return { data: { fileUpload: { success: true, uploadFile: { uploadUrl: "https://s/put", assetUrl: "https://uploads.linear.app/n", headers: [] } } } };
       }
-      if (call.query.includes("attachments { nodes")) return { data: { issue: { attachments: { nodes } } } };
+
+      if (call.query.includes("attachments { nodes")) {
+        return { data: { issue: { attachments: { nodes } } } };
+      }
+
       const input = call.variables.input as { url?: string; metadata?: object } | undefined;
-      if (call.query.includes("attachmentCreate")) nodes.push({ id: `n${nodes.length}`, url: input?.url, metadata: input?.metadata });
+
+      if (call.query.includes("attachmentCreate")) {
+        nodes.push({ id: `n${nodes.length}`, url: input?.url, metadata: input?.metadata });
+      }
+
       return { data: { attachmentCreate: { success: true }, attachmentUpdate: { success: true } } };
     });
+
     const fetch = (async (input: RequestInfo | URL, init?: RequestInit) =>
       init?.method === "PUT" ? new Response(null, { status }) : graphql.fetch(input, init)) as typeof globalThis.fetch;
+
     return { fetch, calls: graphql.calls };
   };
 

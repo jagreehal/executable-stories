@@ -19,6 +19,7 @@ describe("findOwnComment", () => {
       { id: 1, user: { login: "dev" }, body: "looks good" },
       { id: 2, user: bot, body: `${marker}\nreport` },
     ];
+
     assert.equal(findOwnComment(comments, marker)?.id, 2);
   });
 
@@ -28,6 +29,7 @@ describe("findOwnComment", () => {
       { id: 1, user: { login: "mallory" }, body: `${marker}\nnot the report` },
       { id: 2, user: bot, body: `${marker}\nreport` },
     ];
+
     assert.equal(findOwnComment(comments, marker)?.id, 2);
     assert.equal(findOwnComment(comments.slice(0, 1), marker), undefined);
   });
@@ -43,9 +45,13 @@ describe("writeOwnComment", () => {
   function api({ comments = [], pushedHead }) {
     let head = "old";
     const writes = [];
+
     const github = {
       paginate: async () => {
-        if (pushedHead) head = pushedHead;
+        if (pushedHead) {
+          head = pushedHead;
+        }
+
         return comments;
       },
       rest: {
@@ -57,8 +63,10 @@ describe("writeOwnComment", () => {
         pulls: { get: async () => ({ data: { head: { sha: head } } }) },
       },
     };
+
     return { github, writes };
   }
+
   const args = { owner: "o", repo: "r", issue: 7, marker, body: `${marker}\nold report`, runHead: "old" };
 
   it("does not overwrite a newer run's comment when the PR moved while comments were listed", async () => {

@@ -14,13 +14,23 @@ const MAX_LINKS = 5;
 function readVisit(): VisitSnapshot | null {
   try {
     const raw = localStorage.getItem(KEY);
-    if (!raw) return null;
+
+    if (!raw) {
+      return null;
+    }
+
     const parsed: unknown = JSON.parse(raw);
-    if (typeof parsed !== "object" || parsed === null) return null;
+
+    if (typeof parsed !== "object" || parsed === null) {
+      return null;
+    }
+
     const v = parsed as Partial<VisitSnapshot>;
+
     if (typeof v.runId !== "string" || typeof v.atMs !== "number" || typeof v.statuses !== "object") {
       return null;
     }
+
     return { runId: v.runId, atMs: v.atMs, statuses: v.statuses as VisitSnapshot["statuses"] };
   } catch {
     // Disabled storage, or a snapshot written by an older shape. Either way the
@@ -37,7 +47,7 @@ function writeVisit(snapshot: VisitSnapshot): void {
   }
 }
 
-function ScenarioLinks({ scenarios, tone }: { scenarios: ScenarioRef[]; tone: string }) {
+function ScenarioLinks({ scenarios, tone }: { scenarios: Array<ScenarioRef>; tone: string }) {
   return (
     <>
       {scenarios.slice(0, MAX_LINKS).map((s, i) => (
@@ -73,7 +83,10 @@ export function ReportSinceLastVisit({ report }: { report: StoryReport }) {
     writeVisit(snapshotOf(report, now));
   }, [report]);
 
-  if (!delta) return null;
+  if (!delta) {
+    return null;
+  }
+
   const { newlyFailing, newlyPassing, added } = delta;
 
   return (

@@ -23,13 +23,17 @@ export const SUPPORTED_RAW_RUN_SCHEMA = 1;
 /** First conventional run file that exists, relative to `cwd`. */
 export function findDefaultRunFile(cwd = process.cwd()): string | undefined {
   for (const candidate of DEFAULT_RUN_FILES) {
-    if (fs.existsSync(path.resolve(cwd, candidate))) return candidate;
+    if (fs.existsSync(path.resolve(cwd, candidate))) {
+      return candidate;
+    }
   }
+
   return undefined;
 }
 
 /** Playwright rewrites this after every run, whichever reporters ran. */
 const PLAYWRIGHT_LAST_RUN = "test-results/.last-run.json";
+
 const REPORTER_SKIPPED_FIX =
   "Playwright ran without the stories reporter: `--reporter` on the command line replaces every reporter in the config. Drop it, or list the stories reporter there too.";
 
@@ -39,16 +43,29 @@ const REPORTER_SKIPPED_FIX =
  */
 export function staleRunCheck(runFile: string | undefined, cwd = process.cwd()): DoctorCheck | undefined {
   const lastRun = path.resolve(cwd, PLAYWRIGHT_LAST_RUN);
-  if (!fs.existsSync(lastRun)) return undefined;
+
+  if (!fs.existsSync(lastRun)) {
+    return undefined;
+  }
+
   const ranAt = fs.statSync(lastRun).mtimeMs;
   const file = runFile && path.resolve(cwd, runFile);
+
   if (!file || !fs.existsSync(file)) {
     return { label: "freshness", status: "fail", detail: `Playwright ran, but no run file was written`, fix: REPORTER_SKIPPED_FIX };
   }
+
   // A directory's mtime moves only when entries come and go, not when reports are rewritten.
-  if (fs.statSync(file).isDirectory()) return undefined;
+  if (fs.statSync(file).isDirectory()) {
+    return undefined;
+  }
+
   const behind = ranAt - fs.statSync(file).mtimeMs;
-  if (behind <= 60_000) return undefined;
+
+  if (behind <= 60_000) {
+    return undefined;
+  }
+
   return {
     label: "freshness",
     status: "warn",
@@ -67,20 +84,25 @@ export interface DoctorCheck {
 }
 
 export interface DoctorReport {
-  checks: DoctorCheck[];
+  checks: Array<DoctorCheck>;
   /** True when nothing failed (warnings are tolerable). */
   healthy: boolean;
 }
 
 /** Human counts pulled off a raw run, for the doctor summary. */
 function summarizeCases(testCases: unknown): { total: number; byStatus: Record<string, number> } | undefined {
-  if (!Array.isArray(testCases)) return undefined;
+  if (!Array.isArray(testCases)) {
+    return undefined;
+  }
+
   const byStatus: Record<string, number> = {};
+
   for (const tc of testCases) {
     const status = (tc as { status?: unknown })?.status;
     const key = typeof status === "string" ? status : "unknown";
     byStatus[key] = (byStatus[key] ?? 0) + 1;
   }
+
   return { total: testCases.length, byStatus };
 }
 
@@ -95,10 +117,11 @@ function summarizeCases(testCases: unknown): { total: number; byStatus: Record<s
  * `format`. Here it is a named, actionable check.
  */
 export function diagnoseRunFile(file: string | undefined, cwd = process.cwd()): DoctorReport {
-  const checks: DoctorCheck[] = [];
+  const checks: Array<DoctorCheck> = [];
 
   const resolved = file ?? findDefaultRunFile(cwd);
   const stale = staleRunCheck(resolved ?? "reports/raw-run.json", cwd);
+
   if (!resolved) {
     checks.push({
       label: "run file",
@@ -106,10 +129,12 @@ export function diagnoseRunFile(file: string | undefined, cwd = process.cwd()): 
       detail: `not found at ${DEFAULT_RUN_FILES.join(" or ")}`,
       fix: stale?.fix ?? "Run your tests first. Non-JS adapters write .executable-stories/raw-run.json; in a JS reporter set rawRunPath.",
     });
+
     return { checks, healthy: false };
   }
 
   const abs = path.resolve(cwd, resolved);
+
   if (!fs.existsSync(abs)) {
     checks.push({
       label: "run file",
@@ -117,6 +142,7 @@ export function diagnoseRunFile(file: string | undefined, cwd = process.cwd()): 
       detail: `${resolved} does not exist`,
       fix: "Check the path, or run your tests to produce it.",
     });
+
     return { checks, healthy: false };
   }
 
@@ -126,9 +152,13 @@ export function diagnoseRunFile(file: string | undefined, cwd = process.cwd()): 
     status: "ok",
     detail: `${resolved} (${stat.size} bytes, modified ${stat.mtime.toISOString()})`,
   });
-  if (stale) checks.push(stale);
+
+  if (stale) {
+    checks.push(stale);
+  }
 
   let parsed: unknown;
+
   try {
     parsed = JSON.parse(fs.readFileSync(abs, "utf8"));
   } catch (err) {
@@ -138,12 +168,15 @@ export function diagnoseRunFile(file: string | undefined, cwd = process.cwd()): 
       detail: `not parseable: ${(err as Error).message}`,
       fix: "The file may have been read mid-write. Re-run your tests, then try again.",
     });
+
     return { checks, healthy: false };
   }
+
   checks.push({ label: "json", status: "ok", detail: "parses" });
 
   const obj = parsed as Record<string, unknown>;
   const version = obj.schemaVersion;
+
   if (version === undefined) {
     checks.push({
       label: "schemaVersion",
@@ -178,6 +211,7 @@ export function diagnoseRunFile(file: string | undefined, cwd = process.cwd()): 
   }
 
   const summary = summarizeCases(obj.testCases);
+
   if (!summary) {
     checks.push({
       label: "testCases",
@@ -196,6 +230,7 @@ export function diagnoseRunFile(file: string | undefined, cwd = process.cwd()): 
     const breakdown = Object.entries(summary.byStatus)
       .map(([k, v]) => `${v} ${k}`)
       .join(", ");
+
     checks.push({ label: "testCases", status: "ok", detail: `${summary.total} (${breakdown})` });
   }
 
@@ -219,10 +254,14 @@ export function diagnoseRunFile(file: string | undefined, cwd = process.cwd()): 
 export function formatDoctorReport(report: DoctorReport): string {
   const icon = { ok: "✔", warn: "!", fail: "✖" } as const;
   const width = Math.max(...report.checks.map((c) => c.label.length));
+
   const lines = report.checks.map((c) => {
     const head = `${icon[c.status]} ${c.label.padEnd(width)}  ${c.detail}`;
+
     return c.fix && c.status !== "ok" ? `${head}\n  → ${c.fix}` : head;
   });
+
   lines.push("", report.healthy ? "Run file looks healthy." : "Run file has problems (see above).");
+
   return lines.join("\n");
 }

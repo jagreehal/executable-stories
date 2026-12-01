@@ -6,6 +6,7 @@ const meta: Meta<typeof DocCustom> = {
   title: "Doc/DocCustom",
   component: DocCustom,
 };
+
 export default meta;
 
 type Story = StoryObj<typeof DocCustom>;

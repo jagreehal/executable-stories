@@ -6,6 +6,7 @@ import { mixedReport, passingReport, minimalReport } from "./fixtures/sample-rep
 beforeEach(() => {
   // Scroll into view isn't implemented in jsdom; stub silently.
   Element.prototype.scrollIntoView = function () {};
+
   localStorage.clear();
 });
 
@@ -40,7 +41,7 @@ describe("<ReportInteractive>", () => {
   });
 
   it("hands the whole failing set to the clipboard as one prompt", async () => {
-    const written: string[] = [];
+    const written: Array<string> = [];
     Object.defineProperty(navigator, "clipboard", {
       configurable: true,
       value: { writeText: (t: string) => (written.push(t), Promise.resolve()) },

@@ -42,6 +42,7 @@ describe("expandPreset", () => {
   it("documents every preset in help", () => {
     const lines = presetHelpLines();
     expect(lines).toHaveLength(PRESET_NAMES.length);
+
     for (const name of PRESET_NAMES) {
       expect(lines.some((l) => l.startsWith(name))).toBe(true);
     }
@@ -53,6 +54,7 @@ describe("completionScript", () => {
   // generated script must mention every subcommand the list declares.
   it.each(["bash", "zsh", "fish"] as const)("%s script lists every subcommand", (shell) => {
     const script = completionScript(shell);
+
     for (const [name] of COMPLETION_SUBCOMMANDS) {
       expect(script).toContain(name);
     }

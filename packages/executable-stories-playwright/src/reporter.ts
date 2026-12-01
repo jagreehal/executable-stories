@@ -105,8 +105,8 @@ interface CollectedScenario {
   projectName?: string;
   retry: number;
   retries: number;
-  attachments?: RawAttachment[];
-  stepEvents?: RawStepEvent[];
+  attachments?: Array<RawAttachment>;
+  stepEvents?: Array<RawStepEvent>;
 }
 
 // ============================================================================
@@ -126,18 +126,28 @@ interface CollectedScenario {
  * the run is. `--shard` narrows just as much and must count too.
  */
 function isNameFiltered(config: Partial<FullConfig> | undefined): boolean {
-  if (!config) return false;
+  if (!config) {
+    return false;
+  }
+
   // Sharding splits a file's tests across machines, so this process sees only
   // some of them. Scenario ids do not carry the project, so project selection
   // is not a hazard the same way: every project reports the same scenario ids,
   // and a single-project run still names every scenario in a file.
-  if (config.shard != null) return true;
-  if (config.grepInvert != null) return true;
+  if (config.shard != null) {
+    return true;
+  }
+
+  if (config.grepInvert != null) {
+    return true;
+  }
+
   const patterns = Array.isArray(config.grep)
     ? config.grep
     : config.grep
       ? [config.grep]
       : [];
+
   return patterns.some((pattern) => pattern.source !== '.*');
 }
 
@@ -171,6 +181,7 @@ function persistAttachment(
         encoding: 'IDENTITY',
       };
     }
+
     if (Buffer.isBuffer(raw.body) || raw.body instanceof Uint8Array) {
       return {
         name: raw.name,
@@ -187,8 +198,10 @@ function persistAttachment(
     try {
       if (fs.existsSync(raw.path)) {
         const stats = fs.statSync(raw.path);
+
         if (stats.size <= args.inlineMaxBytes) {
           const buf = fs.readFileSync(raw.path);
+
           return {
             name: raw.name,
             mediaType: raw.contentType,
@@ -198,12 +211,14 @@ function persistAttachment(
             byteLength: stats.size,
           };
         }
+
         // Too large to inline — copy to stable location instead.
         const destDir = path.join(args.attachmentDir, args.testId);
         fs.mkdirSync(destDir, { recursive: true });
         const filename = path.basename(raw.path);
         const destPath = path.join(destDir, filename);
         fs.copyFileSync(raw.path, destPath);
+
         return {
           name: raw.name,
           mediaType: raw.contentType,
@@ -229,7 +244,7 @@ function persistAttachment(
 
 export default class StoryReporter implements Reporter {
   private options: StoryReporterOptions;
-  private scenarios: CollectedScenario[] = [];
+  private scenarios: Array<CollectedScenario> = [];
   /** Kept from onBegin so onEnd can find tests that never ran (planned ones). */
   private rootSuite?: Suite;
   private startTime = 0;
@@ -283,7 +298,7 @@ export default class StoryReporter implements Reporter {
     this.options = options;
   }
 
-  private debug(...args: unknown[]): void {
+  private debug(...args: Array<unknown>): void {
     if (this.options.debug) {
       console.error('[executable-stories-playwright][debug]', ...args);
     }
@@ -293,18 +308,28 @@ export default class StoryReporter implements Reporter {
     this.startTime = Date.now();
     this.rootSuite = suite;
     this.projectRoot = config.rootDir ?? process.cwd();
-    if (config) this.runScope = isNameFiltered(config) ? 'filtered' : 'full';
+
+    if (config) {
+      this.runScope = isNameFiltered(config) ? 'filtered' : 'full';
+    }
+
     const includeMetadata = this.options.markdown?.includeMetadata ?? true;
+
     if (includeMetadata) {
       this.packageVersion = readPackageVersion(this.projectRoot);
       this.gitSha = readGitSha(this.projectRoot);
     }
+
     this.autotel = tryLoadAutotel();
   }
 
   onTestBegin(test: TestCase): void {
     reportProgress({ event: 'start', ...progressOf(test) });
-    if (!this.autotel) return;
+
+    if (!this.autotel) {
+      return;
+    }
+
     const sourceFile = test.location?.file;
     const sourceLine = (test.location as { line?: number })?.line;
     const titlePath = test.titlePath();
@@ -316,31 +341,43 @@ export default class StoryReporter implements Reporter {
       { testTitle, suitePath, sourceFile, sourceLine },
       { autotel: this.autotel },
     );
+
     this.testSpans.set(test.id, handle);
     this.stepSpanStacks.set(test.id, []);
   }
 
   onStepBegin(test: TestCase, _result: TestResult, step: TestStep): void {
-    if (!this.autotel) return;
-    if (!shouldInstrumentStep({ category: step.category, title: step.title }))
+    if (!this.autotel) {
       return;
+    }
+
+    if (!shouldInstrumentStep({ category: step.category, title: step.title })) {
+      return;
+    }
 
     const handle = createStepSpan(
       { stepTitle: step.title, stepCategory: step.category },
       { autotel: this.autotel },
     );
+
     const stack = this.stepSpanStacks.get(test.id);
+
     if (stack) {
       stack.push(handle);
     }
   }
 
   onStepEnd(test: TestCase, _result: TestResult, step: TestStep): void {
-    if (!this.autotel) return;
-    if (!shouldInstrumentStep({ category: step.category, title: step.title }))
+    if (!this.autotel) {
       return;
+    }
+
+    if (!shouldInstrumentStep({ category: step.category, title: step.title })) {
+      return;
+    }
 
     const stack = this.stepSpanStacks.get(test.id);
+
     if (stack && stack.length > 0) {
       const handle = stack.pop()!;
       handle.endSpan(step.error?.message);
@@ -352,31 +389,40 @@ export default class StoryReporter implements Reporter {
     // Record the file whether or not this test carries a story: the point is to
     // know the file ran, so a report emptied of stories can be retired.
     const file = test.location?.file;
+
     if (file) {
       const relative = toRelativePosix(file, this.projectRoot);
       this.coveredSourceFiles.add(relative);
       // No story annotation on a test that failed or timed out means the story
       // never got the chance to declare itself.
       const declared = test.annotations?.some((a) => a.type === 'story-meta');
+
       const brokeEarly =
         result.status === 'failed' ||
         result.status === 'timedOut' ||
         result.status === 'interrupted';
-      if (!declared && brokeEarly) this.incompleteSourceFiles.add(relative);
+
+      if (!declared && brokeEarly) {
+        this.incompleteSourceFiles.add(relative);
+      }
     }
 
     // Defensive: unwind leftover step spans (interrupted/crash)
     if (this.autotel) {
       const stack = this.stepSpanStacks.get(test.id);
+
       if (stack) {
         while (stack.length > 0) {
           const handle = stack.pop()!;
           handle.endSpan('interrupted test');
         }
+
         this.stepSpanStacks.delete(test.id);
       }
+
       // End test span
       const testHandle = this.testSpans.get(test.id);
+
       if (testHandle) {
         testHandle.endSpan(
           result.status,
@@ -390,7 +436,10 @@ export default class StoryReporter implements Reporter {
     const storyAnnotation = test.annotations.find(
       (a) => a.type === 'story-meta',
     );
-    if (!storyAnnotation?.description) return;
+
+    if (!storyAnnotation?.description) {
+      return;
+    }
 
     try {
       const meta: StoryMeta = JSON.parse(storyAnnotation.description);
@@ -400,9 +449,11 @@ export default class StoryReporter implements Reporter {
       const fixtureTraceId = test.annotations.find(
         (a) => a.type === 'otel-trace-id',
       )?.description;
+
       const otelMeta = (
         meta.meta as { otel?: { traceId?: string } } | undefined
       )?.otel;
+
       if (fixtureTraceId && !otelMeta?.traceId) {
         meta.meta = {
           ...meta.meta,
@@ -414,9 +465,11 @@ export default class StoryReporter implements Reporter {
       const otelSpansAnnotation =
         test.annotations.find((a) => a.type === 'story-otel-spans') ??
         test.annotations.find((a) => a.type === 'otel-spans');
+
       if (otelSpansAnnotation?.description) {
         try {
           const spans = JSON.parse(otelSpansAnnotation.description);
+
           if (Array.isArray(spans) && spans.length > 0) {
             const valid = spans.filter(
               (s: unknown) =>
@@ -425,6 +478,7 @@ export default class StoryReporter implements Reporter {
                 typeof (s as Record<string, unknown>).spanId === 'string' &&
                 typeof (s as Record<string, unknown>).name === 'string',
             );
+
             if (valid.length > 0) {
               meta.otelSpans = valid;
             }
@@ -438,9 +492,11 @@ export default class StoryReporter implements Reporter {
       const otelLogsAnnotation = test.annotations.find(
         (a) => a.type === 'otel-logs',
       );
+
       if (otelLogsAnnotation?.description && !meta.otelLogs) {
         try {
           const records = JSON.parse(otelLogsAnnotation.description);
+
           if (Array.isArray(records)) {
             const valid = records.filter(
               (r: unknown) =>
@@ -448,7 +504,10 @@ export default class StoryReporter implements Reporter {
                 typeof r === 'object' &&
                 typeof (r as Record<string, unknown>).body === 'string',
             );
-            if (valid.length > 0) meta.otelLogs = valid;
+
+            if (valid.length > 0) {
+              meta.otelLogs = valid;
+            }
           }
         } catch {
           /* ignore parse errors */
@@ -459,6 +518,7 @@ export default class StoryReporter implements Reporter {
       const sourceFile = test.location?.file
         ? toRelativePosix(test.location.file, this.projectRoot)
         : 'unknown';
+
       const sourceLine = (test.location as { line?: number })?.line ?? 1;
 
       // Get error message if failed. Playwright populates these with ANSI
@@ -466,6 +526,7 @@ export default class StoryReporter implements Reporter {
       // garbled escape sequences like "[2mexpect([22m...".
       let error: string | undefined;
       let errorStack: string | undefined;
+
       if (result.status === 'failed' && result.errors?.length) {
         const err = stripStepTrail(result.errors[0]);
         error = stripAnsi(err.message || String(err));
@@ -482,9 +543,11 @@ export default class StoryReporter implements Reporter {
         const recorded = test.annotations.find(
           (a) => a.type === TRAIL_ANNOTATION,
         )?.description;
+
         const state: TrailState = recorded
           ? JSON.parse(recorded)
           : { failed: [], errorsSeen: 0 };
+
         appendStepTrail(
           result.errors,
           formatStepTrail(meta.steps, state, result.errors.length),
@@ -496,20 +559,24 @@ export default class StoryReporter implements Reporter {
       // survive Playwright's per-test outputDir cleanup — see the
       // `persistAttachment` helper for the inline-vs-copy decision.
       const persistEnabled = this.options.attachments?.enabled ?? true;
+
       const inlineMaxBytes =
         this.options.attachments?.inlineMaxBytes ??
         DEFAULT_ATTACHMENT_INLINE_MAX_BYTES;
+
       // Absolute, so a copied file's path in the raw run doesn't depend on the
       // directory a reader resolves it from (formatters use `projectRoot`).
       const attachmentDir = this.resolveOutputPath(
         this.options.attachments?.dir ??
           path.join(this.options.outputDir ?? 'reports', 'attachments'),
       );
-      const allAttachments: RawAttachment[] = (result.attachments ?? []).map(
+
+      const allAttachments: Array<RawAttachment> = (result.attachments ?? []).map(
         (a) => {
           if (!persistEnabled) {
             let body: string | undefined;
             let encoding: 'BASE64' | 'IDENTITY' | undefined;
+
             if (a.body !== undefined) {
               if (typeof a.body === 'string') {
                 body = a.body;
@@ -524,6 +591,7 @@ export default class StoryReporter implements Reporter {
                 encoding = 'BASE64';
               }
             }
+
             return {
               name: a.name,
               mediaType: a.contentType,
@@ -532,6 +600,7 @@ export default class StoryReporter implements Reporter {
               encoding,
             };
           }
+
           return persistAttachment(a, {
             testId: test.id,
             attachmentDir,
@@ -554,16 +623,20 @@ export default class StoryReporter implements Reporter {
       const featureVideo =
         (meta.meta as { featureVideo?: boolean } | undefined)?.featureVideo ===
         true;
+
       if (featureVideo) {
         const videoAtt = attachments.find(
           (a) => a.mediaType?.startsWith('video/') && a.path,
         );
+
         if (videoAtt?.path) {
           const outDir = this.options.outputDir ?? 'reports';
+
           const relPath = path
             .relative(outDir, videoAtt.path)
             .split(path.sep)
             .join('/');
+
           meta.docs = meta.docs ?? [];
           meta.docs.unshift({
             kind: 'video',
@@ -589,7 +662,7 @@ export default class StoryReporter implements Reporter {
       }
 
       // Extract step events (timing) from story steps
-      const stepEvents: RawStepEvent[] = meta.steps
+      const stepEvents: Array<RawStepEvent> = meta.steps
         .filter((s: { durationMs?: number }) => s.durationMs !== undefined)
         .map(
           (
@@ -633,16 +706,23 @@ export default class StoryReporter implements Reporter {
    * of fixmes does not leak into the generated docs. `test.skip` is left alone:
    * it means "do not run this now", not "we have not built this yet".
    */
-  private collectPlannedTestCases(): RawTestCase[] {
-    if (!this.rootSuite) return [];
+  private collectPlannedTestCases(): Array<RawTestCase> {
+    if (!this.rootSuite) {
+      return [];
+    }
+
     // Eligibility is per project AND file: the same spec can carry story tests
     // under one project and nothing under another.
     const key = (projectName: string | undefined, sourceFile: string) =>
       `${projectName ?? ''}\u0000${sourceFile}`;
+
     const storyFiles = new Set(
       this.scenarios.map((s) => key(s.projectName, s.sourceFile)),
     );
-    if (storyFiles.size === 0) return [];
+
+    if (storyFiles.size === 0) {
+      return [];
+    }
 
     // A story that ran and then called test.fixme() at runtime is already
     // collected as a skipped scenario; it must not appear a second time as a
@@ -651,29 +731,46 @@ export default class StoryReporter implements Reporter {
       this.scenarios.map((s) => s.testId).filter(Boolean),
     );
 
-    const planned: RawTestCase[] = [];
+    const planned: Array<RawTestCase> = [];
+
     for (const test of this.rootSuite.allTests()) {
       const isFixme = test.annotations.some((a) => a.type === 'fixme');
-      if (!isFixme) continue;
-      if (collectedIds.has(test.id)) continue;
+
+      if (!isFixme) {
+        continue;
+      }
+
+      if (collectedIds.has(test.id)) {
+        continue;
+      }
 
       const absolute = test.location?.file;
-      if (!absolute) continue;
+
+      if (!absolute) {
+        continue;
+      }
+
       const sourceFile = toRelativePosix(absolute, this.projectRoot);
       const projectName = test.parent?.project()?.name;
-      if (!storyFiles.has(key(projectName, sourceFile))) continue;
+
+      if (!storyFiles.has(key(projectName, sourceFile))) {
+        continue;
+      }
 
       // Walk the parent chain rather than titlePath(): suite.type tells us
       // exactly which entries are describes, with no filename guessing.
-      const suitePath: string[] = [];
+      const suitePath: Array<string> = [];
+
       for (
         let parent: Suite | undefined = test.parent;
         parent;
         parent = parent.parent
       ) {
-        if (parent.type === 'describe' && parent.title)
+        if (parent.type === 'describe' && parent.title) {
           suitePath.unshift(parent.title);
+        }
       }
+
       planned.push({
         title: test.title,
         titlePath: [...suitePath, test.title],
@@ -691,19 +788,23 @@ export default class StoryReporter implements Reporter {
         retries: 0,
       });
     }
+
     return planned;
   }
 
   async onEnd(_result: FullResult): Promise<void> {
     // Nothing ran and nothing was covered: there is genuinely nothing to say.
-    if (this.scenarios.length === 0 && this.coveredSourceFiles.size === 0)
+    if (this.scenarios.length === 0 && this.coveredSourceFiles.size === 0) {
       return;
+    }
 
     if (this.scenarios.length > 0) {
       const sampleScenario = this.scenarios[0];
+
       if ('tags' in sampleScenario) {
         this.debug('tags found at scenario level', Object.keys(sampleScenario));
       }
+
       if (sampleScenario.meta && 'tags' in sampleScenario.meta) {
         this.debug(
           'tags found inside meta (expected)',
@@ -713,7 +814,7 @@ export default class StoryReporter implements Reporter {
     }
 
     // Collect test cases
-    const rawTestCases: RawTestCase[] = this.scenarios.map((scenario) => {
+    const rawTestCases: Array<RawTestCase> = this.scenarios.map((scenario) => {
       // Map Playwright status to raw status
       const statusMap: Record<string, RawTestCase['status']> = {
         passed: 'pass',
@@ -748,9 +849,11 @@ export default class StoryReporter implements Reporter {
 
     if (rawTestCases.length > 0) {
       const sample = rawTestCases[0];
+
       if ('tags' in sample) {
         this.debug('tags found at rawTestCase level', Object.keys(sample));
       }
+
       if (sample.story && 'tags' in sample.story) {
         this.debug('tags found inside story (expected)');
       }
@@ -778,10 +881,15 @@ export default class StoryReporter implements Reporter {
 
     // Optionally write raw run JSON for CLI/binary consumption
     const rawRunPath = this.options.rawRunPath;
+
     if (rawRunPath) {
       const absolutePath = this.resolveOutputPath(rawRunPath);
       const dir = path.dirname(absolutePath);
-      if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+
+      if (!fs.existsSync(dir)) {
+        fs.mkdirSync(dir, { recursive: true });
+      }
+
       const payload = { schemaVersion: 1, ...rawRun };
       fs.writeFileSync(absolutePath, JSON.stringify(payload, null, 2), 'utf8');
     }
@@ -791,6 +899,7 @@ export default class StoryReporter implements Reporter {
 
     // 1. Generate reports
     const generator = new ReportGenerator(this.options);
+
     try {
       await generator.generate(canonicalRun);
     } catch (err) {
@@ -800,8 +909,10 @@ export default class StoryReporter implements Reporter {
     // 2. Update history (independent of report generation)
     try {
       const histOpts = this.options.history;
+
       if (histOpts?.filePath) {
         const historyPath = this.resolveOutputPath(histOpts.filePath);
+
         const store = loadHistory(
           { filePath: historyPath },
           {
@@ -815,13 +926,19 @@ export default class StoryReporter implements Reporter {
             logger: console,
           },
         );
+
         const updated = updateHistory({
           store,
           run: canonicalRun,
           maxRuns: histOpts.maxRuns ?? 10,
         });
+
         const dir = path.dirname(historyPath);
-        if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+
+        if (!fs.existsSync(dir)) {
+          fs.mkdirSync(dir, { recursive: true });
+        }
+
         saveHistory(
           { filePath: historyPath, store: updated },
           {
@@ -848,14 +965,19 @@ export default class StoryReporter implements Reporter {
 }
 
 /** When the test's page fixture finished creating its page (epoch ms), from Playwright's step tree. */
-export function pageCreatedAt(steps: TestStep[]): number | undefined {
+export function pageCreatedAt(steps: Array<TestStep>): number | undefined {
   for (const step of steps) {
     if (step.category === 'pw:api' && step.title === 'Create page') {
       return step.startTime.getTime() + step.duration;
     }
+
     const nested = pageCreatedAt(step.steps);
-    if (nested !== undefined) return nested;
+
+    if (nested !== undefined) {
+      return nested;
+    }
   }
+
   return undefined;
 }
 
@@ -871,10 +993,11 @@ export function pageCreatedAt(steps: TestStep[]): number | undefined {
  * Non-video attachments are always preserved.
  */
 export function deduplicateVideoAttachments(
-  attachments: RawAttachment[],
-): RawAttachment[] {
+  attachments: Array<RawAttachment>,
+): Array<RawAttachment> {
   // Find the last index for each video attachment name
   const lastVideoIndex = new Map<string, number>();
+
   for (let i = 0; i < attachments.length; i++) {
     if (attachments[i].mediaType.startsWith('video/')) {
       lastVideoIndex.set(attachments[i].name, i);
@@ -883,7 +1006,10 @@ export function deduplicateVideoAttachments(
 
   // Keep non-video attachments and only the last video per name
   return attachments.filter((att, i) => {
-    if (!att.mediaType.startsWith('video/')) return true;
+    if (!att.mediaType.startsWith('video/')) {
+      return true;
+    }
+
     return lastVideoIndex.get(att.name) === i;
   });
 }
@@ -891,11 +1017,16 @@ export function deduplicateVideoAttachments(
 /** The test as the hang check names it: describes and title, without the project. */
 function progressOf(test: TestCase) {
   const titles = [test.title];
+
   for (
     let parent: Suite | undefined = test.parent;
     parent;
     parent = parent.parent
-  )
-    if (parent.type === 'describe') titles.unshift(parent.title);
+  ) {
+    if (parent.type === 'describe') {
+      titles.unshift(parent.title);
+    }
+  }
+
   return { id: test.id, title: titles.join(' > '), file: test.location?.file };
 }

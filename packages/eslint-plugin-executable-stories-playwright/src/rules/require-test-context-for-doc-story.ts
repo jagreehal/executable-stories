@@ -33,7 +33,11 @@ function isFunctionNode(
 
 function isDocStoryCall(node: CallExpression): boolean {
   const { callee } = node;
-  if (callee.type !== 'MemberExpression') return false;
+
+  if (callee.type !== 'MemberExpression') {
+    return false;
+  }
+
   return (
     callee.object.type === 'Identifier' &&
     callee.object.name === 'doc' &&
@@ -44,14 +48,27 @@ function isDocStoryCall(node: CallExpression): boolean {
 
 function isTestCallExpression(node: CallExpression): boolean {
   const { callee } = node;
+
   if (callee.type === 'Identifier') {
     return callee.name === 'test' || callee.name === 'it';
   }
-  if (callee.type !== 'MemberExpression') return false;
-  if (callee.object.type !== 'Identifier') return false;
-  if (callee.object.name !== 'test' && callee.object.name !== 'it')
+
+  if (callee.type !== 'MemberExpression') {
     return false;
-  if (callee.property.type !== 'Identifier') return false;
+  }
+
+  if (callee.object.type !== 'Identifier') {
+    return false;
+  }
+
+  if (callee.object.name !== 'test' && callee.object.name !== 'it') {
+    return false;
+  }
+
+  if (callee.property.type !== 'Identifier') {
+    return false;
+  }
+
   return TEST_MODIFIERS.has(callee.property.name);
 }
 
@@ -63,14 +80,21 @@ function insideTestCallback(
   const functionAncestors = new Set(ancestors.filter(isFunction));
 
   for (const ancestor of ancestors) {
-    if (ancestor.type !== 'CallExpression') continue;
-    if (!isTestCallExpression(ancestor)) continue;
+    if (ancestor.type !== 'CallExpression') {
+      continue;
+    }
+
+    if (!isTestCallExpression(ancestor)) {
+      continue;
+    }
+
     for (const arg of ancestor.arguments) {
       if (arg && typeof arg === 'object' && functionAncestors.has(arg)) {
         return true;
       }
     }
   }
+
   return false;
 }
 
@@ -93,6 +117,7 @@ const rule: Rule.RuleModule = {
     let hasV1Import = false;
     const namedFunctions = new Map<string, Node>();
     const testCallbackNames = new Set<string>();
+
     const pendingDocStoryCalls: Array<{
       node: CallExpression;
       containingFunctionName: string | null;
@@ -100,13 +125,17 @@ const rule: Rule.RuleModule = {
 
     function getContainingFunctionName(node: CallExpression): string | null {
       const ancestors = context.sourceCode.getAncestors(node);
+
       for (let i = ancestors.length - 1; i >= 0; i--) {
         const ancestor = ancestors[i];
+
         if (ancestor.type === 'FunctionDeclaration' && ancestor.id) {
           return ancestor.id.name;
         }
+
         if (ancestor.type === 'VariableDeclarator') {
           const declarator = ancestor as VariableDeclarator;
+
           if (
             declarator.id.type === 'Identifier' &&
             declarator.init &&
@@ -115,9 +144,11 @@ const rule: Rule.RuleModule = {
             return declarator.id.name;
           }
         }
+
         // Check for object method definitions
         if (ancestor.type === 'Property') {
           const prop = ancestor as Property;
+
           if (
             prop.key.type === 'Identifier' &&
             prop.value &&
@@ -125,12 +156,14 @@ const rule: Rule.RuleModule = {
           ) {
             return prop.key.name;
           }
+
           // Shorthand method syntax: { run() {} }
           if (prop.key.type === 'Identifier' && prop.method) {
             return prop.key.name;
           }
         }
       }
+
       return null;
     }
 
@@ -155,13 +188,16 @@ const rule: Rule.RuleModule = {
         }
       },
       CallExpression(node: CallExpression) {
-        if (!hasV1Import) return;
+        if (!hasV1Import) {
+          return;
+        }
 
         if (isTestCallExpression(node)) {
           for (const arg of node.arguments) {
             if (arg.type === 'Identifier') {
               testCallbackNames.add(arg.name);
             }
+
             // Handle member expression callbacks like handlers.run
             if (
               arg.type === 'MemberExpression' &&
@@ -170,18 +206,27 @@ const rule: Rule.RuleModule = {
               testCallbackNames.add(arg.property.name);
             }
           }
+
           return;
         }
 
-        if (!isDocStoryCall(node)) return;
+        if (!isDocStoryCall(node)) {
+          return;
+        }
 
         if (node.arguments.length === 0) {
           context.report({ node, messageId: 'requireTitle' });
+
           return;
         }
-        if (node.arguments.length >= 2) return;
 
-        if (insideTestCallback(node, context)) return;
+        if (node.arguments.length >= 2) {
+          return;
+        }
+
+        if (insideTestCallback(node, context)) {
+          return;
+        }
 
         const containingFunctionName = getContainingFunctionName(node);
         pendingDocStoryCalls.push({ node, containingFunctionName });
@@ -194,6 +239,7 @@ const rule: Rule.RuleModule = {
           ) {
             continue;
           }
+
           context.report({ node, messageId: 'requireTest' });
         }
       },

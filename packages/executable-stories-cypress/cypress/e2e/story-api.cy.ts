@@ -13,6 +13,7 @@ function flushAndGetMeta() {
   const payload = getAndClearMeta();
   expect(payload).not.to.be.null;
   cy.task(RECORD_TASK, payload);
+
   return cy.task(GET_STORED_TASK, {
     specRelative: payload!.specRelative,
     titlePath: payload!.titlePath,
@@ -23,7 +24,7 @@ describe("story.init()", () => {
   it("creates StoryMeta from test title", () => {
     story.init();
     flushAndGetMeta().then((meta: unknown) => {
-      const m = meta as { scenario: string; steps: unknown[] };
+      const m = meta as { scenario: string; steps: Array<unknown> };
       expect(m).to.be.an("object");
       expect(m.scenario).to.equal("creates StoryMeta from test title");
       expect(m.steps).to.be.an("array").that.is.empty;
@@ -33,21 +34,21 @@ describe("story.init()", () => {
   it("accepts options with tags", () => {
     story.init({ tags: ["admin", "security"] });
     flushAndGetMeta().then((meta: unknown) => {
-      expect((meta as { tags: string[] }).tags).to.deep.equal(["admin", "security"]);
+      expect((meta as { tags: Array<string> }).tags).to.deep.equal(["admin", "security"]);
     });
   });
 
   it("accepts options with single ticket", () => {
     story.init({ ticket: "JIRA-123" });
     flushAndGetMeta().then((meta: unknown) => {
-      expect((meta as { tickets: string[] }).tickets).to.deep.equal(["JIRA-123"]);
+      expect((meta as { tickets: Array<string> }).tickets).to.deep.equal(["JIRA-123"]);
     });
   });
 
   it("accepts options with multiple tickets", () => {
     story.init({ ticket: ["JIRA-123", "JIRA-456"] });
     flushAndGetMeta().then((meta: unknown) => {
-      expect((meta as { tickets: string[] }).tickets).to.deep.equal(["JIRA-123", "JIRA-456"]);
+      expect((meta as { tickets: Array<string> }).tickets).to.deep.equal(["JIRA-123", "JIRA-456"]);
     });
   });
 
@@ -67,7 +68,7 @@ describe("story step markers", () => {
     story.init();
     story.given("two numbers 5 and 3");
     flushAndGetMeta().then((meta: unknown) => {
-      const m = meta as { steps: Array<{ keyword: string; text: string; docs: unknown[] }> };
+      const m = meta as { steps: Array<{ keyword: string; text: string; docs: Array<unknown> }> };
       expect(m.steps).to.have.length(1);
       expect(m.steps[0]).to.deep.include({
         keyword: "Given",
@@ -124,6 +125,7 @@ describe("story step markers", () => {
       const m = meta as {
         steps: Array<{ keyword: string; text: string }>;
       };
+
       expect(m.steps).to.have.length(3);
       expect(m.steps.map((s) => s.keyword)).to.deep.equal(["Given", "When", "Then"]);
       expect(m.steps.map((s) => s.text)).to.deep.equal([
@@ -203,6 +205,7 @@ describe("step with inline docs", () => {
           docs: Array<{ kind: string; label: string; lang: string; content: string }>;
         }>;
       };
+
       expect(m.steps[0].docs).to.have.length(1);
       expect(m.steps[0].docs[0].kind).to.equal("code");
       expect(m.steps[0].docs[0].label).to.equal("Credentials");
@@ -223,6 +226,7 @@ describe("step with inline docs", () => {
           docs: Array<{ kind: string; text: string; phase: string }>;
         }>;
       };
+
       expect(m.steps[0].docs).to.have.length(1);
       expect(m.steps[0].docs[0]).to.deep.include({
         kind: "note",
@@ -243,6 +247,7 @@ describe("step with inline docs", () => {
           docs: Array<{ kind: string; label: string; url: string; phase: string }>;
         }>;
       };
+
       expect(m.steps[0].docs[0]).to.deep.include({
         kind: "link",
         label: "API Docs",
@@ -259,7 +264,7 @@ describe("standalone doc methods", () => {
     story.given("precondition");
     story.note("This is important");
     flushAndGetMeta().then((meta: unknown) => {
-      const m = meta as { steps: Array<{ docs: unknown[] }> };
+      const m = meta as { steps: Array<{ docs: Array<unknown> }> };
       expect(m.steps[0].docs).to.have.length(1);
       expect((m.steps[0].docs[0] as { kind: string }).kind).to.equal("note");
     });
@@ -270,7 +275,7 @@ describe("standalone doc methods", () => {
     story.note("This test requires a running database");
     story.given("database is seeded");
     flushAndGetMeta().then((meta: unknown) => {
-      const m = meta as { docs: unknown[]; steps: Array<{ docs: unknown[] }> };
+      const m = meta as { docs: Array<unknown>; steps: Array<{ docs: Array<unknown> }> };
       expect(m.docs).to.have.length(1);
       expect((m.docs[0] as { kind: string; text: string }).kind).to.equal("note");
       expect((m.docs[0] as { kind: string; text: string }).text).to.equal(
@@ -298,8 +303,9 @@ describe("standalone doc methods", () => {
     story.tag(["admin", "elevated"]);
     flushAndGetMeta().then((meta: unknown) => {
       const m = meta as {
-        steps: Array<{ docs: Array<{ kind: string; names: string[]; phase: string }> }>;
+        steps: Array<{ docs: Array<{ kind: string; names: Array<string>; phase: string }> }>;
       };
+
       expect(m.steps[0].docs[0]).to.deep.include({
         kind: "tag",
         names: ["admin", "elevated"],
@@ -318,6 +324,7 @@ describe("standalone doc methods", () => {
           docs: Array<{ kind: string; title: string; markdown: string; phase: string }>;
         }>;
       };
+
       expect(m.steps[0].docs[0]).to.deep.include({
         kind: "section",
         title: "Details",
@@ -337,7 +344,7 @@ describe("nested describe - suitePath", () => {
         story.when("added");
         story.then("result is correct");
         flushAndGetMeta().then((meta: unknown) => {
-          const m = meta as { scenario: string; suitePath?: string[] };
+          const m = meta as { scenario: string; suitePath?: Array<string> };
           expect(m.scenario).to.equal("extracts suitePath from nested describes");
           expect(m.suitePath).to.be.an("array");
           expect(m.suitePath).to.include("Calculator");

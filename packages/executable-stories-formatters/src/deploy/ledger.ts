@@ -6,7 +6,7 @@ export interface DeploymentEntry {
   tag?: string;
   sha?: string;
   runFile: string;
-  scenarioIds: string[];
+  scenarioIds: Array<string>;
   scenarioStatuses?: Record<string, string>;
   timestamp: string;
   summary: {
@@ -19,7 +19,7 @@ export interface DeploymentEntry {
 }
 
 export interface DeploymentLedger {
-  deployments: DeploymentEntry[];
+  deployments: Array<DeploymentEntry>;
   schemaVersion: 1;
 }
 
@@ -32,14 +32,18 @@ export function createEmptyLedger(): DeploymentLedger {
 
 export function loadLedger(ledgerPath: string): DeploymentLedger {
   const resolved = path.resolve(ledgerPath);
+
   if (!fs.existsSync(resolved)) {
     return createEmptyLedger();
   }
+
   try {
     const raw = JSON.parse(fs.readFileSync(resolved, "utf8"));
+
     if (raw.schemaVersion !== 1) {
       throw new Error(`Unsupported ledger schemaVersion: ${raw.schemaVersion}`);
     }
+
     return raw as DeploymentLedger;
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);

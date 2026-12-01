@@ -6,6 +6,7 @@ const meta: Meta<typeof DocScreenshot> = {
   title: "Doc/DocScreenshot",
   component: DocScreenshot,
 };
+
 export default meta;
 
 type Story = StoryObj<typeof DocScreenshot>;

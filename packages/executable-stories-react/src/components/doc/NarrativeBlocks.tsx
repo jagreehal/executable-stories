@@ -40,7 +40,10 @@ function str(value: unknown): string | undefined {
  * the authoring skills are told to set it.
  */
 function AuthoredMarker({ authored }: { authored?: string }) {
-  if (authored !== "agent") return null;
+  if (authored !== "agent") {
+    return null;
+  }
+
   return (
     <Badge variant="outline" className="border-border text-[10px] text-muted-foreground">
       AI-authored, not verified by a run
@@ -96,28 +99,47 @@ interface FileEntry {
 export interface FileTreeData {
   title?: string;
   authored?: string;
-  files: FileEntry[];
+  files: Array<FileEntry>;
 }
 
 export function parseFileTree(data: unknown): FileTreeData | undefined {
-  if (!isRecord(data) || !Array.isArray(data.files)) return undefined;
-  const files: FileEntry[] = [];
+  if (!isRecord(data) || !Array.isArray(data.files)) {
+    return undefined;
+  }
+
+  const files: Array<FileEntry> = [];
+
   for (const raw of data.files) {
     // A bare string is a path; anything without one is not a file.
     if (typeof raw === "string") {
-      if (raw) files.push({ path: raw });
+      if (raw) {
+        files.push({ path: raw });
+      }
+
       continue;
     }
-    if (!isRecord(raw)) continue;
+
+    if (!isRecord(raw)) {
+      continue;
+    }
+
     const path = str(raw.path);
-    if (!path) continue;
+
+    if (!path) {
+      continue;
+    }
+
     files.push({
       path,
       change: isChangeKind(raw.change) ? raw.change : undefined,
       note: str(raw.note),
     });
   }
-  if (files.length === 0) return undefined;
+
+  if (files.length === 0) {
+    return undefined;
+  }
+
   return { title: str(data.title), authored: str(data.authored), files };
 }
 
@@ -128,39 +150,52 @@ interface TreeNode {
 }
 
 /** Flat paths in, nested directories out. Sorting puts folders before files. */
-function buildTree(files: FileEntry[]): TreeNode {
+function buildTree(files: Array<FileEntry>): TreeNode {
   const root: TreeNode = { name: "", children: new Map() };
+
   for (const file of files) {
     const segments = file.path.split("/").filter(Boolean);
     let node = root;
     segments.forEach((segment, index) => {
       let child = node.children.get(segment);
+
       if (!child) {
         child = { name: segment, children: new Map() };
         node.children.set(segment, child);
       }
-      if (index === segments.length - 1) child.file = file;
+
+      if (index === segments.length - 1) {
+        child.file = file;
+      }
+
       node = child;
     });
   }
+
   return root;
 }
 
-function sortedChildren(node: TreeNode): TreeNode[] {
+function sortedChildren(node: TreeNode): Array<TreeNode> {
   return [...node.children.values()].sort((a, b) => {
     const aDir = a.children.size > 0;
     const bDir = b.children.size > 0;
-    if (aDir !== bDir) return aDir ? -1 : 1;
+
+    if (aDir !== bDir) {
+      return aDir ? -1 : 1;
+    }
+
     return a.name.localeCompare(b.name);
   });
 }
 
 function TreeBranch({ node, depth }: { node: TreeNode; depth: number }) {
   const children = sortedChildren(node);
+
   return (
     <ul className={cn("space-y-0.5", depth > 0 && "ml-3 border-l border-border/60 pl-3")}>
       {children.map((child) => {
         const isDir = child.children.size > 0;
+
         return (
           <li key={child.name}>
             <div className="flex flex-wrap items-baseline gap-2">
@@ -187,7 +222,11 @@ function TreeBranch({ node, depth }: { node: TreeNode; depth: number }) {
 
 export function FileTreeBlock({ entry }: { entry: ReportDocCustom }) {
   const data = parseFileTree(entry.data);
-  if (!data) return <UnreadableBlock entry={entry} />;
+
+  if (!data) {
+    return <UnreadableBlock entry={entry} />;
+  }
+
   return (
     <BlockFrame title={data.title ?? "Files changed"} authored={data.authored}>
       <div tabIndex={0} className="overflow-x-auto rounded-md border border-border bg-card p-3">
@@ -212,16 +251,27 @@ export interface DataModelData {
   title?: string;
   authored?: string;
   name?: string;
-  fields: ModelField[];
+  fields: Array<ModelField>;
 }
 
 export function parseDataModel(data: unknown): DataModelData | undefined {
-  if (!isRecord(data) || !Array.isArray(data.fields)) return undefined;
-  const fields: ModelField[] = [];
+  if (!isRecord(data) || !Array.isArray(data.fields)) {
+    return undefined;
+  }
+
+  const fields: Array<ModelField> = [];
+
   for (const raw of data.fields) {
-    if (!isRecord(raw)) continue;
+    if (!isRecord(raw)) {
+      continue;
+    }
+
     const name = str(raw.name);
-    if (!name) continue;
+
+    if (!name) {
+      continue;
+    }
+
     fields.push({
       name,
       type: str(raw.type),
@@ -229,7 +279,11 @@ export function parseDataModel(data: unknown): DataModelData | undefined {
       change: isChangeKind(raw.change) ? raw.change : undefined,
     });
   }
-  if (fields.length === 0) return undefined;
+
+  if (fields.length === 0) {
+    return undefined;
+  }
+
   return {
     title: str(data.title),
     authored: str(data.authored),
@@ -240,8 +294,13 @@ export function parseDataModel(data: unknown): DataModelData | undefined {
 
 export function DataModelBlock({ entry }: { entry: ReportDocCustom }) {
   const data = parseDataModel(entry.data);
-  if (!data) return <UnreadableBlock entry={entry} />;
+
+  if (!data) {
+    return <UnreadableBlock entry={entry} />;
+  }
+
   const hasNotes = data.fields.some((f) => f.note);
+
   return (
     <BlockFrame title={data.title ?? data.name ?? "Data model"} authored={data.authored}>
       <div tabIndex={0} className="overflow-x-auto rounded-md border border-border">

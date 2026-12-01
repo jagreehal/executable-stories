@@ -33,7 +33,10 @@ function xrayFetch(handlers: Array<{ match: string; body: unknown; status?: numb
         ? String((parsed as { query?: string })?.query ?? "").includes(candidate.match)
         : url.includes(candidate.match),
     );
-    if (!handler) return new Response(JSON.stringify({ data: {} }), { status: 200 });
+
+    if (!handler) {
+      return new Response(JSON.stringify({ data: {} }), { status: 200 });
+    }
 
     return new Response(JSON.stringify(handler.body), { status: handler.status ?? 200 });
   }) as typeof globalThis.fetch;
@@ -95,11 +98,15 @@ describe("Xray adapter", () => {
 
     const fetchFn = (async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
-      if (url.includes("/authenticate")) return new Response(JSON.stringify("jwt"), { status: 200 });
+
+      if (url.includes("/authenticate")) {
+        return new Response(JSON.stringify("jwt"), { status: 200 });
+      }
 
       const parsed = JSON.parse(String(init?.body)) as {
         variables?: { jira?: { fields?: { summary?: string; description?: unknown } }; steps?: Array<{ action: string }> };
       };
+
       const fields = parsed.variables?.jira?.fields;
 
       return new Response(
@@ -133,6 +140,7 @@ describe("Xray adapter", () => {
     ]);
 
     const provider = createXrayProvider(config, auth, { fetch, logger: silentLogger });
+
     const summary = await provider.recordResults!([
       {
         caseId: "PROJ-42",
@@ -169,6 +177,7 @@ describe("Xray adapter", () => {
     const payload = sent.find((call) => call.url.includes("import/execution"))!.body as {
       tests: Array<{ status: string }>;
     };
+
     expect(payload.tests[0]!.status).toBe("TODO");
   });
 
@@ -272,17 +281,19 @@ function stepRoutes(steps: Array<{ id: string }>) {
 const STEP_MUTATIONS = ["updateTestStep", "addTestStep", "removeTestStep"] as const;
 
 /** The step mutations sent, in order, so the recovery story is asserted not assumed. */
-function mutations(sent: Array<{ body: unknown }>): string[] {
+function mutations(sent: Array<{ body: unknown }>): Array<string> {
   return sent.flatMap((call) => {
     const query = String((call.body as { query?: string })?.query ?? "");
     const found = STEP_MUTATIONS.find((name) => query.includes(name));
+
     return found ? [found] : [];
   });
 }
 
-function stepIds(sent: Array<{ body: unknown }>, mutation: string): string[] {
+function stepIds(sent: Array<{ body: unknown }>, mutation: string): Array<string> {
   return sent.flatMap((call) => {
     const typed = call.body as { query?: string; variables?: { stepId?: string } };
+
     return String(typed?.query ?? "").includes(mutation) && typed.variables?.stepId
       ? [typed.variables.stepId]
       : [];
@@ -296,7 +307,10 @@ function stepIds(sent: Array<{ body: unknown }>, mutation: string): string[] {
 function liveLikeCreateTest() {
   return (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
-    if (url.includes("/authenticate")) return new Response(JSON.stringify("jwt"), { status: 200 });
+
+    if (url.includes("/authenticate")) {
+      return new Response(JSON.stringify("jwt"), { status: 200 });
+    }
 
     const parsed = JSON.parse(String(init?.body)) as {
       query: string;
@@ -305,7 +319,9 @@ function liveLikeCreateTest() {
         steps: Array<{ action: string }>;
       };
     };
+
     const { fields } = parsed.variables.jira;
+
     if (fields.description !== undefined && typeof fields.description !== "string") {
       return new Response(
         JSON.stringify({
@@ -341,6 +357,7 @@ describe("Xray adapter against live behaviour", () => {
       steps: [{ keyword: "Given", text: "a registered user" }],
       description: "Some context",
     });
+
     const provider = createXrayProvider(config, auth, {
       fetch: liveLikeCreateTest(),
       logger: silentLogger,
@@ -371,6 +388,7 @@ describe("Xray adapter against live behaviour", () => {
     const payload = sent.find((c) => c.url.includes("import/execution"))!.body as {
       tests: Array<{ steps: unknown }>;
     };
+
     expect(payload.tests[0]!.steps).toEqual([
       { status: "PASSED" },
       { status: "FAILED", actualResult: "boom" },
@@ -394,6 +412,7 @@ describe("Xray adapter against live behaviour", () => {
     const payload = sent.find((c) => c.url.includes("import/execution"))!.body as {
       tests: Array<{ testInfo: unknown }>;
     };
+
     expect(payload.tests[0]!.testInfo).toEqual({
       projectKey: "PROJ",
       summary: "User signs in",
@@ -403,14 +422,17 @@ describe("Xray adapter against live behaviour", () => {
   });
 
   it("keeps the run when Xray refuses a requirement link, and says so", async () => {
-    const warnings: string[] = [];
+    const warnings: Array<string> = [];
     const bodies: Array<{ tests: Array<{ testInfo?: unknown }> }> = [];
+
     const fetchFn = (async (input: RequestInfo | URL, init?: RequestInit) => {
       if (String(input).includes("/authenticate")) {
         return new Response(JSON.stringify("jwt"), { status: 200 });
       }
+
       const parsed = JSON.parse(String(init?.body)) as { tests: Array<{ testInfo?: unknown }> };
       bodies.push(parsed);
+
       return parsed.tests[0]!.testInfo
         ? new Response(
             JSON.stringify({ error: "Update issue PROJ-42 failed! - issuelinks: Issue does not exist" }),
@@ -423,6 +445,7 @@ describe("Xray adapter against live behaviour", () => {
       fetch: fetchFn,
       logger: { warn: (message) => warnings.push(message) },
     });
+
     const summary = await provider.recordResults!([
       {
         caseId: "PROJ-42",
@@ -469,7 +492,9 @@ describe("Xray adapter against live behaviour", () => {
       },
       { match: "updateTestStep", body: { data: { updateTestStep: {} } } },
     ]);
-    const warnings: string[] = [];
+
+    const warnings: Array<string> = [];
+
     const provider = createXrayProvider(
       config,
       { ...auth, jiraEmail: "a@b.c", jiraToken: "t" },
@@ -488,10 +513,12 @@ describe("Xray adapter against live behaviour", () => {
 
     expect(sent.filter((call) => call.url.includes("/rest/api/3/issue"))).toHaveLength(0);
     expect(warnings).toEqual([]);
+
     // Xray answers with an object, so GraphQL refuses a mutation with no selection.
     const stepUpdate = sent.find((call) =>
       String((call.body as { query?: string })?.query).includes("updateTestStep"),
     );
+
     expect((stepUpdate!.body as { query: string }).query).toMatch(/updateTestStep\([^)]*\)\s*\{/);
   });
 
@@ -526,9 +553,11 @@ describe("Xray adapter against live behaviour", () => {
         },
       },
     ]);
+
     const provider = createXrayProvider(config, auth, { fetch, logger: silentLogger });
 
     await provider.listCases();
+
     const updated = await provider.updateCase!(
       "PROJ-42",
       makeBody({ title: "New title", description: "New context", steps: [{ keyword: "Given", text: "a user" }] }),

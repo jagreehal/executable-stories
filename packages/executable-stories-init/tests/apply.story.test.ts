@@ -5,13 +5,18 @@ import type { CliDeps, Plan } from '../src/types';
 
 function memDeps(): CliDeps {
   const files = new Map<string, string>();
+
   return {
     cwd: '/repo',
     opts: { json: false, interactive: false },
     fs: {
       readFile: async (p) => {
         const v = files.get(p);
-        if (v === undefined) throw new Error('ENOENT: ' + p);
+
+        if (v === undefined) {
+          throw new Error('ENOENT: ' + p);
+        }
+
         return v;
       },
       writeFile: async (p, c) => { files.set(p, c); },
@@ -28,6 +33,7 @@ describe('applyPlan', () => {
 
     story.given('a plan with one write and one install');
     const deps = memDeps();
+
     const plan: Plan = {
       ops: [
         { kind: 'write', target: '/repo', path: '/repo/x.ts', contents: 'hi' },
@@ -52,6 +58,7 @@ describe('applyPlan', () => {
 
     story.given('a plan with one write op and a fresh in-memory deps');
     const deps = memDeps();
+
     const plan: Plan = {
       ops: [{ kind: 'write', target: '/repo', path: '/repo/x.ts', contents: 'hi' }],
       summary: { targets: ['/repo'], frameworks: ['vitest'], packageManager: 'pnpm' },
@@ -75,6 +82,7 @@ describe('applyPlan', () => {
     await deps.fs.writeFile('/repo/x.ts', 'old');
 
     story.when('we apply a plan that wants to write new contents to that path');
+
     const result = await applyPlan({
       plan: {
         ops: [{ kind: 'write', target: '/repo', path: '/repo/x.ts', contents: 'new' }],
@@ -93,9 +101,10 @@ describe('applyPlan', () => {
     story.init(task);
 
     story.given('a plan with a Windows-style destination path');
-    const mkdirCalls: string[] = [];
+    const mkdirCalls: Array<string> = [];
     const deps = memDeps();
     deps.fs.mkdir = async (p) => { mkdirCalls.push(p); };
+
     const plan: Plan = {
       ops: [{ kind: 'write', target: 'C:\\repo', path: 'C:\\repo\\src\\x.ts', contents: 'hi' }],
       summary: { targets: ['C:\\repo'], frameworks: ['vitest'], packageManager: 'pnpm' },
@@ -114,9 +123,10 @@ describe('applyPlan', () => {
     story.init(task);
 
     story.given('a plan writing a file directly under a Windows drive root');
-    const mkdirCalls: string[] = [];
+    const mkdirCalls: Array<string> = [];
     const deps = memDeps();
     deps.fs.mkdir = async (p) => { mkdirCalls.push(p); };
+
     const plan: Plan = {
       ops: [{ kind: 'write', target: 'C:\\', path: 'C:\\file.ts', contents: 'hi' }],
       summary: { targets: ['C:\\'], frameworks: ['vitest'], packageManager: 'pnpm' },
@@ -137,6 +147,7 @@ describe('applyPlan', () => {
     story.given('a plan with an install op and a failing package-manager command');
     const deps = memDeps();
     deps.spawn = async () => ({ code: 1, stdout: '', stderr: 'network failed' });
+
     const plan: Plan = {
       ops: [{ kind: 'install', target: '/repo', deps: ['vitest'], dev: true, packageManager: 'pnpm' }],
       summary: { targets: ['/repo'], frameworks: ['vitest'], packageManager: 'pnpm' },

@@ -13,25 +13,39 @@ const testOutputDir = path.join(
   tmpdir(),
   `jest-executable-stories-test-${Date.now()}`
 );
+
 const workerDir = path.join(testOutputDir, "worker-0");
 
-function readFlushedReports(): Array<{ testFilePath: string; scenarios: unknown[] }> {
-  if (!fs.existsSync(workerDir)) return [];
+function readFlushedReports(): Array<{ testFilePath: string; scenarios: Array<unknown> }> {
+  if (!fs.existsSync(workerDir)) {
+    return [];
+  }
+
   const files = fs.readdirSync(workerDir).filter((f) => f.endsWith(".json"));
-  const reports: Array<{ testFilePath: string; scenarios: Record<string, unknown>[] }> = [];
+  const reports: Array<{ testFilePath: string; scenarios: Array<Record<string, unknown>> }> = [];
+
   for (const file of files) {
     const raw = fs.readFileSync(path.join(workerDir, file), "utf8");
-    const parsed = JSON.parse(raw) as { testFilePath: string; scenarios: Record<string, unknown>[] };
-    if (parsed?.testFilePath && Array.isArray(parsed.scenarios)) reports.push(parsed);
+    const parsed = JSON.parse(raw) as { testFilePath: string; scenarios: Array<Record<string, unknown>> };
+
+    if (parsed?.testFilePath && Array.isArray(parsed.scenarios)) {
+      reports.push(parsed);
+    }
   }
+
   return reports;
 }
 
-function getLastScenario(): { scenario: string; steps: unknown[]; docs?: unknown[]; tags?: string[]; tickets?: Array<{ id: string; url?: string }>; covers?: string[]; meta?: unknown } | null {
+function getLastScenario(): { scenario: string; steps: Array<unknown>; docs?: Array<unknown>; tags?: Array<string>; tickets?: Array<{ id: string; url?: string }>; covers?: Array<string>; meta?: unknown } | null {
   const reports = readFlushedReports();
-  if (reports.length === 0) return null;
+
+  if (reports.length === 0) {
+    return null;
+  }
+
   const lastReport = reports[reports.length - 1];
-  const scenarios = lastReport.scenarios as Array<{ scenario: string; steps: unknown[]; docs?: unknown[]; tags?: string[]; tickets?: Array<{ id: string; url?: string }>; covers?: string[]; meta?: unknown }>;
+  const scenarios = lastReport.scenarios as Array<{ scenario: string; steps: Array<unknown>; docs?: Array<unknown>; tags?: Array<string>; tickets?: Array<{ id: string; url?: string }>; covers?: Array<string>; meta?: unknown }>;
+
   return scenarios.length > 0 ? scenarios[scenarios.length - 1] : null;
 }
 
@@ -49,7 +63,10 @@ describe("story API", () => {
   beforeAll(() => {
     process.env.JEST_STORY_DOCS_DIR = testOutputDir;
     process.env.JEST_WORKER_ID = "0";
-    if (!fs.existsSync(workerDir)) fs.mkdirSync(workerDir, { recursive: true });
+
+    if (!fs.existsSync(workerDir)) {
+      fs.mkdirSync(workerDir, { recursive: true });
+    }
   });
 
   afterEach(() => {
@@ -202,7 +219,7 @@ describe("story API", () => {
 
       const s = getLastScenario();
       expect(s!.docs).toBeDefined();
-      const jsonEntry = (s!.docs as unknown[]).find((d: unknown) => (d as { kind: string }).kind === "code");
+      const jsonEntry = (s!.docs as Array<unknown>).find((d: unknown) => (d as { kind: string }).kind === "code");
       expect(jsonEntry).toBeDefined();
       expect(jsonEntry).toMatchObject({ label: "Config", lang: "json" });
     });
@@ -319,6 +336,7 @@ describe("story API", () => {
 
     it("keeps attached spans isolated when multiple stories share the same scenario title", () => {
       const getStateSpy = jest.spyOn(expect, "getState");
+
       const sharedState = {
         currentTestName: "duplicate scenario",
         testPath: "/virtual/duplicate-scenarios.story.test.ts",
@@ -339,6 +357,7 @@ describe("story API", () => {
       const duplicateReport = readFlushedReports().find(
         (report) => report.testFilePath === sharedState.testPath,
       );
+
       const scenarios = duplicateReport?.scenarios as Array<{
         scenario: string;
         _otelSpans?: Array<{ spanId: string; name: string }>;
@@ -432,7 +451,7 @@ describe("story API", () => {
 
       expect(parent.children).toHaveLength(2);
       const s = getLastScenario();
-      const docs = s!.docs as Array<{ kind: string; children?: unknown[] }>;
+      const docs = s!.docs as Array<{ kind: string; children?: Array<unknown> }>;
       // Children should be deduplicated from the flat array; only parent remains at top level
       const topLevelKinds = docs.filter((d) => d.kind !== "section").map((d) => d.kind);
       expect(topLevelKinds).not.toContain("kv");
@@ -462,7 +481,7 @@ describe("story API", () => {
       _internal.flushStories();
 
       const s = getLastScenario();
-      const steps = s!.steps as Array<{ docs?: Array<{ kind: string; text?: string; children?: unknown[] }> }>;
+      const steps = s!.steps as Array<{ docs?: Array<{ kind: string; text?: string; children?: Array<unknown> }> }>;
       expect(steps[0].docs).toEqual([]);
       expect(steps[1].docs).toEqual([parent]);
     });
@@ -643,9 +662,11 @@ describe("story API", () => {
 
     it("void callback returns undefined", () => {
       story.init();
+
       const result = story.then("check passes", () => {
         expect(true).toBe(true);
       });
+
       _internal.flushStories();
 
       expect(result).toBeUndefined();
@@ -769,7 +790,7 @@ describe("story API", () => {
       _internal.flushStories();
 
       const s = getLastScenario();
-      const steps = s!.steps as Array<{ docs: unknown[] }>;
+      const steps = s!.steps as Array<{ docs: Array<unknown> }>;
       expect(steps[0].docs).toHaveLength(1);
       expect(steps[0].docs[0]).toEqual({
         kind: "state",
@@ -802,7 +823,7 @@ describe("story API", () => {
       expect(s!.docs).toContainEqual(
         expect.objectContaining({ kind: "state", label: "Initial", value: { seeded: true }, phase: "runtime" })
       );
-      const steps = s!.steps as Array<{ docs: unknown[] }>;
+      const steps = s!.steps as Array<{ docs: Array<unknown> }>;
       expect(steps[0].docs).toHaveLength(0);
     });
 
@@ -814,7 +835,7 @@ describe("story API", () => {
       _internal.flushStories();
 
       const s = getLastScenario();
-      const steps = s!.steps as Array<{ docs: unknown[] }>;
+      const steps = s!.steps as Array<{ docs: Array<unknown> }>;
       expect(steps[0].docs[0]).toEqual({
         kind: "state",
         label: "Basket",
@@ -825,6 +846,7 @@ describe("story API", () => {
 
     it("warns when the serialized value exceeds 100KB but still records it", () => {
       const warnSpy = jest.spyOn(console, "warn").mockImplementation(() => {});
+
       try {
         story.init();
         story.given("a huge entity");
@@ -842,6 +864,7 @@ describe("story API", () => {
 
     it("does not warn for small values", () => {
       const warnSpy = jest.spyOn(console, "warn").mockImplementation(() => {});
+
       try {
         story.init();
         story.given("a small entity");

@@ -40,13 +40,17 @@ test("breaks before declaring a story", () => {
 `;
 
 /** The raw run, plus what bun printed to stderr (where it reports failures). */
-function runBun(files: Record<string, string>, args: string[] = []): RawRunFile & { stderr: string } {
+function runBun(files: Record<string, string>, args: Array<string> = []): RawRunFile & { stderr: string } {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "es-bun-"));
   fs.writeFileSync(
     path.join(dir, "bunfig.toml"),
     `[test]\npreload = [${JSON.stringify(path.join(src, "preload.ts"))}]\n`,
   );
-  for (const [name, content] of Object.entries(files)) fs.writeFileSync(path.join(dir, name), content);
+
+  for (const [name, content] of Object.entries(files)) {
+    fs.writeFileSync(path.join(dir, name), content);
+  }
+
   const proc = Bun.spawnSync(["bun", "test", ...args], {
     cwd: dir,
     // CI=true as on a CI runner, where bun turns any access to `.only` into an error.
@@ -54,7 +58,9 @@ function runBun(files: Record<string, string>, args: string[] = []): RawRunFile 
     stdout: "ignore",
     stderr: "pipe",
   });
+
   const run = JSON.parse(fs.readFileSync(path.join(dir, ".executable-stories/raw-run.json"), "utf8")) as RawRunFile;
+
   return Object.assign(run, { stderr: proc.stderr.toString() });
 }
 
@@ -142,6 +148,7 @@ test("nested steps", () => {
 });
 `,
   });
+
   expect(stderr).toContain("kaput\n\nStory steps:\n  ✓ Given setup\n  ✗ When it breaks");
   expect(stderr).toContain("later\n\nStory steps:\n  ✓ Given setup\n  ✗ (failed after the last step)");
   expect(stderr).toContain("expected 3\n\nStory steps:\n  ✓ Given a rejected input\n  ✗ Then the total is 3");
@@ -184,6 +191,7 @@ test("enough assertions", async () => {
 });
 `,
   });
+
   const byTitle = (title: string) => run.testCases.find((t) => t.title === title);
   expect(byTitle("afterEach throws")?.status).toBe("fail");
   expect(byTitle("afterEach throws")?.error?.message).toContain("afterEach");
@@ -212,6 +220,7 @@ test("fast", async () => { story.init(); await new Promise((r) => setTimeout(r, 
     },
     ["--concurrent"],
   );
+
   expect(run.testCases.map((t) => t.status)).toEqual(["unknown", "unknown"]);
   expect(run.testCases[0]?.error?.message).toContain("afterEach");
 });
@@ -227,6 +236,7 @@ test("passes second time", () => {
 }, { retry: 3 });
 `,
   });
+
   const tc = run.testCases.find((t) => t.title === "passes second time");
   expect(tc?.status).toBe("pass");
   expect(tc?.error).toBeUndefined();
@@ -245,10 +255,12 @@ test("a name filter makes the run filtered", () => {
 
 test("mergeRuns replaces a file's cases and keeps the others", () => {
   const base = { schemaVersion: 1 as const, projectRoot: "/p", meta: { adapter: "bun" as const, bunRunId: "1" } };
+
   const merged = mergeRuns(
     { ...base, runScope: "full", coveredSourceFiles: ["a.test.ts"], testCases: [{ status: "pass", sourceFile: "a.test.ts" }] },
     { ...base, runScope: "filtered", coveredSourceFiles: ["b.test.ts"], testCases: [{ status: "fail", sourceFile: "b.test.ts" }] },
   );
+
   expect(merged.testCases.map((t) => t.sourceFile)).toEqual(["a.test.ts", "b.test.ts"]);
   expect(merged.coveredSourceFiles).toEqual(["a.test.ts", "b.test.ts"]);
   expect(merged.runScope).toBe("filtered");

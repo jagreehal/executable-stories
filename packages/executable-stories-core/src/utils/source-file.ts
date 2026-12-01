@@ -10,7 +10,11 @@ export function cleanTestStem(fileName: string): string {
   // Strip the test-framework extension chain (optional `.story`, then
   // test/spec/cy, then language ext), preserving meaningful infixes like `.msw`.
   const stripped = base.replace(/\.(story\.)?(test|spec|cy)\.[cm]?[jt]sx?$/i, "");
-  if (stripped !== base) return stripped;
+
+  if (stripped !== base) {
+    return stripped;
+  }
+
   return base.replace(/\.[^.]+$/, ""); // no test marker → drop the final extension only
 }
 

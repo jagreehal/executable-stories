@@ -10,6 +10,7 @@ const meta: Meta<typeof MermaidDiagram> = {
   title: 'Doc/MermaidDiagram',
   component: MermaidDiagram,
 };
+
 export default meta;
 
 type Story = StoryObj<typeof MermaidDiagram>;

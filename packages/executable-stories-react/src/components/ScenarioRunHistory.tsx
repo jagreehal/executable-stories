@@ -15,7 +15,11 @@ const DOT_COLOR: Record<ScenarioRunStatus, string> = {
 
 function dotTitle(e: ScenarioRunEvent): string {
   const parts = [new Date(e.timestamp).toLocaleString(), e.status];
-  if (e.commitSha) parts.push(e.commitSha.slice(0, 8));
+
+  if (e.commitSha) {
+    parts.push(e.commitSha.slice(0, 8));
+  }
+
   return parts.join(" · ");
 }
 
@@ -28,7 +32,10 @@ function dotTitle(e: ScenarioRunEvent): string {
 export function ScenarioRunHistory({ scenarioId }: { scenarioId: string }) {
   const history = useScenarioHistory();
   const entries = history?.[scenarioId];
-  if (!entries || entries.length < 2) return null; // one run = no timeline yet
+
+  if (!entries || entries.length < 2) {
+    return null; // one run = no timeline yet
+  }
 
   const recent = entries.slice(-MAX_DOTS);
   // Judge flakiness on the same window the dots show, so the badge never

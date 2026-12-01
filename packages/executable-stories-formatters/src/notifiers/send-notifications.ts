@@ -29,7 +29,7 @@ export interface SendNotificationsArgs {
     condition?: NotifyCondition;
     reportUrl?: string;
     maxFailedTests?: number;
-    webhooks?: GenericWebhookNotifierOptions[];
+    webhooks?: Array<GenericWebhookNotifierOptions>;
   };
 }
 
@@ -77,6 +77,7 @@ function buildSummary(
   // run.ci is the legacy CIInfo shape { name, url?, buildNumber? }
   // Cast to RawCIInfo to pass through the converter
   let ci: CIInfo | undefined;
+
   if (run.ci) {
     ci = toCIInfo(run.ci as unknown as RawCIInfo);
   }
@@ -95,8 +96,14 @@ function buildSummary(
 
 /** Check if a notifier should fire given condition and failure count. */
 function shouldNotify(condition: NotifyCondition, failedCount: number): boolean {
-  if (condition === "never") return false;
-  if (condition === "on-failure" && failedCount === 0) return false;
+  if (condition === "never") {
+    return false;
+  }
+
+  if (condition === "on-failure" && failedCount === 0) {
+    return false;
+  }
+
   return true;
 }
 
@@ -118,8 +125,10 @@ export async function sendNotifications(
   // Guard: if fetch is unavailable, warn and bail
   if (!deps.fetch) {
     logger.warn("notifications: skipped (fetch unavailable)");
+
     return;
   }
+
   const fetch = deps.fetch;
 
   // Resolve env fallbacks + defaults
@@ -138,7 +147,7 @@ export async function sendNotifications(
   const summary = buildSummary(run, reportUrl, toCIInfo);
 
   // Dispatch to configured notifiers concurrently
-  const promises: Promise<void>[] = [];
+  const promises: Array<Promise<void>> = [];
 
   if (slackWebhookUrl && shouldNotify(globalCondition, summary.failed)) {
     promises.push(
@@ -161,7 +170,10 @@ export async function sendNotifications(
   // Generic webhooks — per-webhook condition override
   for (const webhook of webhooks) {
     const effectiveCondition = webhook.condition ?? globalCondition;
-    if (!shouldNotify(effectiveCondition, summary.failed)) continue;
+
+    if (!shouldNotify(effectiveCondition, summary.failed)) {
+      continue;
+    }
 
     promises.push(
       sendWebhookNotification(

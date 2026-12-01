@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, within } from "storybook/test";
 import { ScenarioExplorer, type ExplorerScenario } from "./ScenarioExplorer";
 
-const scenarios: ExplorerScenario[] = [
+const scenarios: Array<ExplorerScenario> = [
   { id: "1", title: "Checkout is blocked when the card is declined", status: "failed", tags: ["checkout", "payments"], feature: "src/checkout.story.test.ts", href: "#1" },
   { id: "2", title: "A returning customer checks out with a saved card", status: "passed", tags: ["checkout"], feature: "src/checkout.story.test.ts", href: "#2" },
   { id: "3", title: "Gift wrapping is offered above the free-wrap threshold", status: "skipped", tags: ["checkout"], feature: "src/checkout.story.test.ts", href: "#3" },
@@ -13,6 +13,7 @@ const meta: Meta<typeof ScenarioExplorer> = {
   title: "Report/ScenarioExplorer",
   component: ScenarioExplorer,
 };
+
 export default meta;
 
 type Story = StoryObj<typeof ScenarioExplorer>;

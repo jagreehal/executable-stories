@@ -17,19 +17,25 @@ const packagedCliPath = resolve(packageDir, 'dist/cli.js');
 function ensurePackagedCliBuilt(): void {
   // Same rule as the other packaged-CLI test: trust turbo's dist, never
   // rebuild here, since tsup's clean races with parallel monorepo tasks.
-  if (fs.existsSync(packagedCliPath)) return;
+  if (fs.existsSync(packagedCliPath)) {
+    return;
+  }
+
   execFileSync('pnpm', ['build'], { cwd: packageDir, stdio: 'pipe' });
 }
 
-const made: string[] = [];
+const made: Array<string> = [];
+
 afterEach(() => {
-  for (const dir of made.splice(0))
+  for (const dir of made.splice(0)) {
     fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 function tmp(): string {
   const dir = fs.mkdtempSync(join(os.tmpdir(), 'es-cli-incremental-'));
   made.push(dir);
+
   return dir;
 }
 
@@ -92,6 +98,7 @@ describe('executable-stories format, run after run', () => {
         ],
         { cwd: dir, encoding: 'utf8' },
       );
+
       expect(result.status, result.stderr).toBe(0);
     };
 
@@ -140,7 +147,7 @@ describe('executable-stories format, run after run', () => {
       ),
     );
 
-    const format = (runFile: string, extra: string[] = []) =>
+    const format = (runFile: string, extra: Array<string> = []) =>
       spawnSync(
         'node',
         [
@@ -208,6 +215,7 @@ describe('executable-stories format, run after run', () => {
       ],
       { cwd: dir, encoding: 'utf8' },
     );
+
     const mixedArgs = [
       packagedCliPath,
       'format',
@@ -219,10 +227,12 @@ describe('executable-stories format, run after run', () => {
       '--output-name',
       'index',
     ];
+
     const humanResult = spawnSync('node', mixedArgs, {
       cwd: dir,
       encoding: 'utf8',
     });
+
     expect(humanResult.status, humanResult.stderr).toBe(0);
     expect(humanResult.stderr).toContain('Documentation: ✖');
     expect(humanResult.stderr).toContain('Execution: ✔');
@@ -236,18 +246,20 @@ describe('executable-stories format, run after run', () => {
     });
 
     expect(result.status, result.stderr).toBe(0);
+
     const summary = JSON.parse(result.stdout) as {
       documented: {
-        files: string[];
+        files: Array<string>;
         counts: { passed: number; failed: number };
         unasserted: number;
       };
       executed: {
-        files: string[];
+        files: Array<string>;
         counts: { passed: number; failed: number };
         unasserted: number;
       };
     };
+
     expect(summary.documented.files).toEqual([join(outputDir, 'index.md')]);
     expect(summary.executed.files).toEqual([
       join(outputDir, 'index.junit.xml'),
@@ -272,6 +284,7 @@ describe('executable-stories format, run after run', () => {
     ] as const) {
       const runFile = join(dir, `${name}-run.json`);
       fs.writeFileSync(runFile, JSON.stringify(run));
+
       const formatted = spawnSync(
         'node',
         [
@@ -285,6 +298,7 @@ describe('executable-stories format, run after run', () => {
         ],
         { cwd: dir, encoding: 'utf8' },
       );
+
       expect(formatted.status, formatted.stderr).toBe(0);
     }
 

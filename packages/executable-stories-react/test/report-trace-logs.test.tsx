@@ -31,10 +31,13 @@ describe('ReportTrace logs', () => {
         ]}
       />,
     );
+
     expect(screen.getByText(/2 spans, 2 logs/)).toBeTruthy();
+
     const items = [...container.querySelectorAll('li')].map(
       (li) => li.textContent,
     );
+
     expect(items[1]).toContain('payments.charge');
     expect(items[2]).toBe('ERRORcard declined by issuer');
     expect(items[3]).toBe('from a span not in the trace');
@@ -70,6 +73,7 @@ describe("ReportTrace span events", () => {
         ]}
       />,
     );
+
     expect(screen.getByText(/2 spans, 1 exception,/)).toBeTruthy();
     const items = [...container.querySelectorAll(":scope ul > li")].map((li) => li.textContent);
     expect(items[1]).toContain("payments.charge");
@@ -104,6 +108,7 @@ describe("ReportTrace step lane", () => {
         ]}
       />,
     );
+
     const lane = container.querySelector("[data-es-trace-steps]")!;
     const marks = [...lane.querySelectorAll("[title]")];
     expect(marks.map((m) => m.getAttribute("title"))).toEqual(["Given a cart with one item", "When Lena pays"]);
@@ -127,6 +132,7 @@ describe("ReportTrace with logs and no drawable spans", () => {
         logs={[{ severity: "ERROR", body: "stock reservation failed" }]}
       />,
     );
+
     expect(screen.getByText("Trace (1 log)")).toBeTruthy();
     expect(container.querySelector("li")?.textContent).toBe("ERRORstock reservation failed");
   });

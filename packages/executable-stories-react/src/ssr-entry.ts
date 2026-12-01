@@ -82,9 +82,9 @@ const MERMAID_URL = "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.mi
 
 /** Build the CDN <head> styles + the bottom-of-body init module script. */
 function cdnAssets(syntaxHighlighting: boolean, mermaid: boolean): { head: string; body: string } {
-  const headParts: string[] = [];
-  const imports: string[] = [];
-  const init: string[] = [];
+  const headParts: Array<string> = [];
+  const imports: Array<string> = [];
+  const init: Array<string> = [];
 
   if (syntaxHighlighting) {
     headParts.push(`<link rel="stylesheet" href="${HLJS_CSS_LIGHT}">`);
@@ -93,6 +93,7 @@ function cdnAssets(syntaxHighlighting: boolean, mermaid: boolean): { head: strin
     imports.push(`import hljs from "${HLJS_URL}";`);
     init.push("document.querySelectorAll('pre code').forEach((el) => hljs.highlightElement(el));");
   }
+
   if (mermaid) {
     imports.push(`import mermaid from "${MERMAID_URL}";`);
     init.push("mermaid.initialize({ startOnLoad: false, theme: 'neutral' });");
@@ -102,6 +103,7 @@ function cdnAssets(syntaxHighlighting: boolean, mermaid: boolean): { head: strin
   const body = imports.length
     ? `<script type="module">\n${imports.join("\n")}\n${init.join("\n")}\n</script>`
     : "";
+
   return { head: headParts.join("\n"), body };
 }
 
@@ -156,6 +158,7 @@ export function renderReportToHtml(
   const parsed = unwrapReport(report);
   const rawReport: StoryReport | undefined = parsed.ok ? parsed.data : undefined;
   const interactive = islandScript.length > 0 && rawReport !== undefined;
+
   // Emitted whenever there is a report to emit, not only when the island will
   // hydrate. The JSON is already serialised, so it costs nothing, and it is the
   // difference between a JS-less report an agent can parse and one where the
@@ -164,10 +167,12 @@ export function renderReportToHtml(
     rawReport !== undefined
       ? `<script type="application/json" id="${DATA_ID}">${escapeJsonForScript(JSON.stringify(rawReport))}</script>`
       : "";
+
   const historyScript =
     interactive && scenarioHistory && Object.keys(scenarioHistory).length > 0
       ? `<script type="application/json" id="${HISTORY_ID}">${escapeJsonForScript(JSON.stringify(scenarioHistory))}</script>`
       : "";
+
   const islandTag = interactive ? `<script>${islandScript}</script>` : "";
   // When interactive, the React island OWNS the doc-entry DOM via createRoot.
   // Highlighting + mermaid therefore render inside the React tree (the island
@@ -176,12 +181,15 @@ export function renderReportToHtml(
   // stylesheet (cdn.head) is still required to colour the React-owned tokens.
   const cdnBody = interactive ? "" : cdn.body;
   const architectureAttr = architecture ? ` data-es-architecture="true"` : "";
+
   const shareAttrs = share
     ? ` data-es-share="true"${shareCommand ? ` data-es-share-cmd="${escapeHtml(shareCommand)}"` : ""}`
     : "";
+
   const islandConfigAttrs = interactive
     ? ` data-es-syntax="${syntaxHighlighting ? "true" : "false"}" data-es-mermaid="${mermaid ? "true" : "false"}" data-es-stale-days="${Number.isFinite(staleAfterDays) && staleAfterDays >= 0 ? staleAfterDays : 7}"${shareAttrs}${architectureAttr}`
     : "";
+
   const rootAttrs = interactive
     ? ` id="${ROOT_ID}" data-title="${escapeHtml(title)}"${islandConfigAttrs}`
     : "";

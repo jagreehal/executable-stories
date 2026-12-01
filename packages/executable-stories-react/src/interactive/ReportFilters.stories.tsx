@@ -20,7 +20,8 @@ const TAGS = ["checkout", "payments", "search"];
  */
 function StatefulFilters(props: Partial<ReportFiltersProps>) {
   const [status, setStatus] = useState<StatusFilter>("all");
-  const [activeTags, setActiveTags] = useState<string[]>([]);
+  const [activeTags, setActiveTags] = useState<Array<string>>([]);
+
   return (
     <ReportFilters
       statuses={props.statuses ?? STATUSES}
@@ -41,6 +42,7 @@ const meta: Meta<typeof ReportFilters> = {
   title: "Interactive/ReportFilters",
   component: ReportFilters,
 };
+
 export default meta;
 
 type Story = StoryObj<typeof ReportFilters>;

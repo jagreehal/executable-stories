@@ -22,7 +22,7 @@ function span(
   return { spanId, ...(parentSpanId ? { parentSpanId } : {}), name, status, attributes };
 }
 
-function scenario(name: string, otelSpans?: OtelSpan[]): TestCaseResult {
+function scenario(name: string, otelSpans?: Array<OtelSpan>): TestCaseResult {
   return stubs.testCaseResult({
     sourceFile: "src/checkout.story.test.ts",
     story: stubs.storyMeta({

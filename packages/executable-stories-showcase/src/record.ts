@@ -19,7 +19,7 @@ export interface RecordedCall {
  */
 export function createRecorder() {
   const started = new Map<string, number>();
-  const calls: RecordedCall[] = [];
+  const calls: Array<RecordedCall> = [];
   const pending = new Set<Promise<void>>();
   let next = 0;
 
@@ -92,8 +92,8 @@ export function createRecorder() {
  * Recorded calls as scenario network entries: repeated calls to one endpoint become a
  * `sequence` in request order, or a single `response` when every call answered the same.
  */
-export function toNetwork(calls: RecordedCall[]): NetworkEntry[] {
-  const groups = new Map<string, RecordedCall[]>();
+export function toNetwork(calls: Array<RecordedCall>): Array<NetworkEntry> {
+  const groups = new Map<string, Array<RecordedCall>>();
 
   for (const call of calls.toSorted((a, b) => a.order - b.order)) {
     // Sorted, because replay matches query params in any order.
@@ -108,10 +108,16 @@ export function toNetwork(calls: RecordedCall[]): NetworkEntry[] {
       const same = responses.every((r) => JSON.stringify(r) === JSON.stringify(responses[0]));
       const entry: NetworkEntry = { method: first.method, path: first.path };
 
-      if (Object.keys(first.query).length) entry.query = first.query;
+      if (Object.keys(first.query).length) {
+        entry.query = first.query;
+      }
 
-      if (same) entry.response = responses[0];
-      else entry.sequence = responses;
+      if (same) {
+        entry.response = responses[0];
+      }
+      else {
+        entry.sequence = responses;
+      }
 
       return entry;
     })

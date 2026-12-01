@@ -1,9 +1,18 @@
 import type { ReportDocKv } from "executable-stories-core";
 
 function formatValue(value: unknown): string {
-  if (value === null) return "null";
-  if (typeof value === "string") return value;
-  if (typeof value === "number" || typeof value === "boolean") return String(value);
+  if (value === null) {
+    return "null";
+  }
+
+  if (typeof value === "string") {
+    return value;
+  }
+
+  if (typeof value === "number" || typeof value === "boolean") {
+    return String(value);
+  }
+
   try {
     return JSON.stringify(value);
   } catch {
@@ -17,7 +26,7 @@ function formatValue(value: unknown): string {
  * `ReportDocEntries` groups the runs. Labels take at most 40% of the row and
  * wrap past that, so the value keeps its column on a phone.
  */
-export function DocKv({ entries }: { entries: readonly ReportDocKv[] }) {
+export function DocKv({ entries }: { entries: ReadonlyArray<ReportDocKv> }) {
   return (
     <dl className="my-2 grid grid-cols-[fit-content(40%)_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm">
       {entries.map((entry, i) => (

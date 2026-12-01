@@ -17,7 +17,7 @@ import { byFileDirFor } from "./file-reports";
 
 export interface RunsLifecycleDeps {
   readFile: (filePath: string) => string;
-  listDir: (dir: string) => string[] | undefined;
+  listDir: (dir: string) => Array<string> | undefined;
   removeFile: (filePath: string) => void;
   logger: { warn(msg: string): void };
 }
@@ -35,10 +35,10 @@ export interface RunsStatusReport {
   /** Path of the reports directory, for the reader to go look. */
   directory: string;
   exists: boolean;
-  files: AccumulatedFile[];
+  files: Array<AccumulatedFile>;
   totalScenarios: number;
   /** Reports that could not be parsed. Named, never silently skipped. */
-  unreadable: string[];
+  unreadable: Array<string>;
   /** Human-readable rendering, what the CLI prints. */
   text: string;
 }
@@ -47,35 +47,51 @@ export interface RunsStatusReport {
 function relativeAge(thenMs: number, nowMs: number): string {
   const deltaMs = Math.max(0, nowMs - thenMs);
   const minutes = Math.floor(deltaMs / 60_000);
-  if (minutes < 1) return "just now";
-  if (minutes < 60) return `${minutes} minute${minutes === 1 ? "" : "s"} ago`;
+
+  if (minutes < 1) {
+    return "just now";
+  }
+
+  if (minutes < 60) {
+    return `${minutes} minute${minutes === 1 ? "" : "s"} ago`;
+  }
+
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours} hour${hours === 1 ? "" : "s"} ago`;
+
+  if (hours < 24) {
+    return `${hours} hour${hours === 1 ? "" : "s"} ago`;
+  }
+
   const days = Math.floor(hours / 24);
+
   return `${days} day${days === 1 ? "" : "s"} ago`;
 }
 
 function readFileReports(
   dir: string,
   deps: RunsLifecycleDeps
-): { files: AccumulatedFile[]; unreadable: string[]; names: string[] } {
+): { files: Array<AccumulatedFile>; unreadable: Array<string>; names: Array<string> } {
   const names = (deps.listDir(dir) ?? []).filter((n) => n.endsWith(".json")).sort();
-  const files: AccumulatedFile[] = [];
-  const unreadable: string[] = [];
+  const files: Array<AccumulatedFile> = [];
+  const unreadable: Array<string> = [];
 
   for (const name of names) {
     const filePath = path.posix.join(dir, name);
+
     try {
       const run = JSON.parse(deps.readFile(filePath)) as TestRunResult;
       const testCases = run.testCases ?? [];
       const sourceFile = testCases[0]?.sourceFile;
+
       if (!sourceFile) {
         unreadable.push(filePath);
         continue;
       }
+
       const stamps = testCases
         .map((tc) => tc.lastRunAtMs)
         .filter((ms): ms is number => typeof ms === "number");
+
       files.push({
         sourceFile,
         scenarios: testCases.length,
@@ -88,6 +104,7 @@ function readFileReports(
   }
 
   files.sort((a, b) => a.sourceFile.localeCompare(b.sourceFile));
+
   return { files, unreadable, names };
 }
 
@@ -104,7 +121,8 @@ export function runsStatus(
   const exists = names.length > 0 || unreadable.length > 0;
   const totalScenarios = files.reduce((sum, f) => sum + f.scenarios, 0);
 
-  const lines: string[] = [];
+  const lines: Array<string> = [];
+
   if (!exists) {
     lines.push(
       `No per-file reports in ${directory}.`,
@@ -112,23 +130,31 @@ export function runsStatus(
     );
   } else {
     lines.push(`Reports in ${directory}, one per test source file:`, "");
+
     for (const file of files) {
       const age =
         file.lastRunAtMs === undefined
           ? "age unknown"
           : relativeAge(file.lastRunAtMs, args.nowMs);
+
       const sha = file.lastRunGitSha ? ` @ ${file.lastRunGitSha.slice(0, 8)}` : "";
       const count = `${file.scenarios} scenario${file.scenarios === 1 ? "" : "s"}`;
       lines.push(`  ${file.sourceFile}  ${count}, last ran ${age}${sha}`);
     }
+
     lines.push(
       "",
       `${totalScenarios} scenario${totalScenarios === 1 ? "" : "s"} across ${files.length} file${files.length === 1 ? "" : "s"}.`
     );
+
     if (unreadable.length > 0) {
       lines.push("", "Unreadable, and therefore not in the report:");
-      for (const file of unreadable) lines.push(`  ${file}`);
+
+      for (const file of unreadable) {
+        lines.push(`  ${file}`);
+      }
     }
+
     lines.push(
       "",
       `Combine them with: executable-stories format ${directory} --format html`,
@@ -158,7 +184,9 @@ export function runsReset(
   const directory = byFileDirFor(args.outputDir);
   const names = (deps.listDir(directory) ?? []).filter((n) => n.endsWith(".json"));
 
-  for (const name of names) deps.removeFile(path.posix.join(directory, name));
+  for (const name of names) {
+    deps.removeFile(path.posix.join(directory, name));
+  }
 
   const text =
     names.length === 0

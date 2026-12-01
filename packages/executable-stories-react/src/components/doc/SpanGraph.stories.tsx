@@ -28,6 +28,7 @@ const meta: Meta<typeof MermaidDiagram> = {
   title: "Doc/SpanGraph",
   component: MermaidDiagram,
 };
+
 export default meta;
 
 type Story = StoryObj<typeof MermaidDiagram>;
@@ -41,7 +42,7 @@ const span = (
 ): OtelSpan => ({ spanId, ...(parentSpanId ? { parentSpanId } : {}), name, status, attributes });
 
 /** A checkout suite across an edge service, three services, a queue and two databases. */
-const SUITE: SpanGraphScenario[] = [
+const SUITE: Array<SpanGraphScenario> = [
   {
     id: "guest-checkout-succeeds",
     otelSpans: [
@@ -70,7 +71,7 @@ const SUITE: SpanGraphScenario[] = [
   },
 ];
 
-function diagram(scenarios: SpanGraphScenario[], delta?: SpanGraphDelta) {
+function diagram(scenarios: Array<SpanGraphScenario>, delta?: SpanGraphDelta) {
   return {
     kind: "mermaid" as const,
     phase: "static" as const,

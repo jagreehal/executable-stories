@@ -34,7 +34,7 @@ const CONTAINER_ROLES = new Set([
  * bare containers (`- rowgroup:`), and rows, whose name is every cell's text
  * joined, so hiding a column would otherwise change every row.
  */
-export function ariaLines(snapshot: string): string[] {
+export function ariaLines(snapshot: string): Array<string> {
   return snapshot
     .split("\n")
     .map((l) => l.trim().replace(/^- /, "").replace(/:$/, ""))
@@ -50,38 +50,64 @@ const elementOf = (line: string) => /^\w+ "(?:[^"\\]|\\.)*"/.exec(line)?.[0];
  * states come first because a menu or dialog that opens hides the page behind it from the
  * accessibility tree, and the hundreds of lines that leave with it would bury them.
  */
-export function diffAria(before: string, after: string): AriaChange[] {
+export function diffAria(before: string, after: string): Array<AriaChange> {
   const left = new Map<string, number>();
-  for (const line of ariaLines(before)) left.set(line, (left.get(line) ?? 0) + 1);
-  const added: string[] = [];
+
+  for (const line of ariaLines(before)) {
+    left.set(line, (left.get(line) ?? 0) + 1);
+  }
+
+  const added: Array<string> = [];
+
   for (const line of ariaLines(after)) {
     const n = left.get(line) ?? 0;
-    if (n > 0) left.set(line, n - 1);
-    else added.push(line);
+
+    if (n > 0) {
+      left.set(line, n - 1);
+    }
+    else {
+      added.push(line);
+    }
   }
+
   const removed = ariaLines(before).filter((line) => {
     const n = left.get(line) ?? 0;
-    if (n > 0) left.set(line, n - 1);
+
+    if (n > 0) {
+      left.set(line, n - 1);
+    }
+
     return n > 0;
   });
 
-  const changed: AriaChange[] = [];
-  const appeared: AriaChange[] = [];
+  const changed: Array<AriaChange> = [];
+  const appeared: Array<AriaChange> = [];
+
   for (const line of added) {
     const element = elementOf(line);
     const i = element === undefined ? -1 : removed.findIndex((r) => elementOf(r) === element);
-    if (i >= 0) changed.push({ kind: "changed", before: removed.splice(i, 1)[0]!, after: line });
-    else appeared.push({ kind: "added", line });
+
+    if (i >= 0) {
+      changed.push({ kind: "changed", before: removed.splice(i, 1)[0]!, after: line });
+    }
+    else {
+      appeared.push({ kind: "added", line });
+    }
   }
+
   return [...changed, ...appeared, ...removed.map((line): AriaChange => ({ kind: "removed", line }))];
 }
 
 /** One-liners for a change list: `+ link "Amber Bloom"`, `− columnheader "Composer"`, `checkbox "Composer" [checked] → checkbox "Composer"`. Past `max`, a count of the rest. */
-export function summarizeAriaChanges(changes: AriaChange[], max = 20): string[] {
+export function summarizeAriaChanges(changes: Array<AriaChange>, max = 20): Array<string> {
   const lines = changes.slice(0, max).map((c) =>
     c.kind === "added" ? `+ ${c.line}` : c.kind === "removed" ? `− ${c.line}` : `${c.before} → ${c.after}`,
   );
-  if (changes.length > max) lines.push(`… and ${changes.length - max} more`);
+
+  if (changes.length > max) {
+    lines.push(`… and ${changes.length - max} more`);
+  }
+
   return lines;
 }
 
@@ -94,13 +120,14 @@ export interface ScreenFrame {
   alt?: string;
   aria: string;
   /** Changes since the previous screenshot that recorded one; absent on the first. */
-  changes?: AriaChange[];
+  changes?: Array<AriaChange>;
 }
 
 /** Every screenshot that recorded its screen, in order, each with its changes since the last. */
-export function screenFrames(steps: { text: string; docs?: DocEntry[] }[]): ScreenFrame[] {
-  const frames: ScreenFrame[] = [];
-  const walk = (docs: DocEntry[], stepIndex: number, step: string) => {
+export function screenFrames(steps: Array<{ text: string; docs?: Array<DocEntry> }>): Array<ScreenFrame> {
+  const frames: Array<ScreenFrame> = [];
+
+  const walk = (docs: Array<DocEntry>, stepIndex: number, step: string) => {
     for (const doc of docs) {
       if (doc.kind === "screenshot" && doc.aria !== undefined) {
         const previous = frames.at(-1);
@@ -112,9 +139,14 @@ export function screenFrames(steps: { text: string; docs?: DocEntry[] }[]): Scre
           ...(previous && { changes: diffAria(previous.aria, doc.aria) }),
         });
       }
-      if (doc.children) walk(doc.children, stepIndex, step);
+
+      if (doc.children) {
+        walk(doc.children, stepIndex, step);
+      }
     }
   };
+
   steps.forEach((s, i) => walk(s.docs ?? [], i, s.text));
+
   return frames;
 }

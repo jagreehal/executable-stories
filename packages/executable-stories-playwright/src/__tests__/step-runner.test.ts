@@ -23,7 +23,6 @@ test.describe('isAsyncFunction', () => {
   });
 
   test('returns true for async functions with params', () => {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     expect(isAsyncFunction(async ({ page }: { page: unknown }) => {})).toBe(true);
   });
 
@@ -80,7 +79,7 @@ test.describe('runStep', () => {
   });
 
   test('calls page.screencast.showChapter() before the body runs', async () => {
-    const callOrder: string[] = [];
+    const callOrder: Array<string> = [];
 
     const mockPage = {
       screencast: {
@@ -144,6 +143,7 @@ test.describe('runStep', () => {
 
   test('does not retry the body when the body itself throws inside tracing.group', async () => {
     let calls = 0;
+
     const mockContext = {
       tracing: {
         group: async <T>(_label: string, fn: () => Promise<T>): Promise<T> => {
@@ -173,15 +173,18 @@ test.describe('runStep', () => {
   });
 
   test('derives context from page.context() when context fixture absent', async () => {
-    const tracingCalls: string[] = [];
+    const tracingCalls: Array<string> = [];
+
     const fakeContext = {
       tracing: {
         group: async <T>(label: string, fn: () => Promise<T>): Promise<T> => {
           tracingCalls.push(label);
+
           return fn();
         },
       },
     };
+
     const mockPage = {
       context: () => fakeContext,
     };
@@ -192,12 +195,13 @@ test.describe('runStep', () => {
   });
 
   test('uses context.tracing.group() when tracing is recording', async () => {
-    const tracingCalls: string[] = [];
+    const tracingCalls: Array<string> = [];
 
     const mockContext = {
       tracing: {
         group: async <T>(label: string, fn: () => Promise<T>): Promise<T> => {
           tracingCalls.push(label);
+
           return fn();
         },
       },
@@ -213,7 +217,7 @@ test.describe('runStep', () => {
   });
 
   test('all three integrations work together', async () => {
-    const callOrder: string[] = [];
+    const callOrder: Array<string> = [];
 
     const mockPage = {
       screencast: {
@@ -228,6 +232,7 @@ test.describe('runStep', () => {
       tracing: {
         group: async <T>(label: string, fn: () => Promise<T>): Promise<T> => {
           callOrder.push(`tracing:${label}`);
+
           return fn();
         },
       },
@@ -237,6 +242,7 @@ test.describe('runStep', () => {
       'When: everything works together',
       async () => {
         callOrder.push('body');
+
         return 'done';
       },
       { page: mockPage },

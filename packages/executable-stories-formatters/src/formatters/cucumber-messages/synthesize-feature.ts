@@ -28,7 +28,7 @@ export interface SynthesizedFeature {
   /** Extracted feature name */
   featureName: string;
   /** Feature-level tags (union of all scenario tags) */
-  featureTags: string[];
+  featureTags: Array<string>;
 }
 
 /**
@@ -37,7 +37,7 @@ export interface SynthesizedFeature {
  * Uses the first element of the first titlePath, or derives from the URI.
  */
 export function extractFeatureName(
-  testCases: TestCaseResult[],
+  testCases: Array<TestCaseResult>,
   uri: string
 ): string {
   for (const tc of testCases) {
@@ -45,8 +45,10 @@ export function extractFeatureName(
       return tc.titlePath[0];
     }
   }
+
   // Fallback: derive from filename
   const basename = uri.replace(/^.*[\\/]/, "").replace(/\.[^.]+$/, "");
+
   return basename
     .replace(/[-_]+/g, " ")
     .replace(/\b\w/g, (c) => c.toUpperCase());
@@ -57,20 +59,23 @@ export function extractFeatureName(
  */
 export function synthesizeFeature(
   uri: string,
-  testCases: TestCaseResult[]
+  testCases: Array<TestCaseResult>
 ): SynthesizedFeature {
   const featureName = extractFeatureName(testCases, uri);
 
   // Collect feature-level tags (union of all scenario tags)
   const featureTagSet = new Set<string>();
+
   for (const tc of testCases) {
     for (const tag of tc.tags) {
       featureTagSet.add(tag);
     }
   }
+
   const featureTags = [...featureTagSet].sort();
 
-  const lines: string[] = [];
+  const lines: Array<string> = [];
+
   const lineMap: LineMap = {
     featureLine: 0,
     scenarios: new Map(),
@@ -112,6 +117,7 @@ export function synthesizeFeature(
 
     // Steps
     const stepLines = new Map<number, number>();
+
     for (let i = 0; i < tc.story.steps.length; i++) {
       const step = tc.story.steps[i];
       stepLines.set(i, currentLine);

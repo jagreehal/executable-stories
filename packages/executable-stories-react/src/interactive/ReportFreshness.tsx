@@ -25,12 +25,17 @@ export interface ReportFreshnessProps {
 export function ReportFreshness({ lastRunMs, ciUrl, staleAfterDays, nowMs }: ReportFreshnessProps) {
   const [now, setNow] = useState<number | undefined>(nowMs);
   useEffect(() => {
-    if (nowMs === undefined) setNow(Date.now());
+    if (nowMs === undefined) {
+      setNow(Date.now());
+    }
   }, [nowMs]);
 
-  if (lastRunMs === undefined || now === undefined) return null;
+  if (lastRunMs === undefined || now === undefined) {
+    return null;
+  }
 
   const age = formatRelativeAge(lastRunMs, now);
+
   const runLink = ciUrl ? (
     <a
       href={ciUrl}

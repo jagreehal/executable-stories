@@ -14,6 +14,7 @@ import { reportFixture } from "../test/fixtures";
 const meta: Meta = {
   title: "Report/Shell",
 };
+
 export default meta;
 
 // ReportTitleBlock renders ReportSummary + ReportMeta, both of which read from

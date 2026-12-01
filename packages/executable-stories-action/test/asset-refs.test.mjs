@@ -16,6 +16,7 @@ describe("rewriteReferences", () => {
     // substituted for "assets/a.png", so a second pass nests one URL in the
     // other. No ordering avoids it — only matching positions once.
     const markdown = "![A](assets/a.png)\n![B](a.png)\n";
+
     const out = rewriteReferences(markdown, {
       "assets/a.png": "https://raw.test/o/r/sha/pr-1/001-a.png",
       "a.png": "https://raw.test/o/r/sha/pr-1/002-a.png",
@@ -33,6 +34,7 @@ describe("rewriteReferences", () => {
     const out = rewriteReferences("![X](run.webm)\n", {
       "run.webm": "https://raw.test/pr-1/run.webm",
     });
+
     assert.equal(out, "![X](https://raw.test/pr-1/run.webm)\n");
   });
 
@@ -41,6 +43,7 @@ describe("rewriteReferences", () => {
       '<video controls preload="metadata" class="doc-video">\n  <source src="assets/run.webm" />\n</video>\n',
       { "assets/run.webm": "https://raw.test/run.webm" }
     );
+
     assert.match(out, /<source src="https:\/\/raw\.test\/run\.webm" \/>/);
     assert.match(out, /class="doc-video"/);
   });
@@ -60,6 +63,7 @@ describe("rewriteReferences", () => {
   it("finds the same references the rewriter acts on", () => {
     const markdown =
       '![Shot](assets/a.png)\n<video src="b.mp4"></video>\n<source src="c.webm" />\n';
+
     assert.deepEqual([...findReferences(markdown).keys()], [
       "assets/a.png",
       "b.mp4",

@@ -23,12 +23,17 @@ export interface TraceRow extends NormalizedSpan {
 const VALID = new Set(["ok", "error", "unset"]);
 const safeStatus = (s: string): NormalizedSpan["status"] => (VALID.has(s) ? (s as NormalizedSpan["status"]) : "unset");
 
-export function normalizeSpans(spans: readonly OtelSpan[]): NormalizedSpan[] {
-  const out: NormalizedSpan[] = [];
+export function normalizeSpans(spans: ReadonlyArray<OtelSpan>): Array<NormalizedSpan> {
+  const out: Array<NormalizedSpan> = [];
+
   for (const span of spans) {
-    if (!span || typeof span.spanId !== "string" || typeof span.name !== "string") continue;
+    if (!span || typeof span.spanId !== "string" || typeof span.name !== "string") {
+      continue;
+    }
+
     let startTimeMs: number;
     let durationMs: number;
+
     if (span.startTimeMs != null && span.durationMs != null) {
       startTimeMs = span.startTimeMs;
       durationMs = span.durationMs;
@@ -38,8 +43,13 @@ export function normalizeSpans(spans: readonly OtelSpan[]): NormalizedSpan[] {
     } else {
       continue;
     }
+
     durationMs = Math.max(0, durationMs);
-    if (!isFinite(startTimeMs) || !isFinite(durationMs)) continue;
+
+    if (!isFinite(startTimeMs) || !isFinite(durationMs)) {
+      continue;
+    }
+
     out.push({
       spanId: span.spanId,
       parentSpanId: span.parentSpanId,
@@ -50,49 +60,83 @@ export function normalizeSpans(spans: readonly OtelSpan[]): NormalizedSpan[] {
       statusMessage: span.statusMessage,
     });
   }
+
   return out;
 }
 
 /** Flatten spans into rows in tree order with a depth, parent before children. */
-export function toTraceRows(spans: readonly OtelSpan[]): TraceRow[] {
+export function toTraceRows(spans: ReadonlyArray<OtelSpan>): Array<TraceRow> {
   const normalized = normalizeSpans(spans);
-  if (normalized.length === 0) return [];
+
+  if (normalized.length === 0) {
+    return [];
+  }
 
   interface Node {
     span: NormalizedSpan;
-    children: Node[];
+    children: Array<Node>;
     depth: number;
   }
+
   const byId = new Map<string, Node>();
+
   for (const span of normalized) {
     let key = span.spanId;
     let suffix = 2;
-    while (byId.has(key)) key = `${span.spanId}__dup${suffix++}`;
+
+    while (byId.has(key)) {
+      key = `${span.spanId}__dup${suffix++}`;
+    }
+
     byId.set(key, { span: { ...span, spanId: key }, children: [], depth: 0 });
   }
 
-  const roots: Node[] = [];
+  const roots: Array<Node> = [];
+
   for (const node of byId.values()) {
     const parent = node.span.parentSpanId ? byId.get(node.span.parentSpanId) : undefined;
-    if (parent && parent !== node) parent.children.push(node);
-    else roots.push(node);
+
+    if (parent && parent !== node) {
+      parent.children.push(node);
+    }
+    else {
+      roots.push(node);
+    }
   }
-  for (const node of byId.values()) node.children.sort((a, b) => a.span.startTimeMs - b.span.startTimeMs);
+
+  for (const node of byId.values()) {
+    node.children.sort((a, b) => a.span.startTimeMs - b.span.startTimeMs);
+  }
+
   roots.sort((a, b) => a.span.startTimeMs - b.span.startTimeMs);
 
-  const rows: TraceRow[] = [];
+  const rows: Array<TraceRow> = [];
   const seen = new Set<string>();
+
   const walk = (node: Node, depth: number): void => {
-    if (seen.has(node.span.spanId)) return;
+    if (seen.has(node.span.spanId)) {
+      return;
+    }
+
     seen.add(node.span.spanId);
     rows.push({ ...node.span, depth });
-    for (const child of node.children) walk(child, depth + 1);
+
+    for (const child of node.children) {
+      walk(child, depth + 1);
+    }
   };
-  for (const root of roots) walk(root, 0);
+
+  for (const root of roots) {
+    walk(root, 0);
+  }
+
   // Orphans from cycles: promote to depth 0.
   for (const node of byId.values()) {
-    if (!seen.has(node.span.spanId)) walk(node, 0);
+    if (!seen.has(node.span.spanId)) {
+      walk(node, 0);
+    }
   }
+
   return rows;
 }
 
@@ -101,13 +145,16 @@ export interface TraceWindow {
   totalMs: number;
 }
 
-export function traceWindow(rows: readonly TraceRow[]): TraceWindow {
+export function traceWindow(rows: ReadonlyArray<TraceRow>): TraceWindow {
   let min = Infinity;
   let max = -Infinity;
+
   for (const r of rows) {
     min = Math.min(min, r.startTimeMs);
     max = Math.max(max, r.startTimeMs + r.durationMs);
   }
+
   const total = max - min;
+
   return { minStartMs: isFinite(min) ? min : 0, totalMs: total > 0 ? total : 1 };
 }

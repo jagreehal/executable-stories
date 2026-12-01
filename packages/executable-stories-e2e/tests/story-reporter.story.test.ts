@@ -10,6 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { phraseStep, storyReporter, toRawRun, type Marker } from '../src/index';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
+
 const CLI = join(
   HERE,
   '../node_modules/executable-stories-formatters/dist/cli.js',
@@ -23,6 +24,7 @@ const fixture = JSON.parse(
 ) as Report;
 
 type Result = Report['run']['results'][number];
+
 type Step = Result['attempts'][number]['steps'][number];
 
 function step(
@@ -123,11 +125,13 @@ describe('e2e report-1 to RawRun', () => {
   it('maps each test result to a scenario with keyworded steps', ({ task }) => {
     story.init(task);
     story.given('an e2e report with a describe-nested web test');
+
     const raw = toRawRun({
       report,
       projectRoot: '/project',
       artifactsRoot: '/project/.e2e/artifacts',
     });
+
     const tc = raw.testCases.find((t) => t.externalId === 'cccc')!;
 
     story.then('the describe becomes the suite path and the tags carry over');
@@ -166,7 +170,8 @@ describe('e2e report-1 to RawRun', () => {
   }) => {
     story.init(task);
     story.given('the step records e2e writes for non-agent steps');
-    const cases: [api: string, label: string, text: string][] = [
+
+    const cases: Array<[api: string, label: string, text: string]> = [
       ['app.open', '/settings', 'open /settings'],
       [
         'locator.click',
@@ -206,9 +211,12 @@ describe('e2e report-1 to RawRun', () => {
       ],
       ['screen.tapAt', '120,40', 'screen.tapAt 120,40'],
     ];
+
     story.then('each reads as words, and anything else stays as recorded');
-    for (const [api, label, text] of cases)
+
+    for (const [api, label, text] of cases) {
       expect(phraseStep(api, label)).toBe(text);
+    }
   });
 
   it('groups e2e steps under the story markers the test called', ({ task }) => {
@@ -216,7 +224,8 @@ describe('e2e report-1 to RawRun', () => {
     story.given('a test that marked its steps with story.given/when/then');
     const file = '/project/tests/checkout.e2e.ts';
     const at = (ms: number): number => T0 + ms;
-    const markers: Marker[] = [
+
+    const markers: Array<Marker> = [
       {
         keyword: 'Given',
         text: 'a shopper on the store',
@@ -250,12 +259,14 @@ describe('e2e report-1 to RawRun', () => {
     ];
 
     story.when('the reporter maps the run');
+
     const raw = toRawRun({
       report,
       projectRoot: '/project',
       artifactsRoot: '/a',
       markers,
     });
+
     const tc = raw.testCases.find((t) => t.externalId === 'cccc')!;
 
     story.then(
@@ -298,6 +309,7 @@ describe('e2e report-1 to RawRun', () => {
       'a serial group whose second member starts five seconds after the group',
     );
     const file = 'tests/serial.e2e.ts';
+
     const member = (id: string, line: number): Result => ({
       ...fixture.run.results[0]!,
       id,
@@ -309,12 +321,14 @@ describe('e2e report-1 to RawRun', () => {
       attempts: [],
       status: 'passed',
     });
+
     const groupStep = (id: string, startMs: number, label: string): Step => ({
       ...step(0, 'assertion', 'expect.toBeVisible', label),
       id,
       source: { file, line: 0, column: 1 },
       startedAt: new Date(T0 + startMs).toISOString(),
     });
+
     const group = {
       id: 'g1',
       attempts: [
@@ -352,6 +366,7 @@ describe('e2e report-1 to RawRun', () => {
         },
       ],
     } as unknown as Report['run']['serialGroups'][number];
+
     const serialReport: Report = {
       ...fixture,
       run: {
@@ -360,7 +375,8 @@ describe('e2e report-1 to RawRun', () => {
         serialGroups: [group],
       },
     };
-    const markers: Marker[] = [
+
+    const markers: Array<Marker> = [
       {
         keyword: 'Then',
         text: 'the second page shows Two',
@@ -371,6 +387,7 @@ describe('e2e report-1 to RawRun', () => {
     ];
 
     story.when('the reporter maps the run');
+
     const raw = toRawRun({
       report: serialReport,
       projectRoot: '/project',
@@ -392,6 +409,7 @@ describe('e2e report-1 to RawRun', () => {
       'Given, an action, Then and an assertion all inside one millisecond',
     );
     const file = 'tests/fast.e2e.ts';
+
     const fast = (
       index: number,
       kind: Step['kind'],
@@ -405,6 +423,7 @@ describe('e2e report-1 to RawRun', () => {
       source: { file, line, column },
       startedAt: new Date(T0).toISOString(),
     });
+
     const result: Result = {
       ...fixture.run.results[0]!,
       id: 'fast',
@@ -432,7 +451,8 @@ describe('e2e report-1 to RawRun', () => {
         },
       ],
     };
-    const markers: Marker[] = [
+
+    const markers: Array<Marker> = [
       {
         keyword: 'Given',
         text: 'the page is open',
@@ -452,6 +472,7 @@ describe('e2e report-1 to RawRun', () => {
     ];
 
     story.when('the reporter maps the run');
+
     const raw = toRawRun({
       report: { ...fixture, run: { ...fixture.run, results: [result] } },
       projectRoot: '/project',
@@ -479,6 +500,7 @@ describe('e2e report-1 to RawRun', () => {
       'a Then marker whose check is a plain value matcher, which e2e does not record as a step',
     );
     const file = 'tests/value.e2e.ts';
+
     const result: Result = {
       ...fixture.run.results[0]!,
       id: 'value',
@@ -499,7 +521,8 @@ describe('e2e report-1 to RawRun', () => {
         },
       ],
     };
-    const markers: Marker[] = [
+
+    const markers: Array<Marker> = [
       {
         keyword: 'Given',
         text: 'the page is open',
@@ -518,6 +541,7 @@ describe('e2e report-1 to RawRun', () => {
     ];
 
     story.when('the reporter maps the run');
+
     const raw = toRawRun({
       report: { ...fixture, run: { ...fixture.run, results: [result] } },
       projectRoot: '/project',
@@ -539,6 +563,7 @@ describe('e2e report-1 to RawRun', () => {
     story.given('an act the agent explained and an assert that failed');
     const why = 'Pressed Increment twice; the counter read 2.';
     const denial = 'No button labelled Decrement is on the page.';
+
     const result: Result = {
       ...fixture.run.results[0]!,
       id: 'explained',
@@ -573,6 +598,7 @@ describe('e2e report-1 to RawRun', () => {
     };
 
     story.when('the reporter maps the run');
+
     const raw = toRawRun({
       report: { ...fixture, run: { ...fixture.run, results: [result] } },
       projectRoot: '/project',
@@ -592,11 +618,13 @@ describe('e2e report-1 to RawRun', () => {
     task,
   }) => {
     story.init(task);
+
     const raw = toRawRun({
       report,
       projectRoot: '/project',
       artifactsRoot: '/project/.e2e/artifacts',
     });
+
     const byId = new Map(raw.testCases.map((t) => [t.externalId, t]));
     const tc = byId.get('cccc')!;
 
@@ -654,6 +682,7 @@ describe('e2e report-1 to RawRun', () => {
       'an e2e 0.19 attempt with a failed toHaveScreenshot, app log lines and a skip after a soft failure',
     );
     const attempt = checkout.attempts[1]!;
+
     const shot = (
       n: number,
       name: string,
@@ -665,6 +694,7 @@ describe('e2e report-1 to RawRun', () => {
       redaction: 'complete',
       producer: { kind: 'step', stepId: 'attempt-c:3' },
     });
+
     const visual: Result = {
       ...checkout,
       id: 'vvvv',
@@ -706,12 +736,14 @@ describe('e2e report-1 to RawRun', () => {
         },
       ],
     };
+
     const raw = toRawRun({
       report: { ...fixture, run: { ...fixture.run, results: [visual] } },
       projectRoot: '/project',
       artifactsRoot: '/project/.e2e/results',
       traces: new Map([['vvvv', '.e2e/results/checkout-vvvv/trace.md']]),
     });
+
     const tc = raw.testCases[0]!;
 
     story.then(
@@ -769,6 +801,7 @@ describe('e2e report-1 to RawRun', () => {
     story.init(task);
     story.given('an e2e run finished in a project');
     const projectRoot = mkdtempSync(join(tmpdir(), 'es-e2e-'));
+
     const run = {
       report,
       status: report.run.status,
@@ -780,17 +813,21 @@ describe('e2e report-1 to RawRun', () => {
     } as FinishedRun;
 
     story.when('the story reporter handles onRunFinished');
+
     const rows = await storyReporter().onRunFinished!(
       run,
       new AbortController().signal,
     );
+
     expect(rows).toEqual([
       { label: 'Stories', text: join('.executable-stories', 'raw-run.json') },
     ]);
     const rawRunPath = join(projectRoot, '.executable-stories/raw-run.json');
+
     const written = JSON.parse(readFileSync(rawRunPath, 'utf8')) as RawRun & {
       schemaVersion: number;
     };
+
     expect(written.schemaVersion).toBe(1);
 
     story.then('the CLI accepts it against the raw-run schema');
@@ -828,6 +865,7 @@ describe('e2e report-1 to RawRun', () => {
     story.init(task);
     story.given('an e2e explore run, which records findings and no tests');
     const projectRoot = mkdtempSync(join(tmpdir(), 'es-e2e-explore-'));
+
     const exploreReport: Report = {
       ...fixture,
       run: {
@@ -842,6 +880,7 @@ describe('e2e report-1 to RawRun', () => {
         },
       },
     };
+
     const run = {
       report: exploreReport,
       status: exploreReport.run.status,
@@ -853,6 +892,7 @@ describe('e2e report-1 to RawRun', () => {
     } as FinishedRun;
 
     story.when('the story reporter handles onRunFinished');
+
     const rows = await storyReporter().onRunFinished!(
       run,
       new AbortController().signal,
@@ -869,10 +909,12 @@ describe('e2e report-1 to RawRun', () => {
     story.init(task);
     story.given('a run whose engine failed before any test ran');
     const projectRoot = mkdtempSync(join(tmpdir(), 'es-e2e-empty-'));
+
     const emptyReport: Report = {
       ...fixture,
       run: { ...fixture.run, results: [] },
     };
+
     const run = {
       report: emptyReport,
       status: emptyReport.run.status,
@@ -884,6 +926,7 @@ describe('e2e report-1 to RawRun', () => {
     } as FinishedRun;
 
     story.when('the story reporter handles onRunFinished');
+
     const rows = await storyReporter().onRunFinished!(
       run,
       new AbortController().signal,

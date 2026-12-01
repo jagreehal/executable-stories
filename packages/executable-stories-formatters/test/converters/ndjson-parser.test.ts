@@ -213,6 +213,7 @@ describe("parseNdjson", () => {
           }),
         ],
       });
+
       const run = canonicalizeRun(raw);
       const ndjson = formatter.formatToString(run);
 
@@ -232,6 +233,7 @@ describe("parseNdjson", () => {
       const noSynthetics = new CucumberMessagesFormatter({
         includeSynthetics: false,
       });
+
       const raw = createRawRun();
       const run = canonicalizeRun(raw);
       const ndjson = noSynthetics.formatToString(run);
@@ -290,6 +292,7 @@ describe("DocString/DataTable round-trip", () => {
         }),
       ],
     });
+
     const run = canonicalizeRun(raw);
     const ndjson = formatter.formatToString(run);
     const parsed = parseNdjson(ndjson);
@@ -333,6 +336,7 @@ describe("DocString/DataTable round-trip", () => {
         }),
       ],
     });
+
     const run = canonicalizeRun(raw);
     const ndjson = formatter.formatToString(run);
     const parsed = parseNdjson(ndjson);
@@ -375,6 +379,7 @@ describe("DocString/DataTable round-trip", () => {
         }),
       ],
     });
+
     const run = canonicalizeRun(raw);
     const ndjson = formatter.formatToString(run);
     const parsed = parseNdjson(ndjson);
@@ -412,6 +417,7 @@ describe("DocString/DataTable round-trip", () => {
         }),
       ],
     });
+
     const run = canonicalizeRun(raw);
     const ndjson = formatter.formatToString(run);
     const parsed = parseNdjson(ndjson);
@@ -450,6 +456,7 @@ describe("retry/attempt round-trip", () => {
       { attempt: 0, status: "failed", durationMs: 100, errorMessage: "First attempt failed" },
       { attempt: 1, status: "passed", durationMs: 150 },
     ];
+
     return run;
   }
 
@@ -546,6 +553,7 @@ describe("round-trip: TestRunResult → NDJSON → TestRunResult → HTML", () =
       const originalNames = originalRun.testCases
         .map((tc) => tc.story.scenario)
         .sort();
+
       const parsedNames = parsedRun.testCases
         .map((tc) => tc.story.scenario)
         .sort();
@@ -559,11 +567,13 @@ describe("round-trip: TestRunResult → NDJSON → TestRunResult → HTML", () =
       const ndjson = messagesFormatter.formatToString(originalRun);
       const parsedRun = parseNdjson(ndjson);
 
-      const countStatuses = (tcs: { status: string }[]) => {
+      const countStatuses = (tcs: Array<{ status: string }>) => {
         const counts: Record<string, number> = {};
+
         for (const tc of tcs) {
           counts[tc.status] = (counts[tc.status] ?? 0) + 1;
         }
+
         return counts;
       };
 
@@ -580,9 +590,11 @@ describe("round-trip: TestRunResult → NDJSON → TestRunResult → HTML", () =
 
       for (let i = 0; i < originalRun.testCases.length; i++) {
         const originalName = originalRun.testCases[i].story.scenario;
+
         const parsedTc = parsedRun.testCases.find(
           (tc) => tc.story.scenario === originalName
         );
+
         expect(parsedTc).toBeDefined();
         expect(parsedTc!.story.steps.length).toBe(
           originalRun.testCases[i].story.steps.length
@@ -599,6 +611,7 @@ describe("round-trip: TestRunResult → NDJSON → TestRunResult → HTML", () =
       const originalTexts = originalRun.testCases[0].story.steps.map(
         (s) => s.text
       );
+
       const parsedTexts = parsedRun.testCases[0].story.steps.map(
         (s) => s.text
       );
@@ -615,6 +628,7 @@ describe("round-trip: TestRunResult → NDJSON → TestRunResult → HTML", () =
       const originalFiles = new Set(
         originalRun.testCases.map((tc) => tc.sourceFile)
       );
+
       const parsedFiles = new Set(
         parsedRun.testCases.map((tc) => tc.sourceFile)
       );
@@ -643,6 +657,7 @@ describe("round-trip: TestRunResult → NDJSON → TestRunResult → HTML", () =
           }),
         ],
       });
+
       const originalRun = canonicalizeRun(raw);
       const ndjson = messagesFormatter.formatToString(originalRun);
       const parsedRun = parseNdjson(ndjson);
@@ -676,6 +691,7 @@ describe("round-trip: TestRunResult → NDJSON → TestRunResult → HTML", () =
       const hasStep = originalRun.testCases[0].story.steps.some((s) =>
         html.includes(s.text)
       );
+
       expect(hasStep).toBe(true);
     });
   });

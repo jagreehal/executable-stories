@@ -65,12 +65,12 @@ export interface Connection<T extends Serializable> {
 
 export interface StartOptions {
   /** Scenario objects, e.g. `import.meta.glob<ScenarioInput>('./scenarios/*.json')`, or built in code. */
-  scenarios: ScenarioInput[];
+  scenarios: Array<ScenarioInput>;
   /** Scenario to use when the URL names none. Omit to leave the app untouched. */
   defaultScenario?: string;
   /** Adapters available before render. Components can `connect` more later. */
-  adapters?: Adapter<unknown>[];
-  rules?: ScenarioRule[];
+  adapters?: Array<Adapter<unknown>>;
+  rules?: Array<ScenarioRule>;
   /**
    * Open inline share links (`#scenario-data=...`). Anyone can write one, and it fakes API
    * responses for whoever opens it, so by default they only open on localhost.
@@ -91,18 +91,18 @@ export interface StartOptions {
    * Requests that may reach the real network in strict mode (URL substring or RegExp),
    * e.g. images from a CDN or a maps API the screen needs.
    */
-  allow?: (string | RegExp)[];
+  allow?: Array<string | RegExp>;
   /**
    * Requests the scenario doesn't care about, such as analytics, error reporting and captcha
    * checks (URL substring or RegExp). They are never reported as unhandled, and in strict mode
    * they get an empty 204 instead of a 501, so SDKs don't log errors or retry.
    */
-  ignore?: (string | RegExp)[];
+  ignore?: Array<string | RegExp>;
   /**
    * MSW handlers a scenario can use by name with `"handlers": ["name"]`, e.g. the ones your
    * unit tests already use. They answer after the scenario's `network` entries.
    */
-  handlers?: Record<string, RequestHandler | RequestHandler[]>;
+  handlers?: Record<string, RequestHandler | Array<RequestHandler>>;
   /**
    * Called after an in-place switch changes network fixtures, so the app refetches,
    * e.g. `() => queryClient.resetQueries()`. Without it, such switches reload the page.
@@ -143,15 +143,15 @@ export interface ScenarioSession {
   resolved: Scenario | null;
   strict: boolean;
   /** Non-asset requests no scenario entry matched (live list). */
-  unhandled: string[];
+  unhandled: Array<string>;
   /** Whether real responses are being recorded (`record` or `?scenario-record`). */
   recording: boolean;
   /** Real responses recorded so far, as network entries. Await `settleRecording()` first for all of them. */
-  recorded(): NetworkEntry[];
+  recorded(): Array<NetworkEntry>;
   /** Resolves once every recorded response body has been read. */
   settleRecording(): Promise<void>;
   /** Keys of connected adapters. */
-  keys(): string[];
+  keys(): Array<string>;
   /** The connected adapter's current state, as JSON. */
   read(key: string): Json | undefined;
   /** Validate and apply state to a connected adapter now, without changing scenario. */
@@ -194,7 +194,10 @@ function bind<T>(adapter: Adapter<T>): Bound {
     inPlace: adapter.inPlace !== false,
     fromLinks: adapter.fromLinks !== false,
     decode(state, scenario) {
-      if (adapter.schema === undefined) return () => adapter.apply(state);
+      if (adapter.schema === undefined) {
+        return () => adapter.apply(state);
+      }
+
       const parsed = adapter.schema.safeParse(state);
 
       if (!parsed.success) {
@@ -234,7 +237,7 @@ export interface ReadyReport {
   visible?: boolean;
   error?: string;
   /** Distinctive selectors on the page now, best first. */
-  suggestions: string[];
+  suggestions: Array<string>;
 }
 
 declare global {
@@ -264,7 +267,7 @@ export async function startScenarios(options: StartOptions): Promise<ScenarioSes
   const catalog = createCatalog(options.scenarios, { rules: options.rules });
   const url = new URL(location.href);
   const selection = select(url, options.defaultScenario, options.allowLinks ?? LOOPBACK.has(url.hostname));
-  const unhandled: string[] = [];
+  const unhandled: Array<string> = [];
   globalThis.executableStoriesShowcaseUnhandled = unhandled;
 
   const connected = new Map<string, Connected>();
@@ -286,7 +289,9 @@ export async function startScenarios(options: StartOptions): Promise<ScenarioSes
   let stopListening: (() => void) | null = null;
 
   const listen = (target: MswWorker) => {
-    if (!session.recording || stopListening) return;
+    if (!session.recording || stopListening) {
+      return;
+    }
 
     if (!target.events) {
       console.warn('[executable-stories-showcase] recording needs a worker with `events`');
@@ -340,11 +345,13 @@ export async function startScenarios(options: StartOptions): Promise<ScenarioSes
   let fromLink = false;
 
   /** Validate every adapter's state up front, so nothing changes if any of it is invalid. */
-  const prepareStates = (resolved: Scenario, adapters: Bound[], link = fromLink) =>
+  const prepareStates = (resolved: Scenario, adapters: Array<Bound>, link = fromLink) =>
     adapters.flatMap((adapter) => {
       const state = resolved.state?.[adapter.key];
 
-      if (state === undefined) return [];
+      if (state === undefined) {
+        return [];
+      }
 
       if (link && !adapter.fromLinks) {
         console.warn(`[executable-stories-showcase] ignored state.${adapter.key}: a link can't set it`);
@@ -358,7 +365,10 @@ export async function startScenarios(options: StartOptions): Promise<ScenarioSes
   const applyPrepared = async (prepared: ReturnType<typeof prepareStates>) => {
     for (const apply of prepared) {
       // Destroyed while an earlier adapter was applying: leave the rest untouched.
-      if (destroyed) return;
+      if (destroyed) {
+        return;
+      }
+
       await apply();
     }
   };
@@ -367,10 +377,15 @@ export async function startScenarios(options: StartOptions): Promise<ScenarioSes
 
   // MSW loads only when a scenario mocks the network or strict mode needs a catch-all.
   const setNetwork = async (resolved: Scenario) => {
-    if (!mocks(resolved) && !session.strict && !session.recording && !worker) return;
+    if (!mocks(resolved) && !session.strict && !session.recording && !worker) {
+      return;
+    }
+
     const [{ toHandlers }, msw] = await Promise.all([import('./network.js'), import('msw')]);
 
-    if (destroyed) return;
+    if (destroyed) {
+      return;
+    }
 
     const fallback = msw.http.all('*', ({ request }) => {
       const { pathname } = new URL(request.url);
@@ -391,7 +406,10 @@ export async function startScenarios(options: StartOptions): Promise<ScenarioSes
       unhandled.push(label);
       emit();
 
-      if (!session.strict) return msw.passthrough();
+      if (!session.strict) {
+        return msw.passthrough();
+      }
+
       console.error(`[executable-stories-showcase] "${resolved.name}" has no handler for ${label}`);
 
       return msw.HttpResponse.json({ message: `No scenario handler for ${label}` }, { status: 501 });
@@ -431,8 +449,12 @@ export async function startScenarios(options: StartOptions): Promise<ScenarioSes
     markerOwner = session;
     html.dataset.scenario = resolved.name;
 
-    if (resolved.ready) html.dataset.scenarioReady = resolved.ready;
-    else delete html.dataset.scenarioReady;
+    if (resolved.ready) {
+      html.dataset.scenarioReady = resolved.ready;
+    }
+    else {
+      delete html.dataset.scenarioReady;
+    }
   };
 
   let transition = 0;
@@ -470,14 +492,20 @@ export async function startScenarios(options: StartOptions): Promise<ScenarioSes
     if (mocksNetwork) {
       await setNetwork(resolved);
 
-      if (destroyed) return;
+      if (destroyed) {
+        return;
+      }
+
       // Kick off the refetch but don't wait: a scenario may hold requests open forever.
       Promise.resolve(options.refresh?.()).catch((err) => console.error('[executable-stories-showcase]', err));
     }
 
     await applyPrepared(prepared);
 
-    if (destroyed) return;
+    if (destroyed) {
+      return;
+    }
+
     unhandled.splice(0);
     activate(next, resolved, inline);
     const at = new URL(href);
@@ -490,7 +518,10 @@ export async function startScenarios(options: StartOptions): Promise<ScenarioSes
   // Switches run one at a time, and one superseded while queued is skipped,
   // so a slow earlier switch can never land on top of a later one.
   const enqueue = (next: () => Scenario, inline: boolean) => {
-    if (destroyed) return Promise.reject(new Error('This scenario session was destroyed'));
+    if (destroyed) {
+      return Promise.reject(new Error('This scenario session was destroyed'));
+    }
+
     const id = ++transition;
     const run = queue.then(() => (id === transition ? switchTo(next(), inline) : undefined));
     queue = run.catch(() => {});
@@ -512,7 +543,10 @@ export async function startScenarios(options: StartOptions): Promise<ScenarioSes
       disconnect() {
         entry.unsubscribe?.();
 
-        if (connected.get(adapter.key) === entry) connected.delete(adapter.key);
+        if (connected.get(adapter.key) === entry) {
+          connected.delete(adapter.key);
+        }
+
         emit();
       },
     };
@@ -534,21 +568,29 @@ export async function startScenarios(options: StartOptions): Promise<ScenarioSes
       const entry = connected.get(key);
       const read = entry?.adapter.read();
 
-      if (read !== undefined) return read;
+      if (read !== undefined) {
+        return read;
+      }
 
       return entry?.value === undefined ? undefined : parseJson(JSON.stringify(entry.value));
     },
     async applyState(key, state) {
       const entry = connected.get(key);
 
-      if (!entry) throw new Error(`No adapter connected for "${key}"`);
+      if (!entry) {
+        throw new Error(`No adapter connected for "${key}"`);
+      }
+
       await entry.adapter.decode(state, session.active?.name ?? 'live')();
     },
     connect(adapter) {
       const bound = bind(adapter);
       const noop = { update() {}, disconnect() {} };
 
-      if (destroyed) return noop;
+      if (destroyed) {
+        return noop;
+      }
+
       const connection = attach(bound);
 
       if (session.resolved) {
@@ -567,26 +609,43 @@ export async function startScenarios(options: StartOptions): Promise<ScenarioSes
       return () => listeners.delete(listener);
     },
     destroy() {
-      if (destroyed) return;
+      if (destroyed) {
+        return;
+      }
+
       destroyed = true;
       transition++; // drop queued switches
 
-      for (const entry of connected.values()) entry.unsubscribe?.();
+      for (const entry of connected.values()) {
+        entry.unsubscribe?.();
+      }
+
       connected.clear();
       listeners.clear();
 
       // An app-owned worker outlives the session: detach from it.
       stopListening?.();
 
-      if (ownWorker) void ownWorker.stop();
-      else worker?.resetHandlers(...appHandlers);
+      if (ownWorker) {
+        void ownWorker.stop();
+      }
+      else {
+        worker?.resetHandlers(...appHandlers);
+      }
+
       worker = ownWorker = null;
 
-      if (current === session) current = null;
+      if (current === session) {
+        current = null;
+      }
 
-      if (globalThis.executableStoriesShowcaseUnhandled === unhandled) globalThis.executableStoriesShowcaseUnhandled = undefined;
+      if (globalThis.executableStoriesShowcaseUnhandled === unhandled) {
+        globalThis.executableStoriesShowcaseUnhandled = undefined;
+      }
 
-      if (globalThis.executableStoriesShowcasePage === hooks) globalThis.executableStoriesShowcasePage = undefined;
+      if (globalThis.executableStoriesShowcasePage === hooks) {
+        globalThis.executableStoriesShowcasePage = undefined;
+      }
 
       if (markerOwner === session) {
         markerOwner = null;
@@ -624,12 +683,16 @@ export async function startScenarios(options: StartOptions): Promise<ScenarioSes
   // inspected and captured too. Only applying scenario state is conditional.
   const initial = (options.adapters ?? []).map(bind);
 
-  for (const adapter of initial) attach(adapter);
+  for (const adapter of initial) {
+    attach(adapter);
+  }
 
   if (!selection) {
     // Nothing to mock, but recording needs the worker to see the real responses,
     // and strict mode needs its catch-all.
-    if (session.recording || session.strict) await setNetwork({ name: 'live' });
+    if (session.recording || session.strict) {
+      await setNetwork({ name: 'live' });
+    }
 
     return session;
   }
@@ -654,18 +717,25 @@ export async function startScenarios(options: StartOptions): Promise<ScenarioSes
   const { active, resolved, prepared } = loaded;
   await setNetwork(resolved);
 
-  if (destroyed) return session;
+  if (destroyed) {
+    return session;
+  }
 
   // Only fill params that are missing, so in-app navigation survives a reload.
   for (const [k, v] of Object.entries(resolved.url ?? {})) {
-    if (v !== null && !url.searchParams.has(k)) url.searchParams.set(k, v);
+    if (v !== null && !url.searchParams.has(k)) {
+      url.searchParams.set(k, v);
+    }
   }
 
   replaceUrl(url);
   // Apply (awaiting async adapters) before the app renders.
   await applyPrepared(prepared);
 
-  if (destroyed) return session;
+  if (destroyed) {
+    return session;
+  }
+
   activate(active, resolved, !!selection.data);
   emit();
 
@@ -674,7 +744,7 @@ export async function startScenarios(options: StartOptions): Promise<ScenarioSes
 
 const mocks = (s: Scenario) => !!s.network?.length || !!s.handlers?.length;
 
-const matches = (rules: (string | RegExp)[] = [], url: string) =>
+const matches = (rules: Array<string | RegExp> = [], url: string) =>
   rules.some((rule) => (rule instanceof RegExp ? rule.test(url) : url.includes(rule)));
 
 /** msw's `isCommonAssetRequest`, inlined so msw 2.4 and later all work. */
@@ -736,13 +806,18 @@ function select(url: URL, fallback: string | undefined, allowLinks: boolean): Se
     refuseLink(url);
     data = null;
   }
+
   const name = url.searchParams.get(PARAM);
   const strict = url.searchParams.has(STRICT_PARAM);
 
   let selection: Selection | null = null;
 
-  if (data) selection = { data, strict };
-  else if (name) selection = { name, strict };
+  if (data) {
+    selection = { data, strict };
+  }
+  else if (name) {
+    selection = { name, strict };
+  }
   else if (name === '') {
     url.searchParams.delete(PARAM);
     store(null);
@@ -759,14 +834,22 @@ function select(url: URL, fallback: string | undefined, allowLinks: boolean): Se
     selection = stored && { ...stored, strict: stored.strict || strict };
 
     // Restore the selection into the URL so it stays shareable.
-    if (selection?.name) url.searchParams.set(PARAM, selection.name);
+    if (selection?.name) {
+      url.searchParams.set(PARAM, selection.name);
+    }
 
-    if (selection?.data) url.hash = new URLSearchParams({ [DATA_KEY]: selection.data }).toString();
+    if (selection?.data) {
+      url.hash = new URLSearchParams({ [DATA_KEY]: selection.data }).toString();
+    }
 
-    if (selection?.strict) url.searchParams.set(STRICT_PARAM, '');
+    if (selection?.strict) {
+      url.searchParams.set(STRICT_PARAM, '');
+    }
   }
 
-  if (selection) store(selection);
+  if (selection) {
+    store(selection);
+  }
 
   return selection ?? (fallback ? { name: fallback, strict } : null);
 }
@@ -783,7 +866,10 @@ function lookup(catalog: Catalog, names: string): Scenario {
   const list = names.split(',').map((n) => n.trim());
 
   for (const name of list) {
-    if (catalog.get(name)) continue;
+    if (catalog.get(name)) {
+      continue;
+    }
+
     const known = catalog.list.map((s) => s.name).join(', ');
     throw new Error(`Unknown scenario "${name}". Known scenarios: ${known}`);
   }
@@ -796,8 +882,12 @@ function lookup(catalog: Catalog, names: string): Scenario {
 
 function store(selection: Selection | null) {
   try {
-    if (selection) sessionStorage.setItem(STORAGE_KEY, JSON.stringify(selection));
-    else sessionStorage.removeItem(STORAGE_KEY);
+    if (selection) {
+      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(selection));
+    }
+    else {
+      sessionStorage.removeItem(STORAGE_KEY);
+    }
   } catch {
     // sessionStorage throws when storage is blocked; the selection just is not kept
   }

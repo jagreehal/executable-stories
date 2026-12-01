@@ -39,11 +39,13 @@ describe("assertionComparison", () => {
   it("never throws on values that cannot be converted to a primitive", () => {
     const cyclic = Object.create(null) as Record<string, unknown>;
     cyclic.self = cyclic;
+
     const hostile = new Proxy({}, {
       get() { throw new Error("get"); },
       ownKeys() { throw new Error("ownKeys"); },
       getPrototypeOf() { throw new Error("proto"); },
     });
+
     const result = assertionComparison({ expected: cyclic, actual: hostile });
     expect(result.expected).toContain("[Circular");
     expect(typeof result.actual).toBe("string");

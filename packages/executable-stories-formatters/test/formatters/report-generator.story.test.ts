@@ -15,6 +15,7 @@ describe("Report Generator", () => {
     try {
       story.given("a canonicalized test run and markdown output options");
       const run = canonicalizeRun(createRawRun());
+
       const generator = new ReportGenerator({
         formats: ["markdown"],
         outputDir: tempDir,
@@ -46,6 +47,7 @@ describe("Report Generator", () => {
     try {
       story.given("a test run and the html format");
       const run = canonicalizeRun(createRawRun());
+
       const generator = new ReportGenerator({
         formats: ["html"],
         outputDir: tempDir,

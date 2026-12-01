@@ -120,6 +120,9 @@ export function scenarioJsonSchema({ state = {} }: { state?: Record<string, z.Zo
 export function parseScenario(data: ScenarioInput, source = 'scenario'): Scenario {
   const result = ScenarioSchema.safeParse(data);
 
-  if (result.success) return result.data;
+  if (result.success) {
+    return result.data;
+  }
+
   throw new Error(`Invalid scenario "${data.name || source}":\n${z.prettifyError(result.error)}`);
 }

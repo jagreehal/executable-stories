@@ -43,6 +43,7 @@ describe("<ReportMeta> provenance", () => {
       gitSha: "a1b2c3d4e5f6",
       ci: { name: "Jenkins", url: "https://ci.acme.dev/job/shop/42/", prNumber: "9" },
     };
+
     render(<Report report={report} />);
     const dl = screen.getByLabelText("Run metadata");
     expect(within(dl).getByText("a1b2c3d4")).toBeInTheDocument();

@@ -14,25 +14,32 @@ import type { Logger } from "../src/types/options";
 
 function memFs(seed: Record<string, string> = {}) {
   const files = new Map<string, string>(Object.entries(seed));
+
   return {
     logger: mock<Logger>(),
     readFile: (p: string) => {
       const found = files.get(p);
-      if (found === undefined) throw new Error(`ENOENT: ${p}`);
+
+      if (found === undefined) {
+        throw new Error(`ENOENT: ${p}`);
+      }
+
       return found;
     },
     listDir: (dir: string) => {
       const prefix = `${dir}/`;
+
       const names = [...files.keys()]
         .filter((k) => k.startsWith(prefix))
         .map((k) => k.slice(prefix.length))
         .filter((rest) => !rest.includes("/"));
+
       return names.length > 0 ? names.sort() : undefined;
     },
   };
 }
 
-function shard(sourceFile: string, scenarios: string[], lastRunAtMs = 1000) {
+function shard(sourceFile: string, scenarios: Array<string>, lastRunAtMs = 1000) {
   return JSON.stringify({
     projectRoot: "/repo",
     runId: sourceFile,
@@ -78,11 +85,14 @@ describe("aggregateReports", () => {
     // report then holds a different subset of that file's scenarios.
     const half = (scenario: string) => {
       const run = JSON.parse(shard("src/pay.test.ts", [scenario])) as {
-        testCases: { id: string }[];
+        testCases: Array<{ id: string }>;
       };
+
       run.testCases[0]!.id = `src/pay.test.ts#${scenario}`;
+
       return JSON.stringify(run);
     };
+
     const deps = memFs({
       "reports/by-file/src-pay.story-report.shard-1.json": half("card pays"),
       "reports/by-file/src-pay.story-report.shard-2.json": half("refund lands"),
@@ -103,6 +113,7 @@ describe("aggregateReports", () => {
       "reports/by-file/a.story-report.json": shard("src/alpha.test.ts", ["a"]),
       "reports/by-file/m.story-report.json": shard("src/mid.test.ts", ["m"]),
     };
+
     const first = aggregateReports({ dir: "reports/by-file" }, memFs(seed));
     const second = aggregateReports({ dir: "reports/by-file" }, memFs(seed));
 

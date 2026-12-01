@@ -85,7 +85,8 @@ describe("ticketScenario", () => {
     docEntries: [],
     ...extra,
   });
-  const scenario = (status: "passed" | "failed", steps: ReturnType<typeof step>[], errorMessage?: string) => ({
+
+  const scenario = (status: "passed" | "failed", steps: Array<ReturnType<typeof step>>, errorMessage?: string) => ({
     id: "s",
     title: "Refund a card payment",
     status,
@@ -111,6 +112,7 @@ describe("ticketScenario", () => {
         step("Then", "the refund is refused", "skipped"),
       ]),
     );
+
     expect(failed.steps.map((each) => `${each.keyword} ${each.text}: ${each.status}`)).toEqual([
       "Given a settled card payment: passed",
       "When the customer refunds more than was paid: failed",
@@ -123,7 +125,7 @@ describe("ticketScenario", () => {
   });
 
   it("counts assertions when every step was observed, 0 when none ran, null when it cannot tell", () => {
-    const observed = (counts: (number | undefined)[]) =>
+    const observed = (counts: Array<number | undefined>) =>
       ticketScenario(
         "f",
         scenario(
@@ -131,6 +133,7 @@ describe("ticketScenario", () => {
           counts.map((count, index) => step("Then", `step ${index}`, "passed", count === undefined ? {} : { assertions: count })),
         ),
       ).assertions;
+
     expect(observed([2, 1])).toBe(3);
     expect(observed([0, 0])).toBe(0);
     expect(observed([2, undefined])).toBeNull();
@@ -147,6 +150,7 @@ describe("summarise", () => {
       steps: [],
       assertions: null,
     });
+
     expect(summarise([scenario("failed"), scenario("passed"), scenario("skipped")])).toMatchObject({
       text: "1 passed, 1 failed, 1 skipped",
       resolved: false,
@@ -187,14 +191,18 @@ describe("publishRun", () => {
 
   it("posts one status per ticket, and reports a refused ticket without stopping", async () => {
     const posted = vi.fn(async (status: TicketStatus) => {
-      if (status.ticket === "OPS-3") throw new Error("Entity not found");
+      if (status.ticket === "OPS-3") {
+        throw new Error("Entity not found");
+      }
     });
+
     const result = await publishRun({
       report: readRun(rawRun),
       client: client(posted),
       scope: "CI main",
       link: "https://github.com/acme/app",
     });
+
     expect(result.posted).toEqual(["PAY-12"]);
     expect(result.failed).toEqual([{ ticket: "OPS-3", error: "Entity not found" }]);
     expect(posted.mock.calls[0]?.[0]).toMatchObject({

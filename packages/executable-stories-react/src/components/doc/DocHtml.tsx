@@ -76,6 +76,7 @@ const MAX_MEASURED_HEIGHT = 5000;
 export function DocHtml({ entry }: { entry: ReportDocHtml }) {
   const declaredHeight =
     typeof entry.height === "number" ? `${entry.height}px` : (entry.height ?? "400px");
+
   const title = entry.title ?? "Embedded HTML";
   const safeHref = safeUrl(entry.url ?? entry.path);
 
@@ -85,21 +86,30 @@ export function DocHtml({ entry }: { entry: ReportDocHtml }) {
   // Runs only on the client, so the server and the first client render agree on
   // the declared height and hydration is stable.
   useEffect(() => {
-    if (entry.content === undefined) return;
+    if (entry.content === undefined) {
+      return;
+    }
 
     const onMessage = (event: MessageEvent) => {
       // The frame has an opaque origin (sandboxed without allow-same-origin),
       // so `event.origin` is "null" and proves nothing. Identity comes from the
       // source window instead: this is the only check separating our own frame
       // from every other script on the page posting at us.
-      if (event.source !== frameRef.current?.contentWindow) return;
+      if (event.source !== frameRef.current?.contentWindow) {
+        return;
+      }
 
       const reported = (event.data as { __esHtmlHeight?: unknown } | null)?.__esHtmlHeight;
-      if (typeof reported !== "number" || !Number.isFinite(reported) || reported <= 0) return;
+
+      if (typeof reported !== "number" || !Number.isFinite(reported) || reported <= 0) {
+        return;
+      }
+
       setMeasuredHeight(Math.min(reported, MAX_MEASURED_HEIGHT));
     };
 
     window.addEventListener("message", onMessage);
+
     return () => window.removeEventListener("message", onMessage);
   }, [entry.content]);
 

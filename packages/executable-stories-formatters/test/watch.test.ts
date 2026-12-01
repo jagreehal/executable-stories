@@ -8,6 +8,7 @@ import { regenerateArtifacts, regenerateRun, startWatch } from "../src/watch";
 describe("regenerateArtifacts", () => {
   it("generates agent artifacts from a raw-run file, carrying covers", async () => {
     const outDir = fs.mkdtempSync(path.join(os.tmpdir(), "es-watch-"));
+
     const files = await regenerateArtifacts({
       input: "schemas/examples/go.json",
       outputDir: outDir,
@@ -18,9 +19,11 @@ describe("regenerateArtifacts", () => {
     expect(files).toHaveLength(2);
     const indexPath = path.join(outDir, "index.scenario-index.json");
     expect(fs.existsSync(indexPath)).toBe(true);
+
     const index = JSON.parse(fs.readFileSync(indexPath, "utf8")) as {
-      scenarios: Array<{ covers: string[] }>;
+      scenarios: Array<{ covers: Array<string> }>;
     };
+
     expect(index.scenarios[0]).toHaveProperty("covers");
   });
 });
@@ -28,8 +31,9 @@ describe("regenerateArtifacts", () => {
 describe("startWatch", () => {
   it("does an initial build and debounces change bursts into one regenerate", async () => {
     vi.useFakeTimers();
+
     try {
-      const regenerate = vi.fn<(input: string) => Promise<string[]>>().mockResolvedValue([]);
+      const regenerate = vi.fn<(input: string) => Promise<Array<string>>>().mockResolvedValue([]);
       let listener: () => void = () => {};
 
       const handle = startWatch(
@@ -43,6 +47,7 @@ describe("startWatch", () => {
         {
           watch: (_path, l) => {
             listener = l;
+
             return { close: () => {} };
           },
           regenerate,
@@ -95,6 +100,7 @@ describe("regenerateRun", () => {
           ],
         }),
       );
+
       return file;
     };
 
@@ -108,6 +114,7 @@ describe("regenerateRun", () => {
       ...options,
       input: runFile("alpha.json", "src/alpha.test.ts", "alpha behaves"),
     });
+
     const { run } = await regenerateRun({
       ...options,
       input: runFile("beta.json", "src/beta.test.ts", "beta behaves"),

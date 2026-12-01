@@ -6,7 +6,10 @@ import { DocHtml } from "./doc/DocHtml";
 
 /** The body as UTF-8 text, or undefined when a base64 body does not decode. */
 function attachmentText(att: ReportAttachment): string | undefined {
-  if (att.contentEncoding !== "BASE64") return att.body;
+  if (att.contentEncoding !== "BASE64") {
+    return att.body;
+  }
+
   try {
     return new TextDecoder().decode(Uint8Array.from(atob(att.body), (c) => c.charCodeAt(0)));
   } catch {
@@ -22,7 +25,11 @@ function preview(att: ReportAttachment): ReactNode {
   // `text/plain; charset=utf-8` is still text/plain.
   const type = att.mediaType.split(";")[0]!.trim().toLowerCase();
   const text = attachmentText(att);
-  if (text === undefined) return null;
+
+  if (text === undefined) {
+    return null;
+  }
+
   if (type === "text/plain") {
     return (
       <pre className="max-h-96 overflow-auto rounded-md border border-border bg-muted/40 p-3 text-xs whitespace-pre-wrap">
@@ -30,6 +37,7 @@ function preview(att: ReportAttachment): ReactNode {
       </pre>
     );
   }
+
   if (type === "text/markdown") {
     return (
       <div
@@ -38,9 +46,11 @@ function preview(att: ReportAttachment): ReactNode {
       />
     );
   }
+
   if (type === "text/html") {
     return <DocHtml entry={{ kind: "html", content: text, title: att.name, phase: "runtime" }} />;
   }
+
   return null;
 }
 
@@ -53,6 +63,7 @@ function attachmentUrls(att: ReportAttachment): { href?: string; imageSrc?: stri
     : att.contentEncoding === "BASE64"
       ? `data:${att.mediaType};base64,${att.body}`
       : `data:${att.mediaType},${encodeURIComponent(att.body)}`;
+
   return { href: dataUri ?? safeUrl(att.body), imageSrc: dataUri ?? safeImageUrl(att.body) };
 }
 
@@ -63,37 +74,51 @@ function attachmentUrls(att: ReportAttachment): { href?: string; imageSrc?: stri
  */
 const COMPARISON = /^(.*)-(expected|actual|diff|previous)\.png$/i;
 const ROLE_ORDER = ["expected", "actual", "diff", "previous"] as const;
+
 type Role = (typeof ROLE_ORDER)[number];
 
 interface Comparison {
   stem: string;
-  images: { role: Role; att: ReportAttachment }[];
+  images: Array<{ role: Role; att: ReportAttachment }>;
 }
 
 /** Splits comparisons (two or more images sharing a stem) from the rest, keeping order. */
-function splitComparisons(attachments: ReportAttachment[]): { comparisons: Comparison[]; rest: ReportAttachment[] } {
+function splitComparisons(attachments: Array<ReportAttachment>): { comparisons: Array<Comparison>; rest: Array<ReportAttachment> } {
   const byStem = new Map<string, Comparison>();
+
   for (const att of attachments) {
     const match = att.mediaType.startsWith("image/") ? COMPARISON.exec(att.name) : null;
-    if (!match) continue;
+
+    if (!match) {
+      continue;
+    }
+
     const comparison = byStem.get(match[1]!) ?? { stem: match[1]!, images: [] };
     comparison.images.push({ role: match[2]!.toLowerCase() as Role, att });
     byStem.set(comparison.stem, comparison);
   }
+
   const comparisons = [...byStem.values()].filter((c) => c.images.length > 1);
-  for (const c of comparisons) c.images.sort((a, b) => ROLE_ORDER.indexOf(a.role) - ROLE_ORDER.indexOf(b.role));
+
+  for (const c of comparisons) {
+    c.images.sort((a, b) => ROLE_ORDER.indexOf(a.role) - ROLE_ORDER.indexOf(b.role));
+  }
+
   const grouped = new Set(comparisons.flatMap((c) => c.images.map((i) => i.att)));
+
   return { comparisons, rest: attachments.filter((att) => !grouped.has(att)) };
 }
 
 function ScreenshotComparison({ comparison }: { comparison: Comparison }) {
   const label = `Screenshot comparison: ${comparison.stem}`;
+
   return (
     <div role="group" aria-label={label} className="rounded-md border border-border p-2">
       <p className="m-0 mb-2 text-xs font-medium">{label}</p>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
         {comparison.images.map(({ role, att }) => {
           const { imageSrc } = attachmentUrls(att);
+
           return (
             <figure key={role} className="m-0">
               {imageSrc ? (
@@ -119,9 +144,13 @@ function ScreenshotComparison({ comparison }: { comparison: Comparison }) {
  * `external` attachment links to its file path and shows no preview. A
  * screenshot comparison's images render side by side.
  */
-export function ReportAttachments({ attachments }: { attachments: ReportAttachment[] }) {
-  if (attachments.length === 0) return null;
+export function ReportAttachments({ attachments }: { attachments: Array<ReportAttachment> }) {
+  if (attachments.length === 0) {
+    return null;
+  }
+
   const { comparisons, rest } = splitComparisons(attachments);
+
   return (
     // role="group" (not a labelled <section>) so multiple scenarios' attachment
     // blocks don't create duplicate "Attachments" region landmarks.
@@ -132,6 +161,7 @@ export function ReportAttachments({ attachments }: { attachments: ReportAttachme
       {rest.map((att, i) => {
         const { href, imageSrc } = attachmentUrls(att);
         const isImage = att.mediaType.startsWith("image/") && imageSrc !== undefined;
+
         return (
           <figure key={`${att.name}-${i}`} className="m-0">
             {isImage ? (

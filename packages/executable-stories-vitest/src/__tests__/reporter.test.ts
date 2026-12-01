@@ -27,7 +27,7 @@ interface MockTestModule {
   moduleId?: string;
   relativeModuleId?: string;
   children?: {
-    allTests: () => MockTestCase[];
+    allTests: () => Array<MockTestCase>;
   };
 }
 
@@ -1111,8 +1111,9 @@ describe('StoryReporter', () => {
       };
     }
 
-    async function runReporter(tests: unknown[], rawName: string) {
+    async function runReporter(tests: Array<unknown>, rawName: string) {
       const rawRunPath = path.join(TEMP_DIR, rawName);
+
       const reporter = new StoryReporter({
         formats: ['markdown'],
         outputDir: TEMP_DIR,
@@ -1120,18 +1121,22 @@ describe('StoryReporter', () => {
         output: { mode: 'aggregated' },
         rawRunPath,
       });
+
       reporter.onInit({
         config: { root: process.cwd() },
       } as unknown as Parameters<typeof reporter.onInit>[0]);
+
       const mockModule: MockTestModule = {
         moduleId: 'checkout.story.test.ts',
         children: { allTests: () => tests as ReturnType<MockTestModule['children']['allTests']> },
       } as MockTestModule;
+
       await reporter.onTestRunEnd(
         [mockModule as unknown as Parameters<typeof reporter.onTestRunEnd>[0][0]],
         [],
         'passed',
       );
+
       return JSON.parse(fs.readFileSync(rawRunPath, 'utf8'));
     }
 
@@ -1142,9 +1147,11 @@ describe('StoryReporter', () => {
       );
 
       expect(raw.testCases).toHaveLength(2);
+
       const planned = raw.testCases.find(
         (tc: { title: string }) => tc.title === 'gift cards apply',
       );
+
       expect(planned).toBeDefined();
       expect(planned.status).toBe('todo');
       expect(planned.story.scenario).toBe('gift cards apply');
@@ -1300,6 +1307,7 @@ describe('StoryReporter', () => {
 
     it('maps retries from vitest test metadata when available', () => {
       const reporter = new StoryReporter({});
+
       const storyMeta: StoryMeta = {
         scenario: 'retry scenario',
         steps: [{ keyword: 'Given', text: 'a step', docs: [] }],
@@ -1336,6 +1344,7 @@ describe('StoryReporter', () => {
   describe('otel spans ingestion', () => {
     it('keeps valid spans even when the first entry is invalid', () => {
       const reporter = new StoryReporter({});
+
       const storyMeta: StoryMeta = {
         scenario: 'trace scenario',
         steps: [{ keyword: 'Given', text: 'a step', docs: [] }],
@@ -1385,6 +1394,7 @@ describe('StoryReporter', () => {
       // reporter needs no new path — this is the end of the chain, asserting
       // parent, attributes and status survive as far as the run.
       const reporter = new StoryReporter({});
+
       const storyMeta: StoryMeta = {
         scenario: 'checkout traces itself',
         steps: [{ keyword: 'Given', text: 'a step', docs: [] }],
@@ -1448,12 +1458,14 @@ describe('name-filtered runs', () => {
   /** Run the reporter once and hand back the raw run it wrote. */
   async function rawRunFor(testNamePattern?: string) {
     const rawRunPath = path.join(FILTER_DIR, 'raw-run.json');
+
     const reporter = new StoryReporter({
       formats: [],
       outputDir: FILTER_DIR,
       outputName: 'out',
       rawRunPath,
     });
+
     reporter.onInit({
       config: { root: process.cwd(), testNamePattern },
     } as unknown as Parameters<typeof reporter.onInit>[0]);
@@ -1464,11 +1476,13 @@ describe('name-filtered runs', () => {
         result: { state: 'passed', duration: 1 },
       },
     ]);
+
     await reporter.onTestRunEnd(
       [mockModule as unknown as Parameters<typeof reporter.onTestRunEnd>[0][0]],
       [],
       'passed',
     );
+
     return JSON.parse(fs.readFileSync(rawRunPath, 'utf8')) as { runScope?: string };
   }
 
@@ -1497,6 +1511,7 @@ describe('incomplete source files', () => {
 
   it('flags a file where one story ran and a sibling failed before declaring', async () => {
     const rawRunPath = path.join(TEMP_DIR, 'raw-run.json');
+
     const reporter = new StoryReporter({
       formats: [],
       outputDir: TEMP_DIR,
@@ -1504,6 +1519,7 @@ describe('incomplete source files', () => {
       output: { mode: 'aggregated' },
       rawRunPath,
     });
+
     reporter.onInit({
       config: { root: process.cwd() },
     } as unknown as Parameters<typeof reporter.onInit>[0]);
@@ -1540,13 +1556,15 @@ describe('incomplete source files', () => {
     );
 
     const raw = JSON.parse(fs.readFileSync(rawRunPath, 'utf8')) as {
-      incompleteSourceFiles?: string[];
+      incompleteSourceFiles?: Array<string>;
     };
+
     expect(raw.incompleteSourceFiles).toEqual(['mixed.story.test.ts']);
   });
 
   it('leaves a fully declared file alone', async () => {
     const rawRunPath = path.join(TEMP_DIR, 'raw-run-clean.json');
+
     const reporter = new StoryReporter({
       formats: [],
       outputDir: TEMP_DIR,
@@ -1554,6 +1572,7 @@ describe('incomplete source files', () => {
       output: { mode: 'aggregated' },
       rawRunPath,
     });
+
     reporter.onInit({
       config: { root: process.cwd() },
     } as unknown as Parameters<typeof reporter.onInit>[0]);
@@ -1578,8 +1597,9 @@ describe('incomplete source files', () => {
     );
 
     const raw = JSON.parse(fs.readFileSync(rawRunPath, 'utf8')) as {
-      incompleteSourceFiles?: string[];
+      incompleteSourceFiles?: Array<string>;
     };
+
     expect(raw.incompleteSourceFiles).toBeUndefined();
   });
 });

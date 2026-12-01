@@ -12,6 +12,7 @@ describe("resolveTraceUrl", () => {
       "https://grafana.example.com/explore?traceId={traceId}",
       "abc123",
     );
+
     expect(result).toBe("https://grafana.example.com/explore?traceId=abc123");
   });
 
@@ -20,6 +21,7 @@ describe("resolveTraceUrl", () => {
       "https://example.com/{traceId}/details?id={traceId}",
       "abc123",
     );
+
     expect(result).toBe("https://example.com/abc123/details?id=abc123");
   });
 

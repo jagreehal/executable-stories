@@ -23,9 +23,11 @@ export function CodeFigure({ label, children }: { label?: string; children: Reac
 
 export function DocCode({ entry }: { entry: ReportDocCode }) {
   const renderers = useBuiltinRenderers();
+
   if (renderers.code) {
     return <>{renderers.code(entry)}</>;
   }
+
   return (
     <CodeFigure label={entry.label}>
       <code className={cn("font-mono text-xs", entry.lang && `language-${entry.lang}`)}>

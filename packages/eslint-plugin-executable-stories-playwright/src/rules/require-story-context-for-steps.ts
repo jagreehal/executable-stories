@@ -49,10 +49,19 @@ function isFunctionNode(
 
 function isStoryCall(node: CallExpression): boolean {
   const { callee } = node;
-  if (callee.type === 'Identifier') return callee.name === 'story';
-  if (callee.type !== 'MemberExpression') return false;
-  if (callee.object.type !== 'Identifier' || callee.object.name !== 'story')
+
+  if (callee.type === 'Identifier') {
+    return callee.name === 'story';
+  }
+
+  if (callee.type !== 'MemberExpression') {
     return false;
+  }
+
+  if (callee.object.type !== 'Identifier' || callee.object.name !== 'story') {
+    return false;
+  }
+
   return (
     callee.property.type === 'Identifier' &&
     STORY_MODIFIERS.has(callee.property.name)
@@ -61,7 +70,11 @@ function isStoryCall(node: CallExpression): boolean {
 
 function isStoryInitCall(node: CallExpression): boolean {
   const { callee } = node;
-  if (callee.type !== 'MemberExpression') return false;
+
+  if (callee.type !== 'MemberExpression') {
+    return false;
+  }
+
   return (
     callee.object.type === 'Identifier' &&
     callee.object.name === 'story' &&
@@ -72,7 +85,11 @@ function isStoryInitCall(node: CallExpression): boolean {
 
 function isDocStoryCall(node: CallExpression): boolean {
   const { callee } = node;
-  if (callee.type !== 'MemberExpression') return false;
+
+  if (callee.type !== 'MemberExpression') {
+    return false;
+  }
+
   return (
     callee.object.type === 'Identifier' &&
     callee.object.name === 'doc' &&
@@ -83,11 +100,23 @@ function isDocStoryCall(node: CallExpression): boolean {
 
 function isStepCall(node: CallExpression): boolean {
   const { callee } = node;
-  if (callee.type === 'Identifier') return STEP_NAMES.has(callee.name);
-  if (callee.type !== 'MemberExpression') return false;
-  if (callee.object.type !== 'Identifier') return false;
-  if (callee.object.name !== 'steps' && callee.object.name !== 'step')
+
+  if (callee.type === 'Identifier') {
+    return STEP_NAMES.has(callee.name);
+  }
+
+  if (callee.type !== 'MemberExpression') {
     return false;
+  }
+
+  if (callee.object.type !== 'Identifier') {
+    return false;
+  }
+
+  if (callee.object.name !== 'steps' && callee.object.name !== 'step') {
+    return false;
+  }
+
   return (
     callee.property.type === 'Identifier' &&
     STEP_NAMES.has(callee.property.name)
@@ -102,8 +131,14 @@ function insideStoryCallback(
   const functionAncestors = new Set(ancestors.filter(isFunction));
 
   for (const ancestor of ancestors) {
-    if (ancestor.type !== 'CallExpression') continue;
-    if (!isStoryCall(ancestor) && !isDocStoryCall(ancestor)) continue;
+    if (ancestor.type !== 'CallExpression') {
+      continue;
+    }
+
+    if (!isStoryCall(ancestor) && !isDocStoryCall(ancestor)) {
+      continue;
+    }
+
     for (const arg of ancestor.arguments) {
       if (arg && typeof arg === 'object' && functionAncestors.has(arg)) {
         return true;
@@ -134,6 +169,7 @@ const rule: Rule.RuleModule = {
     const storyCallbackNames = new Set<string>();
     // Track functions that contain story.init() calls
     const functionsWithInit = new WeakSet<Node>();
+
     const pendingStepCalls: Array<{
       node: CallExpression;
       containingFunction: Node | null;
@@ -142,23 +178,29 @@ const rule: Rule.RuleModule = {
 
     function getContainingFunction(node: CallExpression): Node | null {
       const ancestors = context.sourceCode.getAncestors(node);
+
       for (let i = ancestors.length - 1; i >= 0; i--) {
         if (isFunctionNode(ancestors[i]) || isFunction(ancestors[i])) {
           return ancestors[i];
         }
       }
+
       return null;
     }
 
     function getContainingFunctionName(node: CallExpression): string | null {
       const ancestors = context.sourceCode.getAncestors(node);
+
       for (let i = ancestors.length - 1; i >= 0; i--) {
         const ancestor = ancestors[i];
+
         if (ancestor.type === 'FunctionDeclaration' && ancestor.id) {
           return ancestor.id.name;
         }
+
         if (ancestor.type === 'VariableDeclarator') {
           const declarator = ancestor as VariableDeclarator;
+
           if (
             declarator.id.type === 'Identifier' &&
             declarator.init &&
@@ -167,9 +209,11 @@ const rule: Rule.RuleModule = {
             return declarator.id.name;
           }
         }
+
         // Check for object method definitions
         if (ancestor.type === 'Property') {
           const prop = ancestor as Property;
+
           if (
             prop.key.type === 'Identifier' &&
             prop.value &&
@@ -177,12 +221,14 @@ const rule: Rule.RuleModule = {
           ) {
             return prop.key.name;
           }
+
           // Shorthand method syntax: { define() {} }
           if (prop.key.type === 'Identifier' && prop.method) {
             return prop.key.name;
           }
         }
       }
+
       return null;
     }
 
@@ -207,14 +253,18 @@ const rule: Rule.RuleModule = {
         }
       },
       CallExpression(node: CallExpression) {
-        if (!hasV1Import) return;
+        if (!hasV1Import) {
+          return;
+        }
 
         // Track story.init() calls and their containing functions
         if (isStoryInitCall(node)) {
           const containingFunction = getContainingFunction(node);
+
           if (containingFunction) {
             functionsWithInit.add(containingFunction);
           }
+
           return;
         }
 
@@ -223,6 +273,7 @@ const rule: Rule.RuleModule = {
             if (arg.type === 'Identifier') {
               storyCallbackNames.add(arg.name);
             }
+
             // Handle member expression callbacks like handlers.define
             if (
               arg.type === 'MemberExpression' &&
@@ -231,11 +282,17 @@ const rule: Rule.RuleModule = {
               storyCallbackNames.add(arg.property.name);
             }
           }
+
           return;
         }
 
-        if (!isStepCall(node)) return;
-        if (insideStoryCallback(node, context)) return;
+        if (!isStepCall(node)) {
+          return;
+        }
+
+        if (insideStoryCallback(node, context)) {
+          return;
+        }
 
         const containingFunction = getContainingFunction(node);
         const containingFunctionName = getContainingFunctionName(node);
@@ -250,10 +307,12 @@ const rule: Rule.RuleModule = {
           ) {
             continue;
           }
+
           // Allow if inside a function that has story.init()
           if (containingFunction && functionsWithInit.has(containingFunction)) {
             continue;
           }
+
           context.report({ node, messageId: 'requireStory' });
         }
       },

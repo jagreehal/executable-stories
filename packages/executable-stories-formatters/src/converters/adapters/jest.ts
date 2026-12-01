@@ -13,25 +13,25 @@ export interface JestTestResult {
   fullName: string;
   status: "passed" | "failed" | "pending" | "todo";
   duration?: number;
-  failureMessages?: string[];
+  failureMessages?: Array<string>;
 }
 
 /** Jest file result shape */
 export interface JestFileResult {
   testFilePath: string;
-  testResults: JestTestResult[];
+  testResults: Array<JestTestResult>;
 }
 
 /** Jest aggregated result shape */
 export interface JestAggregatedResult {
-  testResults: JestFileResult[];
+  testResults: Array<JestFileResult>;
   startTime?: number;
 }
 
 /** Story file report written by story.init() */
 export interface StoryFileReport {
   testFilePath: string;
-  scenarios: StoryMeta[];
+  scenarios: Array<StoryMeta>;
   /** Feature declaration from story.feature(), when the file made one. */
   feature?: Omit<RawFeature, "sourceFile">;
 }
@@ -74,14 +74,15 @@ function mapJestStatus(status: JestTestResult["status"]): RawStatus {
  */
 export function adaptJestRun(
   jestResults: JestAggregatedResult,
-  storyReports: StoryFileReport[],
+  storyReports: Array<StoryFileReport>,
   options: JestAdapterOptions = {}
 ): RawRun {
-  const testCases: RawTestCase[] = [];
-  const features: RawFeature[] = [];
+  const testCases: Array<RawTestCase> = [];
+  const features: Array<RawFeature> = [];
 
   // Build map of Jest results by file for lookup
   const fileResultsMap = new Map<string, JestFileResult>();
+
   for (const fileResult of jestResults.testResults) {
     fileResultsMap.set(fileResult.testFilePath, fileResult);
   }
@@ -95,7 +96,9 @@ export function adaptJestRun(
     }
 
     for (const meta of report.scenarios) {
-      if (!meta?.scenario) continue;
+      if (!meta?.scenario) {
+        continue;
+      }
 
       // Find matching Jest test result
       const matchingTest = findMatchingJestTest(fileResult, meta);
@@ -145,7 +148,9 @@ function findMatchingJestTest(
   fileResult: JestFileResult | undefined,
   meta: StoryMeta
 ): JestTestResult | undefined {
-  if (!fileResult) return undefined;
+  if (!fileResult) {
+    return undefined;
+  }
 
   // Construct expected fullName
   const expectedFullName = meta.suitePath

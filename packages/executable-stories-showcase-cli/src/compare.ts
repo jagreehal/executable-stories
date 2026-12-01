@@ -39,7 +39,10 @@ export async function compareImages(
         const canvas = new OffscreenCanvas(width, height);
         const context = canvas.getContext('2d');
 
-        if (!context) throw new Error('No 2D canvas');
+        if (!context) {
+          throw new Error('No 2D canvas');
+        }
+
         context.drawImage(image, 0, 0);
 
         return context.getImageData(0, 0, width, height).data;
@@ -68,14 +71,19 @@ export async function compareImages(
         }
       }
 
-      if (!changed) return { changed, total: width * height };
+      if (!changed) {
+        return { changed, total: width * height };
+      }
 
       const gap = 16;
       const label = 28;
       const sheet = new OffscreenCanvas(width * 3 + gap * 2, height + label);
       const context = sheet.getContext('2d');
 
-      if (!context) throw new Error('No 2D canvas');
+      if (!context) {
+        throw new Error('No 2D canvas');
+      }
+
       context.fillStyle = '#fff';
       context.fillRect(0, 0, sheet.width, sheet.height);
       context.fillStyle = '#111';
@@ -93,7 +101,9 @@ export async function compareImages(
       const bytes = new Uint8Array(await blob.arrayBuffer());
       let binary = '';
 
-      for (const byte of bytes) binary += String.fromCharCode(byte);
+      for (const byte of bytes) {
+        binary += String.fromCharCode(byte);
+      }
 
       return { changed, total: width * height, image: btoa(binary) };
     }, { before: before.toString('base64'), after: after.toString('base64'), tolerance });

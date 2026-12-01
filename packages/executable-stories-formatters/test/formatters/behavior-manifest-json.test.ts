@@ -24,9 +24,11 @@ describe("BehaviorManifestJsonFormatter", () => {
     const scenarioSchema = JSON.parse(
       fs.readFileSync("schemas/scenario-index-v1.json", "utf8"),
     );
+
     const manifestSchema = JSON.parse(
       fs.readFileSync("schemas/behavior-manifest-v1.json", "utf8"),
     );
+
     const ajv = new Ajv2020({ strict: false });
     ajv.addSchema(scenarioSchema, "scenario-index-v1.json");
     const validate = ajv.compile(manifestSchema);

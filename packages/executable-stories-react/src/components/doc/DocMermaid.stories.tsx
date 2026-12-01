@@ -8,6 +8,7 @@ const meta: Meta<typeof DocMermaid> = {
   title: "Doc/DocMermaid",
   component: DocMermaid,
 };
+
 export default meta;
 
 type Story = StoryObj<typeof DocMermaid>;

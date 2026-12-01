@@ -28,11 +28,13 @@ export function buildHtmlDocEntry(options: HtmlDocOptions): DocEntry {
   const sources = [options.path, options.url, options.content].filter(
     (v) => v !== undefined,
   );
+
   if (sources.length !== 1) {
     throw new Error(
       "story.html() requires exactly one of path, url, or content",
     );
   }
+
   return {
     kind: "html",
     path: options.path,

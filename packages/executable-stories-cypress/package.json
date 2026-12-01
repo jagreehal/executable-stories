@@ -38,8 +38,7 @@
     "build": "tsup",
     "type-check": "tsc --noEmit",
     "test": "vitest run",
-    "test:e2e": "cypress run",
-    "lint": "eslint ."
+    "test:e2e": "cypress run"
   },
   "peerDependencies": {
     "cypress": ">=16.2.1"
@@ -51,7 +50,6 @@
   "devDependencies": {
     "@types/node": "^26.6.6",
     "cypress": "^16.2.1",
-    "eslint-config-executable-stories": "workspace:*",
     "tsup": "^9.0.0",
     "typescript": "~6.0.3",
     "vitest": "^5.0.5"

@@ -19,6 +19,7 @@ import type { StepKeyword } from "executable-stories-core/types/story";
 export function msToTimestamp(ms: number): Timestamp {
   const seconds = Math.floor(ms / 1000);
   const nanos = Math.round((ms % 1000) * 1_000_000);
+
   return { seconds, nanos };
 }
 
@@ -28,6 +29,7 @@ export function msToTimestamp(ms: number): Timestamp {
 export function msToDuration(ms: number): Duration {
   const seconds = Math.floor(ms / 1000);
   const nanos = Math.round((ms % 1000) * 1_000_000);
+
   return { seconds, nanos };
 }
 
@@ -59,16 +61,20 @@ export function keywordToKeywordType(keyword: StepKeyword): KeywordType {
  * Returns an array of resolved types, one per step.
  */
 export function resolvePickleStepTypes(
-  keywords: StepKeyword[]
-): PickleStepType[] {
+  keywords: Array<StepKeyword>
+): Array<PickleStepType> {
   let lastNonConjunction: PickleStepType = "Unknown";
+
   return keywords.map((kw) => {
     const kt = keywordToKeywordType(kw);
+
     if (kt === "Conjunction") {
       return lastNonConjunction;
     }
+
     const resolved = keywordTypeToPickleStepType(kt);
     lastNonConjunction = resolved;
+
     return resolved;
   });
 }
@@ -120,8 +126,9 @@ export function statusToCucumberStatus(
 export function deterministicId(
   kind: string,
   salt: string,
-  ...parts: string[]
+  ...parts: Array<string>
 ): string {
   const input = [salt, kind, ...parts].join("::");
+
   return createHash("sha1").update(input).digest("hex").slice(0, 36);
 }

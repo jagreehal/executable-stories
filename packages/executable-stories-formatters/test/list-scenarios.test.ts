@@ -33,6 +33,7 @@ describe("listScenarios", () => {
       story: stubs.storyMeta({ scenario: "Login", tags: ["smoke"] }),
       tags: ["smoke"],
     });
+
     const pretty = listScenarios({ testCases: [tc], format: "json" }, {});
     const min = listScenarios({ testCases: [tc], format: "json", minify: true }, {});
 
@@ -50,6 +51,7 @@ describe("listScenarios", () => {
       story: stubs.storyMeta({ scenario: "Failure", tags: [] }),
       tags: [],
     });
+
     const passed = stubs.testCaseResult({
       status: "passed",
       sourceFile: "src/auth/success.test.ts",
@@ -241,6 +243,7 @@ describe("listScenarios", () => {
       { keyword: "When" as const, text: "they check out", docs: [] },
       { keyword: "Then" as const, text: "the order is placed", assertions: 0, docs: [] },
     ];
+
     const passed = stubs.testCaseResult({
       status: "passed",
       sourceFile: "src/checkout.story.test.ts",
@@ -253,6 +256,7 @@ describe("listScenarios", () => {
         docs: [{ kind: "note", text: "Needs the payments stub", phase: "runtime" }],
       }),
     });
+
     const failed = stubs.testCaseResult({
       status: "failed",
       sourceFile: "src/checkout.story.test.ts",
@@ -265,6 +269,7 @@ describe("listScenarios", () => {
 
     expect(result).toContain("- Checkout: `src/checkout.story.test.ts` (2 scenarios, 1 failing)");
     expect(result.match(/^## Checkout$/gm)).toHaveLength(1);
+
     for (const heading of [
       "### Sub-features",
       "### How to get to it (user POV)",
@@ -273,6 +278,7 @@ describe("listScenarios", () => {
     ]) {
       expect(result).toContain(heading);
     }
+
     expect(result).toContain("- Places an order: Given a signed-in user; When they check out");
     expect(result).toContain("- Places an order: proven by Then the order is placed");
     expect(result).toContain("- Rejects an empty cart: failing in this run: expected 200");

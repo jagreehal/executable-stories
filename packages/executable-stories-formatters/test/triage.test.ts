@@ -27,6 +27,7 @@ describe("buildTriage", () => {
         stepResults: [],
       }),
     ];
+
     const baseline = new Map<string, TestStatus>([
       ["old", "failed"],
       ["new", "passed"], // regressed
@@ -46,6 +47,7 @@ describe("buildTriage", () => {
     const tcs = [
       stubs.testCaseResult({ id: "x", status: "failed", story: stubs.storyMeta({ scenario: "No covers", steps: [] }), stepResults: [] }),
     ];
+
     const report = buildTriage({ testCases: tcs, format: "text" });
     expect(report.needsCovers).toBe(1);
     expect(renderTriage(report, "text")).toContain("no covers declared");
@@ -61,6 +63,7 @@ describe("buildTriage", () => {
         stepResults: [{ index: 0, stepId: "s0", status: "failed", durationMs: 1, errorMessage: "precise step error" }],
       }),
     ];
+
     const report = buildTriage({ testCases: tcs, format: "json" });
     expect(report.items[0].errorMessage).toBe("precise step error");
   });
@@ -82,6 +85,7 @@ describe("buildTriage", () => {
         story: stubs.storyMeta({ scenario: id, steps: [] }),
         stepResults: [],
       });
+
     // Two on one line (it.each) tie on location; id decides, whatever order they arrive in.
     const tcs = [failing("z", 1), failing("b", 1), failing("m", 9)];
 

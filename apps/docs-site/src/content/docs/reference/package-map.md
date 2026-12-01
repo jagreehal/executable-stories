@@ -62,7 +62,7 @@ Non-JS adapters do not bundle the Node formatter. Install `executable-stories-fo
 | [eslint-plugin-executable-stories-vitest](https://github.com/jagreehal/executable-stories/tree/main/packages/eslint-plugin-executable-stories-vitest) | Vitest story usage guards |
 | [eslint-plugin-executable-stories-jest](https://github.com/jagreehal/executable-stories/tree/main/packages/eslint-plugin-executable-stories-jest) | Jest story usage guards |
 | [eslint-plugin-executable-stories-playwright](https://github.com/jagreehal/executable-stories/tree/main/packages/eslint-plugin-executable-stories-playwright) | Playwright story usage guards |
-| [eslint-config-executable-stories](https://github.com/jagreehal/executable-stories/tree/main/packages/eslint-config) | Shared ESLint flat config for this repo |
+| [eslint-config-executable-stories](https://github.com/jagreehal/executable-stories/tree/main/packages/eslint-config) | Shared ESLint flat config for the example apps |
 
 ## Decision tree
 

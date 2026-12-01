@@ -3,7 +3,7 @@ import { toStoryReport } from "executable-stories-core/converters/story-report";
 import { toScenarioIndex } from "../../src/formatters/scenario-index-json";
 import type { TestRunResult } from "executable-stories-core/types/test-result";
 
-function runWithCovers(covers?: string[]): TestRunResult {
+function runWithCovers(covers?: Array<string>): TestRunResult {
   return {
     runId: "r1",
     startedAtMs: 0,

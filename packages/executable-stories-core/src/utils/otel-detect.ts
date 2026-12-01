@@ -20,7 +20,11 @@ export interface OtelTraceContext {
 function getRequire(): NodeRequire {
   const url = import.meta.url
     ?? (typeof __filename !== "undefined" ? `file://${__filename}` : undefined);
-  if (!url) throw new Error("Cannot determine module URL");
+
+  if (!url) {
+    throw new Error("Cannot determine module URL");
+  }
+
   return createRequire(url);
 }
 
@@ -46,10 +50,17 @@ export function tryGetActiveOtelContext(): OtelTraceContext | undefined {
   try {
     const api = loadOtelApi();
     const span = api.trace?.getActiveSpan?.();
-    if (!span) return undefined;
-    const ctx = span.spanContext?.();
-    if (!ctx?.traceId || ctx.traceId === "00000000000000000000000000000000")
+
+    if (!span) {
       return undefined;
+    }
+
+    const ctx = span.spanContext?.();
+
+    if (!ctx?.traceId || ctx.traceId === "00000000000000000000000000000000") {
+      return undefined;
+    }
+
     return { traceId: ctx.traceId, spanId: ctx.spanId };
   } catch {
     return undefined;
@@ -64,6 +75,9 @@ export function resolveTraceUrl(
   template: string | undefined,
   traceId: string,
 ): string | undefined {
-  if (!template) return undefined;
+  if (!template) {
+    return undefined;
+  }
+
   return template.replace(/\{traceId\}/g, traceId);
 }

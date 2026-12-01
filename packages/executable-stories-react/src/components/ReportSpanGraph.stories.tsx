@@ -11,6 +11,7 @@ const meta: Meta<typeof ReportSpanGraph> = {
   title: "Report/SpanGraph",
   component: ReportSpanGraph,
 };
+
 export default meta;
 
 type Story = StoryObj<typeof ReportSpanGraph>;
@@ -27,7 +28,7 @@ function scenario(
   id: string,
   title: string,
   status: ReportScenario["status"],
-  otelSpans: OtelSpan[],
+  otelSpans: Array<OtelSpan>,
 ): ReportScenario {
   return {
     id,
@@ -48,7 +49,10 @@ function scenario(
 function tracedReport(): StoryReport {
   const base = reportFixture();
   const [feature] = base.features;
-  if (!feature) throw new Error("reportFixture must supply a feature to attach spans to");
+
+  if (!feature) {
+    throw new Error("reportFixture must supply a feature to attach spans to");
+  }
 
   return {
     ...base,
@@ -117,6 +121,7 @@ export const WithSpans: Story = {
     // click from.
     const links = canvas.getAllByRole("link", { name: "Guest checkout succeeds" });
     await expect(links.length).toBeGreaterThan(1);
+
     for (const link of links) {
       await expect(link).toHaveAttribute("href", "#guest-checkout-succeeds");
     }
@@ -166,16 +171,22 @@ export const Drawn: Story = {
     // rather than as a version number.
     const nodes = [...svg.querySelectorAll("g.node")];
     let measured = 0;
+
     for (const node of nodes) {
       const box = node.querySelector("rect, circle, polygon, path");
       const label = node.querySelector(".nodeLabel, foreignObject div, text");
-      if (!box || !label) continue;
+
+      if (!box || !label) {
+        continue;
+      }
+
       measured += 1;
       const boxHeight = box.getBoundingClientRect().height;
       const labelHeight = label.getBoundingClientRect().height;
       // A pixel of slack for sub-pixel layout; a clipped second line is tens.
       await expect(labelHeight).toBeLessThanOrEqual(boxHeight + 1);
     }
+
     // Asserted last, so a selector that stops matching mermaid's output fails
     // here rather than passing an empty loop.
     await expect(measured).toBeGreaterThan(0);

@@ -32,7 +32,6 @@
     "build": "tsup",
     "prepack": "node scripts/copy-skills.mjs",
     "postpack": "node -e \"require('node:fs').rmSync('skills',{recursive:true,force:true})\"",
-    "lint": "eslint .",
     "type-check": "tsc --noEmit",
     "test": "vitest run"
   },
@@ -46,7 +45,6 @@
   "devDependencies": {
     "@modelcontextprotocol/client": "2.4.0",
     "@types/node": "26.6.6",
-    "eslint-config-executable-stories": "workspace:*",
     "tsup": "9.0.0",
     "typescript": "6.0.3",
     "vitest": "5.0.5"

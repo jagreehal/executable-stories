@@ -16,6 +16,7 @@ const meta: Meta = {
   title: "UI/DropdownMenu",
   parameters: { layout: "centered" },
 };
+
 export default meta;
 
 type Story = StoryObj;
@@ -23,6 +24,7 @@ type Story = StoryObj;
 function DisplayMenu() {
   const [mode, setMode] = useState("failures");
   const [docs, setDocs] = useState(true);
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger className="cursor-pointer rounded-md border border-border px-2 py-1 text-xs">

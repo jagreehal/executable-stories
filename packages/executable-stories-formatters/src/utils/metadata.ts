@@ -23,6 +23,7 @@ export function readPackageVersion(root: string): string | undefined {
 
   const version = findPackageVersion(root);
   versionCache.set(root, version);
+
   return version;
 }
 
@@ -34,10 +35,12 @@ function findPackageVersion(startDir: string): string | undefined {
 
   while (true) {
     const pkgPath = path.join(current, "package.json");
+
     try {
       if (fs.existsSync(pkgPath)) {
         const raw = fs.readFileSync(pkgPath, "utf8");
         const parsed = JSON.parse(raw) as { version?: string };
+
         return parsed.version;
       }
     } catch {
@@ -45,10 +48,12 @@ function findPackageVersion(startDir: string): string | undefined {
     }
 
     const parent = path.dirname(current);
+
     if (parent === current) {
       // Reached root
       return undefined;
     }
+
     current = parent;
   }
 }

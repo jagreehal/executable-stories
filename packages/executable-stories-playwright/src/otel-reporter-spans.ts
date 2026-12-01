@@ -41,10 +41,18 @@ export function tryLoadAutotel(): AutotelApi | null {
     const reqUrl =
       import.meta.url ??
       (typeof __filename !== "undefined" ? `file://${__filename}` : undefined);
-    if (!reqUrl) return null;
+
+    if (!reqUrl) {
+      return null;
+    }
+
     const req = createRequire(reqUrl);
     const autotel = req("autotel");
-    if (typeof autotel?.span !== "function") return null;
+
+    if (typeof autotel?.span !== "function") {
+      return null;
+    }
+
     return autotel as AutotelApi;
   } catch {
     return null;
@@ -72,7 +80,10 @@ export function shouldInstrumentStep(step: {
  * (e.g. "And this works"). Acceptable for v1.
  */
 function isStoryStep(step: { title?: string }): boolean {
-  if (!step.title) return false;
+  if (!step.title) {
+    return false;
+  }
+
   return /^(Given|When|Then|And|But|Arrange|Act|Assert)\s/.test(step.title);
 }
 
@@ -119,7 +130,7 @@ function mapToSpanStatus(
 export function createTestSpan(
   args: {
     testTitle: string;
-    suitePath?: string[];
+    suitePath?: Array<string>;
     sourceFile?: string;
     sourceLine?: number;
   },
@@ -129,12 +140,15 @@ export function createTestSpan(
   deps.autotel.span(`test: ${args.testTitle}`, (s) => {
     captured = s;
     s.setAttribute("test.name", args.testTitle);
+
     if (args.suitePath?.length) {
       s.setAttribute("test.suite", args.suitePath.join(" > "));
     }
+
     if (args.sourceFile) {
       s.setAttribute("code.filepath", args.sourceFile);
     }
+
     if (args.sourceLine !== undefined) {
       s.setAttribute("code.lineno", args.sourceLine);
     }
@@ -145,9 +159,11 @@ export function createTestSpan(
     endSpan(status: string, errorMessage?: string) {
       span.setAttribute("test.status", status);
       const spanStatus = mapToSpanStatus(status, deps.autotel.SpanStatusCode);
+
       if (errorMessage) {
         spanStatus.message = errorMessage;
       }
+
       span.setStatus(spanStatus);
       span.end();
     },
@@ -176,6 +192,7 @@ export function createStepSpan(
   deps.autotel.span(`step: ${args.stepTitle}`, (s) => {
     captured = s;
     s.setAttribute("test.step.name", args.stepTitle);
+
     if (args.stepCategory) {
       s.setAttribute("test.step.category", args.stepCategory);
     }
@@ -190,6 +207,7 @@ export function createStepSpan(
           message: errorMessage,
         });
       }
+
       span.end();
     },
   };

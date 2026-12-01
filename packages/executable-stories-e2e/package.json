@@ -21,7 +21,6 @@
   ],
   "scripts": {
     "build": "tsup",
-    "lint": "eslint .",
     "type-check": "tsc --noEmit",
     "test": "vitest run"
   },
@@ -34,7 +33,6 @@
   "devDependencies": {
     "@types/node": "^26.6.6",
     "e2e": "0.21.3",
-    "eslint-config-executable-stories": "workspace:*",
     "executable-stories-formatters": "workspace:*",
     "executable-stories-vitest": "workspace:*",
     "tsup": "^9.0.0",

@@ -24,9 +24,17 @@ export function ReportShare({
 
   useEffect(() => {
     const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
-    else if (!open && dialog.open) dialog.close();
+
+    if (!dialog) {
+      return;
+    }
+
+    if (open && !dialog.open) {
+      dialog.showModal();
+    }
+    else if (!open && dialog.open) {
+      dialog.close();
+    }
   }, [open]);
 
   return (

@@ -11,6 +11,7 @@ const config = {};
 describe("projectBehaviours", () => {
   it("keeps the same fingerprint when a test is renamed and its file moves", () => {
     const before = projectBehaviours(makeRun([makeCase()]), config);
+
     const after = projectBehaviours(
       makeRun([
         makeCase({
@@ -29,6 +30,7 @@ describe("projectBehaviours", () => {
 
   it("falls back to the canonical id when two scenarios share their content", () => {
     const steps = [{ keyword: "Given", text: "identical" }];
+
     const run = makeRun([
       makeCase({ id: "tc-a", story: { ...makeCase().story, scenario: "One", steps } }),
       makeCase({ id: "tc-b", story: { ...makeCase().story, scenario: "Two", steps } }),
@@ -78,6 +80,7 @@ describe("analyzeSync", () => {
   it("reports unchanged when the provider already holds exactly this body", async () => {
     const run = makeRun([makeCase()]);
     const [behaviour] = projectBehaviours(run, config);
+
     const remote: RemoteCase = {
       id: "42",
       url: "https://fake/42",
@@ -109,6 +112,7 @@ describe("analyzeSync", () => {
   it("skips a case a human edited after we last wrote it", async () => {
     const run = makeRun([makeCase()]);
     const [behaviour] = projectBehaviours(run, config);
+
     const remote: RemoteCase = {
       id: "42",
       url: "https://fake/42",
@@ -196,6 +200,7 @@ describe("analyzeSync", () => {
     const run = makeRun([
       makeCase({ story: { ...makeCase().story, tickets: [{ id: "C42" }] } }),
     ]);
+
     const remote: RemoteCase = {
       id: "42",
       url: "https://fake/42",
@@ -221,6 +226,7 @@ describe("analyzeSync", () => {
     const run = makeRun([
       makeCase({ story: { ...makeCase().story, tickets: [{ id: "PROJ-42" }] } }),
     ]);
+
     const remote: RemoteCase = { id: "PROJ-42", url: "https://jira/PROJ-42", title: "Existing" };
 
     const analysis = await analyzeSync({
@@ -235,7 +241,8 @@ describe("analyzeSync", () => {
 
   it("classifies remote cases the tests already cover", async () => {
     const run = makeRun([makeCase()]);
-    const cases: RemoteCase[] = [
+
+    const cases: Array<RemoteCase> = [
       { id: "1", url: "u", title: "User signs in!" },
       { id: "2", url: "u", title: "Completely unrelated admin flow" },
     ];
@@ -254,6 +261,7 @@ describe("analyzeSync", () => {
 
   it("flags a near-identical manual case without ever binding to it", async () => {
     const run = makeRun([makeCase()]);
+
     const remote: RemoteCase = {
       id: "7",
       url: "u",
@@ -285,6 +293,7 @@ describe("analyzeSync", () => {
 
   it("reports orphans and warns when the run looks filtered", async () => {
     const lockfile = emptyLockfile();
+
     for (const index of [1, 2, 3, 4]) {
       setEntry(lockfile, "fake", `gone-${index}`, {
         caseId: String(index),
@@ -389,6 +398,7 @@ describe("applySync", () => {
     provider.createCase = async () => {
       throw new Error("TestRail said no");
     };
+
     const lockfile = emptyLockfile();
     const run = makeRun([makeCase()]);
 
@@ -403,10 +413,13 @@ describe("applySync", () => {
     const provider = fakeProvider({
       cases: [{ id: "42", url: "https://fake/42", title: "Theirs" }],
     });
+
     const lockfile = emptyLockfile();
+
     const run = makeRun([
       makeCase({ story: { ...makeCase().story, tickets: [{ id: "C42" }] } }),
     ]);
+
     const ticketConfig = { ticketPrefix: "C" };
 
     const analysis = await analyzeSync({ run, provider, lockfile, config: ticketConfig });
@@ -420,6 +433,7 @@ describe("applySync", () => {
 
 describe("a story whose steps changed", () => {
   const before = makeCase();
+
   const edited = makeCase({
     story: {
       ...makeCase().story,
@@ -432,12 +446,14 @@ describe("a story whose steps changed", () => {
     const lockfile = emptyLockfile();
     const analysis = await analyzeSync({ run, provider, lockfile, config });
     await applySync({ analysis, provider, lockfile, config }, { logger: silentLogger });
+
     return { provider, lockfile };
   }
 
   function remoteFrom(provider: ReturnType<typeof fakeProvider>, index = 0): RemoteCase {
     const body = provider.created[index]!;
     const id = String(901 + index);
+
     return { id, url: `https://fake/${id}`, title: body.title, body };
   }
 
@@ -451,6 +467,7 @@ describe("a story whose steps changed", () => {
     provider.updateCase = async () => {
       throw new Error("rate limited");
     };
+
     const stepResults = [{ index: 0, status: "passed", durationMs: 1 }] as const;
     const run = makeRun([makeCase({ ...edited, stepResults: [...stepResults] })]);
 
@@ -490,6 +507,7 @@ describe("a story whose steps changed", () => {
         lockfile,
         config: ticketConfig,
       });
+
       await applySync({ analysis, provider, lockfile, config: ticketConfig }, { logger: silentLogger });
 
       expect(analysis.rebound).toHaveLength(0);
@@ -538,6 +556,7 @@ describe("a story whose steps changed", () => {
 
     it("still rebinds when the ticket is a requirement, not a case", async () => {
       const { provider: first, lockfile } = await syncedOnce();
+
       const provider = Object.assign(fakeProvider({ cases: [remoteFrom(first)] }), {
         linksRequirements: true,
       });
@@ -564,10 +583,12 @@ describe("a story whose steps changed", () => {
         remote.body = { ...remote.body!, steps: [body.steps[0]!, ...remote.body!.steps.slice(1)] };
         throw new Error("rate limited");
       };
+
       const run = makeRun([edited]);
       const analysis = await analyzeSync({ run, provider, lockfile, config });
       const applied = await applySync({ analysis, provider, lockfile, config }, { logger: silentLogger });
       provider.updateCase = update;
+
       return { provider, lockfile, remote, run, applied };
     }
 
@@ -595,6 +616,7 @@ describe("a story whose steps changed", () => {
       provider.updateCase = async () => {
         throw new Error("rate limited");
       };
+
       const analysis = await analyzeSync({ run: makeRun([edited]), provider, lockfile, config });
       provider.listCases = async () => {
         throw new Error("still rate limited");
@@ -611,6 +633,7 @@ describe("a story whose steps changed", () => {
 
   describe("an unchanged story that gains a ticket", () => {
     const ticketConfig = { ticketPrefix: "C" };
+
     const ticketed = (id: string) =>
       makeCase({ story: { ...before.story, tickets: [{ id }] } });
 
@@ -625,6 +648,7 @@ describe("a story whose steps changed", () => {
         lockfile,
         config: ticketConfig,
       });
+
       await applySync({ analysis, provider, lockfile, config: ticketConfig }, { logger: silentLogger });
 
       expect(analysis.moved).toEqual([
@@ -659,6 +683,7 @@ describe("a story whose steps changed", () => {
       const { provider: first, lockfile } = await syncedOnce();
       const other = { id: "100", url: "https://fake/100", title: "Hand written" };
       const provider = fakeProvider({ cases: [remoteFrom(first), other] });
+
       const run = makeRun([
         makeCase({ story: { ...before.story, tickets: [{ id: "C100" }, { id: "C901" }] } }),
       ]);
@@ -670,6 +695,7 @@ describe("a story whose steps changed", () => {
 
     it("does not warn about a requirement", async () => {
       const { provider: first, lockfile } = await syncedOnce();
+
       const provider = Object.assign(fakeProvider({ cases: [remoteFrom(first)] }), {
         linksRequirements: true,
       });
@@ -734,6 +760,7 @@ describe("a story whose steps changed", () => {
 
   it("will not guess when two stories share the title", async () => {
     const { provider: first, lockfile } = await syncedOnce();
+
     const twin = makeCase({
       id: "tc-2",
       story: { ...makeCase().story, steps: [{ keyword: "Given", text: "another path" }] },
@@ -752,6 +779,7 @@ describe("a story whose steps changed", () => {
 
   it("treats a new title with new steps as a new story", async () => {
     const { provider: first, lockfile } = await syncedOnce();
+
     const other = makeCase({
       story: {
         ...makeCase().story,
@@ -802,6 +830,7 @@ describe("step results", () => {
         story: { ...makeCase().story, tickets: [{ id: "C42" }] },
       }),
     ]);
+
     const remote: RemoteCase = { id: "42", url: "https://fake/42", title: "QA", body: undefined };
 
     const analysis = await analyzeSync({
@@ -819,6 +848,7 @@ describe("a story ticket that names a requirement", () => {
   const ticketed = makeCase({
     story: { ...makeCase().story, tickets: [{ id: "PROJ-5" }, { id: "PAY-892" }] },
   });
+
   const xrayLike = { ticketPrefix: "PROJ-", ticketPrefixStrip: false };
 
   it("creates the test and links the requirement", async () => {
@@ -842,6 +872,7 @@ describe("a story ticket that names a requirement", () => {
       fakeProvider({ cases: [{ id: "PROJ-42", url: "https://fake/42", title: "Hand written" }] }),
       { linksRequirements: true },
     );
+
     const run = makeRun([
       makeCase({ story: { ...makeCase().story, tickets: [{ id: "PROJ-1" }, { id: "PROJ-42" }] } }),
     ]);

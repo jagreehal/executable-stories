@@ -44,9 +44,14 @@ function isFunction(node: Node): boolean {
 
 function isStoryInitCall(node: CallExpression): boolean {
   const { callee } = node;
-  if (callee.type !== 'MemberExpression') return false;
+
+  if (callee.type !== 'MemberExpression') {
+    return false;
+  }
+
   const member = callee as MemberExpression;
   const { object, property } = member;
+
   return (
     object.type === 'Identifier' &&
     object.name === 'story' &&
@@ -57,9 +62,14 @@ function isStoryInitCall(node: CallExpression): boolean {
 
 function isStoryStepCall(node: CallExpression): boolean {
   const { callee } = node;
-  if (callee.type !== 'MemberExpression') return false;
+
+  if (callee.type !== 'MemberExpression') {
+    return false;
+  }
+
   const member = callee as MemberExpression;
   const { object, property } = member;
+
   return (
     object.type === 'Identifier' &&
     object.name === 'story' &&
@@ -73,11 +83,13 @@ function getContainingFunction(
   context: Rule.RuleContext,
 ): Node | null {
   const ancestors = context.sourceCode.getAncestors(node);
+
   for (let i = ancestors.length - 1; i >= 0; i--) {
     if (isFunction(ancestors[i])) {
       return ancestors[i];
     }
   }
+
   return null;
 }
 
@@ -99,6 +111,7 @@ const rule: Rule.RuleModule = {
     let hasRelevantImport = false;
     // Track functions that have story.init() calls
     const functionsWithInit = new WeakSet<Node>();
+
     // Track step calls and their containing functions for later verification
     const pendingStepCalls: Array<{
       node: CallExpression;
@@ -112,13 +125,17 @@ const rule: Rule.RuleModule = {
         }
       },
       CallExpression(node: CallExpression) {
-        if (!hasRelevantImport) return;
+        if (!hasRelevantImport) {
+          return;
+        }
 
         if (isStoryInitCall(node)) {
           const containingFunction = getContainingFunction(node, context);
+
           if (containingFunction) {
             functionsWithInit.add(containingFunction);
           }
+
           return;
         }
 

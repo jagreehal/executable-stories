@@ -20,12 +20,12 @@ export type VideoManifest = {
   width: number;
   height: number;
   durationMs: number;
-  clicks: Click[];
-  steps?: ManifestStep[];
+  clicks: Array<Click>;
+  steps?: Array<ManifestStep>;
   /** Each address the page showed, ms into the video. Only `executable-stories video` writes it. */
-  pages?: { t: number; url: string }[];
+  pages?: Array<{ t: number; url: string }>;
   /** Each key typed, ms into the video; `count` is how many characters a fill put in at once. */
-  keys?: { t: number; key: 'key' | 'space' | 'enter'; count?: number }[];
+  keys?: Array<{ t: number; key: 'key' | 'space' | 'enter'; count?: number }>;
   /** The video has a sound track (`executable-stories video --sound` or `--narrate`): play it. */
   audio?: boolean;
 };
@@ -33,14 +33,17 @@ export type VideoManifest = {
 /** The address showing at `ms`, without its scheme, or undefined before the first. */
 export function pageAt(pages: VideoManifest['pages'], ms: number): string | undefined {
   const url = pages?.findLast((p) => p.t <= ms)?.url ?? pages?.[0]?.url;
+
   return url?.replace(/^[a-z][a-z0-9+.-]*:\/\//i, '');
 }
 
 const LEAD = 400;
 const HOLD = 900;
 const OUT = 600;
+
 /** Points closer than this are one gesture (a double-click, a label then its field). */
 const MERGE = 400;
+
 /** An element covering more of the picture than this (a card grid, the page body) is not worth zooming to. */
 const BIG = 0.6;
 
@@ -55,14 +58,14 @@ const level = (ms: number, hold: number) =>
  * A click holds briefly; a focused field holds while it is typed into, until the next point. The next
  * point of any kind ends it, a big element's click included, though that click gets no zoom of its own.
  */
-const holdFor = (all: Click[], c: Click) => {
+const holdFor = (all: Array<Click>, c: Click) => {
   const next = all.find((p) => p.t > c.t);
 
   return c.kind === 'focus' && next ? Math.max(HOLD, next.t - c.t) : HOLD;
 };
 
 /** The points worth zooming to: the last of each run closer than `MERGE` (where the eye ends up), unless its element is big. */
-const targets = (clicks: Click[]) =>
+const targets = (clicks: Array<Click>) =>
   clicks
     .filter((c, i) => !(clicks[i + 1] && clicks[i + 1]!.t - c.t < MERGE))
     .filter((c) => !(c.cover !== undefined && c.cover > BIG));
@@ -72,17 +75,20 @@ const targets = (clicks: Click[]) =>
  * as it lands, and between clicks close enough to overlap it glides from one to the next. Points
  * closer than 400ms are one zoom, on the last of them; an element covering over 60% of the picture gets none.
  */
-export function zoomAt(all: Click[], ms: number, peak = 1.6) {
+export function zoomAt(all: Array<Click>, ms: number, peak = 1.6) {
   const clicks = targets(all);
   const strength = Math.max(0, ...clicks.map((c) => level(ms - c.t, holdFor(all, c))));
   const next = clicks.findIndex((c) => c.t >= ms);
   const to = clicks[next === -1 ? clicks.length - 1 : next];
   const from = clicks[next - 1] ?? to;
 
-  if (!to || !from) return { scale: 1, x: 0, y: 0 };
+  if (!to || !from) {
+    return { scale: 1, x: 0, y: 0 };
+  }
 
   // Starts at the previous click when they are closer than LEAD, so the point never jumps.
   const glideStart = Math.max(from.t, to.t - LEAD);
+
   const glide =
     to.t > glideStart
       ? ease(clamp((ms - glideStart) / (to.t - glideStart)))

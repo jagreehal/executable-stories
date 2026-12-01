@@ -40,7 +40,7 @@ export interface SpanGraphNode {
   /** "error" only where a span at this component reported one. */
   status: "ok" | "error";
   /** Scenario ids that exercised it, in first-seen order. The blast radius. */
-  scenarioIds: string[];
+  scenarioIds: Array<string>;
   /** Set only when a delta was supplied. */
   delta?: "added" | "changed";
 }
@@ -51,12 +51,12 @@ export interface SpanGraphEdge {
   status: "ok" | "error";
   /** How many parent/child hops crossed this boundary across the run. */
   calls: number;
-  scenarioIds: string[];
+  scenarioIds: Array<string>;
 }
 
 export interface SpanGraph {
-  nodes: SpanGraphNode[];
-  edges: SpanGraphEdge[];
+  nodes: Array<SpanGraphNode>;
+  edges: Array<SpanGraphEdge>;
 }
 
 /**
@@ -69,8 +69,8 @@ export interface SpanGraph {
  * already happened.
  */
 export interface SpanGraphDelta {
-  added: string[];
-  changed: string[];
+  added: Array<string>;
+  changed: Array<string>;
 }
 
 /**
@@ -99,22 +99,32 @@ const EDGE_KEY_SEPARATOR = "\u0000";
  */
 function componentOf(span: OtelSpan): { id: string; kind: SpanGraphKind } {
   const attributes = span.attributes ?? {};
+
   const read = (key: string): string | undefined => {
     const value = attributes[key];
+
     return typeof value === "string" && value.length > 0 ? value : undefined;
   };
 
   const dbSystem = read("db.system");
+
   if (dbSystem) {
     const namespace = read("db.namespace") ?? read("db.name");
+
     return { id: namespace ? `${dbSystem}:${namespace}` : dbSystem, kind: "datastore" };
   }
 
   const destination = read("messaging.destination.name");
-  if (destination) return { id: destination, kind: "queue" };
+
+  if (destination) {
+    return { id: destination, kind: "queue" };
+  }
 
   const peer = read("peer.service");
-  if (peer) return { id: peer, kind: "service" };
+
+  if (peer) {
+    return { id: peer, kind: "service" };
+  }
 
   // A span carrying a route is where traffic enters, so its own service is the
   // edge rather than something it called.
@@ -125,6 +135,7 @@ function componentOf(span: OtelSpan): { id: string; kind: SpanGraphKind } {
   // then to a placeholder that at least says the span was unnamed.
   const segment = span.name.split(".")[0]?.trim();
   const own = read("service.name") ?? (segment || span.name.trim() || "(unnamed span)");
+
   return { id: own, kind: read("http.route") ? "edge" : "service" };
 }
 
@@ -140,20 +151,24 @@ function worse(a: "ok" | "error", b: "ok" | "error"): "ok" | "error" {
  * change is most of beats a hub the change is a quarter of, and keep only the
  * top few (see MAX_CHANGED).
  */
-function applyDelta(nodes: SpanGraphNode[], delta: SpanGraphDelta): void {
+function applyDelta(nodes: Array<SpanGraphNode>, delta: SpanGraphDelta): void {
   const added = new Set(delta.added);
   const changed = new Set(delta.changed);
 
-  const candidates: { node: SpanGraphNode; share: number }[] = [];
+  const candidates: Array<{ node: SpanGraphNode; share: number }> = [];
 
   for (const node of nodes) {
     const touched = node.scenarioIds.filter((id) => added.has(id) || changed.has(id));
-    if (touched.length === 0) continue;
+
+    if (touched.length === 0) {
+      continue;
+    }
 
     if (node.scenarioIds.every((id) => added.has(id))) {
       node.delta = "added";
       continue;
     }
+
     candidates.push({ node, share: touched.length / node.scenarioIds.length });
   }
 
@@ -172,7 +187,7 @@ function applyDelta(nodes: SpanGraphNode[], delta: SpanGraphDelta): void {
 }
 
 export function deriveSpanGraph(
-  scenarios: readonly SpanGraphScenario[],
+  scenarios: ReadonlyArray<SpanGraphScenario>,
   delta?: SpanGraphDelta,
 ): SpanGraph {
   const nodes = new Map<string, SpanGraphNode>();
@@ -180,7 +195,10 @@ export function deriveSpanGraph(
 
   for (const scenario of scenarios) {
     const spans = scenario.otelSpans;
-    if (!spans || spans.length === 0) continue;
+
+    if (!spans || spans.length === 0) {
+      continue;
+    }
 
     const byId = new Map(spans.map((s) => [s.spanId, s]));
 
@@ -189,20 +207,32 @@ export function deriveSpanGraph(
       const status = span.status === "error" ? "error" : "ok";
 
       const existing = nodes.get(component.id);
+
       if (existing) {
         existing.status = worse(existing.status, status);
-        if (!existing.scenarioIds.includes(scenario.id)) existing.scenarioIds.push(scenario.id);
+
+        if (!existing.scenarioIds.includes(scenario.id)) {
+          existing.scenarioIds.push(scenario.id);
+        }
       } else {
         nodes.set(component.id, { ...component, status, scenarioIds: [scenario.id] });
       }
 
       const parent = span.parentSpanId ? byId.get(span.parentSpanId) : undefined;
-      if (!parent) continue;
+
+      if (!parent) {
+        continue;
+      }
+
       const from = componentOf(parent);
+
       // A call that stays inside a component is not architecture.
-      if (from.id === component.id) continue;
+      if (from.id === component.id) {
+        continue;
+      }
 
       const key = `${from.id}${EDGE_KEY_SEPARATOR}${component.id}`;
+
       const edge = edges.get(key) ?? {
         from: from.id,
         to: component.id,
@@ -210,9 +240,14 @@ export function deriveSpanGraph(
         calls: 0,
         scenarioIds: [],
       };
+
       edge.status = worse(edge.status, status);
       edge.calls += 1;
-      if (!edge.scenarioIds.includes(scenario.id)) edge.scenarioIds.push(scenario.id);
+
+      if (!edge.scenarioIds.includes(scenario.id)) {
+        edge.scenarioIds.push(scenario.id);
+      }
+
       edges.set(key, edge);
     }
   }
@@ -226,7 +261,11 @@ export function deriveSpanGraph(
   );
 
   const result: SpanGraph = { nodes: ordered, edges: [...edges.values()] };
-  if (delta) applyDelta(result.nodes, delta);
+
+  if (delta) {
+    applyDelta(result.nodes, delta);
+  }
+
   return result;
 }
 
@@ -264,18 +303,23 @@ export interface SpanGraphDeltaScenario {
  * draws nothing on this run's graph.
  */
 export function spanGraphDeltaFromRuns(
-  baseline: readonly SpanGraphDeltaScenario[],
-  current: readonly SpanGraphDeltaScenario[],
+  baseline: ReadonlyArray<SpanGraphDeltaScenario>,
+  current: ReadonlyArray<SpanGraphDeltaScenario>,
 ): SpanGraphDelta {
   const before = new Map(baseline.map((s) => [s.id, s.fingerprint]));
-  const added: string[] = [];
-  const changed: string[] = [];
-  const unmatchedCurrent: SpanGraphDeltaScenario[] = [];
+  const added: Array<string> = [];
+  const changed: Array<string> = [];
+  const unmatchedCurrent: Array<SpanGraphDeltaScenario> = [];
 
   for (const scenario of current) {
     const previous = before.get(scenario.id);
-    if (previous === undefined) unmatchedCurrent.push(scenario);
-    else if (previous !== scenario.fingerprint) changed.push(scenario.id);
+
+    if (previous === undefined) {
+      unmatchedCurrent.push(scenario);
+    }
+    else if (previous !== scenario.fingerprint) {
+      changed.push(scenario.id);
+    }
   }
 
   // Whatever is left pairs by content: `pairByFingerprint` owns the two guards
@@ -283,6 +327,7 @@ export function spanGraphDeltaFromRuns(
   // and `compare` cannot drift apart on what counts as a rename.
   const currentIds = new Set(current.map((s) => s.id));
   const removedScenarios = baseline.filter((s) => !currentIds.has(s.id));
+
   const renamed = new Set(
     pairByFingerprint(removedScenarios, unmatchedCurrent, (s) => s.fingerprint).map(
       (pair) => pair.added.id, // same behaviour under a new name: nothing moved
@@ -290,7 +335,9 @@ export function spanGraphDeltaFromRuns(
   );
 
   for (const scenario of unmatchedCurrent) {
-    if (!renamed.has(scenario.id)) added.push(scenario.id);
+    if (!renamed.has(scenario.id)) {
+      added.push(scenario.id);
+    }
   }
 
   return { added, changed };
@@ -307,11 +354,14 @@ export function spanGraphDeltaFromRuns(
 export function spanGraphNodeMark(
   node: SpanGraphNode,
 ): "failing" | "added" | "changed" | undefined {
-  if (node.status === "error") return "failing";
+  if (node.status === "error") {
+    return "failing";
+  }
+
   return node.delta;
 }
 
-const LANES: { kind: SpanGraphKind; label: string }[] = [
+const LANES: Array<{ kind: SpanGraphKind; label: string }> = [
   { kind: "edge", label: "Edge" },
   { kind: "service", label: "Services" },
   { kind: "queue", label: "Queues" },
@@ -324,7 +374,7 @@ const LANES: { kind: SpanGraphKind; label: string }[] = [
  * them as one node with the edges of both. Assign once per graph, in node
  * order, suffixing whatever would collide.
  */
-function assignMermaidIds(nodes: readonly SpanGraphNode[]): Map<string, string> {
+function assignMermaidIds(nodes: ReadonlyArray<SpanGraphNode>): Map<string, string> {
   const assigned = new Map<string, string>();
   // Seeded with the lane subgraph ids: a node sharing an id with the subgraph
   // that encloses it is malformed mermaid, and a component legitimately called
@@ -334,7 +384,11 @@ function assignMermaidIds(nodes: readonly SpanGraphNode[]): Map<string, string> 
   for (const node of nodes) {
     const base = node.id.replace(/[^A-Za-z0-9_]/g, "_") || "node";
     let candidate = base;
-    for (let suffix = 2; taken.has(candidate); suffix++) candidate = `${base}_${suffix}`;
+
+    for (let suffix = 2; taken.has(candidate); suffix++) {
+      candidate = `${base}_${suffix}`;
+    }
+
     taken.add(candidate);
     assigned.set(node.id, candidate);
   }
@@ -353,6 +407,7 @@ function label(id: string, scenarios: number): string {
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
+
   return `${safe}<br/>${scenarios} scenario${scenarios === 1 ? "" : "s"}`;
 }
 
@@ -370,16 +425,23 @@ const MARK_CLASS = {
 
 /** Empty string for an empty graph: a diagram of nothing is worse than none. */
 export function spanGraphToMermaid(graph: SpanGraph): string {
-  if (graph.nodes.length === 0) return "";
+  if (graph.nodes.length === 0) {
+    return "";
+  }
 
-  const lines: string[] = ["flowchart LR"];
+  const lines: Array<string> = ["flowchart LR"];
   const ids = assignMermaidIds(graph.nodes);
   const mermaidId = (id: string): string => ids.get(id) ?? id.replace(/[^A-Za-z0-9_]/g, "_");
 
   for (const lane of LANES) {
     const inLane = graph.nodes.filter((n) => n.kind === lane.kind);
-    if (inLane.length === 0) continue;
+
+    if (inLane.length === 0) {
+      continue;
+    }
+
     lines.push(`  subgraph es_${lane.kind}["${lane.label}"]`);
+
     for (const node of inLane) {
       const text = label(node.id, node.scenarioIds.length);
       lines.push(
@@ -388,6 +450,7 @@ export function spanGraphToMermaid(graph: SpanGraph): string {
           : `    ${mermaidId(node.id)}["${text}"]`,
       );
     }
+
     lines.push("  end");
   }
 
@@ -397,16 +460,24 @@ export function spanGraphToMermaid(graph: SpanGraph): string {
   }
 
   const used = new Set<string>();
+
   for (const node of graph.nodes) {
     const mark = spanGraphNodeMark(node);
-    if (!mark) continue;
+
+    if (!mark) {
+      continue;
+    }
+
     const cls = MARK_CLASS[mark];
     used.add(cls);
     lines.push(`  class ${mermaidId(node.id)} ${cls}`);
   }
+
   // Only the classes this graph used, so the diagram carries no dead styling.
   for (const cls of Object.keys(CLASS_DEFS)) {
-    if (used.has(cls)) lines.push(`  ${CLASS_DEFS[cls]}`);
+    if (used.has(cls)) {
+      lines.push(`  ${CLASS_DEFS[cls]}`);
+    }
   }
 
   return lines.join("\n");
