@@ -34,17 +34,40 @@ export function normalizeStatus(raw: RawStatus): TestStatus {
  * @returns A valid RawStatus
  */
 export function parseRawStatus(status: string | undefined): RawStatus {
-  if (!status) return "unknown";
+  if (!status) {
+    return "unknown";
+  }
+
   const lower = status.toLowerCase();
 
   // Direct matches
-  if (lower === "pass" || lower === "passed") return "pass";
-  if (lower === "fail" || lower === "failed") return "fail";
-  if (lower === "skip" || lower === "skipped") return "skip";
-  if (lower === "pending") return "pending";
-  if (lower === "todo") return "todo";
-  if (lower === "timeout" || lower === "timedout" || lower === "timed_out") return "timeout";
-  if (lower === "interrupted") return "interrupted";
+  if (lower === "pass" || lower === "passed") {
+    return "pass";
+  }
+
+  if (lower === "fail" || lower === "failed") {
+    return "fail";
+  }
+
+  if (lower === "skip" || lower === "skipped") {
+    return "skip";
+  }
+
+  if (lower === "pending") {
+    return "pending";
+  }
+
+  if (lower === "todo") {
+    return "todo";
+  }
+
+  if (lower === "timeout" || lower === "timedout" || lower === "timed_out") {
+    return "timeout";
+  }
+
+  if (lower === "interrupted") {
+    return "interrupted";
+  }
 
   return "unknown";
 }

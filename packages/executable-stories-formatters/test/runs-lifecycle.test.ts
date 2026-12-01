@@ -13,21 +13,28 @@ import type { Logger } from "../src/types/options";
 
 function memFs(seed: Record<string, string> = {}) {
   const files = new Map<string, string>(Object.entries(seed));
+
   return {
     files,
     deps: {
       logger: mock<Logger>(),
       readFile: (p: string) => {
         const found = files.get(p);
-        if (found === undefined) throw new Error(`ENOENT: ${p}`);
+
+        if (found === undefined) {
+          throw new Error(`ENOENT: ${p}`);
+        }
+
         return found;
       },
       listDir: (dir: string) => {
         const prefix = `${dir}/`;
+
         const names = [...files.keys()]
           .filter((k) => k.startsWith(prefix))
           .map((k) => k.slice(prefix.length))
           .filter((rest) => !rest.includes("/"));
+
         return names.length > 0 ? names.sort() : undefined;
       },
       removeFile: (p: string) => {
@@ -37,7 +44,7 @@ function memFs(seed: Record<string, string> = {}) {
   };
 }
 
-function shard(sourceFile: string, scenarios: string[], lastRunAtMs: number) {
+function shard(sourceFile: string, scenarios: Array<string>, lastRunAtMs: number) {
   return JSON.stringify({
     projectRoot: "/repo",
     runId: "r",

@@ -32,9 +32,11 @@ export function buildComment({
   const why = new Map(affected.map((a) => [a.name, a.reasons[0]]));
   const failed = shots.filter((s) => !s.ok);
   const changed = shots.filter((s) => s.ok && s.compare?.status === 'changed');
+
   const added = shots.filter(
     (s) => s.ok && (!s.compare || s.compare.status === 'new'),
   );
+
   const same = shots.filter((s) => s.ok && s.compare?.status === 'same');
   const image = (file) => links[file.split('/').at(-1) ?? ''];
 
@@ -54,7 +56,9 @@ export function buildComment({
     '',
   );
 
-  if (note) lines.push(`> ${note}`, '');
+  if (note) {
+    lines.push(`> ${note}`, '');
+  }
 
   const section = (shot, label, file) => {
     const reason = why.get(shot.name);
@@ -62,7 +66,10 @@ export function buildComment({
 
     lines.push(`#### \`${shot.name}\` · ${label}`);
 
-    if (reason) lines.push(`<sub>${reason.kind}: ${reason.detail}</sub>`);
+    if (reason) {
+      lines.push(`<sub>${reason.kind}: ${reason.detail}</sub>`);
+    }
+
     lines.push(
       '',
       url
@@ -80,7 +87,9 @@ export function buildComment({
     );
   }
 
-  for (const s of added) section(s, 'new', s.screenshot);
+  for (const s of added) {
+    section(s, 'new', s.screenshot);
+  }
 
   if (failed.length) {
     lines.push('#### Failing', '');

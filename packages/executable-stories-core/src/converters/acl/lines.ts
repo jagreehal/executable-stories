@@ -87,5 +87,6 @@ export function advancePastScenario(
   const scenarioLine = ctx.currentLine;
   // Advance past: scenario keyword + steps + blank line
   const newLine = scenarioLine + 1 + stepsCount + 1;
+
   return [scenarioLine, { currentLine: newLine }];
 }

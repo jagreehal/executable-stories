@@ -8,6 +8,7 @@ export function buildOpts(flags: { json?: boolean; interactive?: boolean; yes?: 
   const json = Boolean(flags.json);
   const yes = Boolean(flags.yes);
   const interactive = !yes && !json && (Boolean(flags.interactive) || isTty);
+
   return { json, interactive };
 }
 
@@ -19,7 +20,9 @@ export function buildDeps(opts: CliOpts, cwd: string = process.cwd()): CliDeps {
       readFile: (p) => readFile(p, 'utf8'),
       writeFile: (p, c) => writeFile(p, c),
       exists: async (p) => {
-        try { await access(p); return true; } catch { return false; }
+        try { await access(p);
+
+ return true; } catch { return false; }
       },
       mkdir: async (p) => { await mkdir(p, { recursive: true }); },
     },

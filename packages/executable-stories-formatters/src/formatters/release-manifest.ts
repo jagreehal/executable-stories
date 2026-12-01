@@ -23,21 +23,28 @@ export interface ReleaseManifest {
     status: string;
     sourceFile: string;
     sourceLine: number;
-    tags: string[];
+    tags: Array<string>;
   }>;
 }
 
 export class ReleaseManifestFormatter {
   format(run: TestRunResult): string {
     const manifest = toReleaseManifest(run);
-    const lines: string[] = [];
+    const lines: Array<string> = [];
 
     lines.push("# Release Manifest");
     lines.push("");
     lines.push(`Generated: ${manifest.generatedAt}`);
     lines.push(`Run: ${manifest.run.startedAt} to ${manifest.run.finishedAt}`);
-    if (manifest.run.branch) lines.push(`Branch: ${manifest.run.branch}`);
-    if (manifest.run.gitSha) lines.push(`Commit: ${manifest.run.gitSha}`);
+
+    if (manifest.run.branch) {
+      lines.push(`Branch: ${manifest.run.branch}`);
+    }
+
+    if (manifest.run.gitSha) {
+      lines.push(`Commit: ${manifest.run.gitSha}`);
+    }
+
     lines.push(`Tested-together hash: \`${manifest.testedTogetherHash}\``);
     lines.push("");
     lines.push("| Scenarios | Passed | Failed | Skipped | Pending |");
@@ -48,6 +55,7 @@ export class ReleaseManifestFormatter {
     lines.push("");
     lines.push("| Status | Scenario | Source | Tags |");
     lines.push("| --- | --- | --- | --- |");
+
     for (const scenario of manifest.scenarios) {
       const source = `${scenario.sourceFile}:${scenario.sourceLine}`;
       const tags = scenario.tags.length > 0 ? scenario.tags.map((tag) => `\`${tag}\``).join(", ") : "";
@@ -95,7 +103,7 @@ function getBranch(run: TestRunResult): string | undefined {
   return run.ci?.branch;
 }
 
-function count(testCases: TestCaseResult[], status: TestCaseResult["status"]): number {
+function count(testCases: Array<TestCaseResult>, status: TestCaseResult["status"]): number {
   return testCases.filter((tc) => tc.status === status).length;
 }
 

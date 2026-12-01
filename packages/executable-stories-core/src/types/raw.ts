@@ -58,7 +58,7 @@ export interface RawTestCase {
   /** Test title/name */
   title?: string;
   /** Full title path (describe blocks + test name) */
-  titlePath?: string[];
+  titlePath?: Array<string>;
   /** Story metadata from test */
   story?: StoryMeta;
   /** Source file path */
@@ -82,10 +82,10 @@ export interface RawTestCase {
   };
 
   /** Step-level info if framework provides it */
-  stepEvents?: RawStepEvent[];
+  stepEvents?: Array<RawStepEvent>;
 
   /** Attachments (screenshots, logs, etc.) */
-  attachments?: RawAttachment[];
+  attachments?: Array<RawAttachment>;
 
   /** Framework-specific metadata (kept for debugging) */
   meta?: Record<string, unknown>;
@@ -141,9 +141,9 @@ export interface RawFeature {
   /** Markdown explaining why the feature exists and who it serves. */
   narrative?: string;
   /** Tags applied to every scenario in the file. */
-  tags?: string[];
+  tags?: Array<string>;
   /** Terms this feature defines, for the report glossary. */
-  glossary?: RawGlossaryTerm[];
+  glossary?: Array<RawGlossaryTerm>;
 }
 
 /** One entry in a feature's glossary. */
@@ -157,9 +157,9 @@ export interface RawGlossaryTerm {
 /** Raw run - all framework data gathered */
 export interface RawRun {
   /** All test cases from the run */
-  testCases: RawTestCase[];
+  testCases: Array<RawTestCase>;
   /** Feature declarations, keyed to their source files. */
-  features?: RawFeature[];
+  features?: Array<RawFeature>;
   /** Run start time (epoch ms) */
   startedAtMs?: number;
   /** Run finish time (epoch ms) */
@@ -183,11 +183,11 @@ export interface RawRun {
    * Source files this run executed, whether or not they produced scenarios.
    * See {@link TestRunResult.coveredSourceFiles}.
    */
-  coveredSourceFiles?: string[];
+  coveredSourceFiles?: Array<string>;
   /**
    * Source files whose scenarios could not be collected in full (a hook threw
    * before the story was declared, a collection error, a crash). Never treated
    * as authoritative. See {@link TestRunResult.incompleteSourceFiles}.
    */
-  incompleteSourceFiles?: string[];
+  incompleteSourceFiles?: Array<string>;
 }

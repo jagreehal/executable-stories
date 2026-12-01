@@ -4,20 +4,23 @@ import { REPORT_THEME_CSS } from "../src/formatters/report-theme-css";
 // Lazy-load Mermaid once per Storybook session so live mermaid blocks render.
 let mermaidPromise: Promise<{
   initialize: (cfg: unknown) => void;
-  run: (opts: { nodes: Element[] }) => Promise<void>;
+  run: (opts: { nodes: Array<Element> }) => Promise<void>;
 }> | null = null;
+
 function loadMermaid() {
   if (!mermaidPromise) {
     // Mermaid is fetched from a CDN at runtime: a remote URL has no static
     // import to write.
-    // eslint-disable-next-line no-restricted-syntax
+    // oxlint-disable-next-line stories/no-dynamic-import
     mermaidPromise = import(
       /* @vite-ignore */ "https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs"
     ).then((m) => {
       m.default.initialize({ startOnLoad: false, theme: "neutral" });
+
       return m.default;
     });
   }
+
   return mermaidPromise;
 }
 
@@ -56,6 +59,7 @@ const preview: Preview = {
       container.style.padding = "1rem";
 
       const content = story();
+
       if (typeof content === "string") {
         container.innerHTML = content;
       } else if (content instanceof HTMLElement) {
@@ -68,6 +72,7 @@ const preview: Preview = {
       const mermaidNodes = Array.from(
         wrapper.querySelectorAll<HTMLElement>("pre.mermaid, pre[data-mermaid]"),
       );
+
       if (mermaidNodes.length > 0) {
         mermaidNodes.forEach((n) => n.removeAttribute("data-processed"));
         loadMermaid()

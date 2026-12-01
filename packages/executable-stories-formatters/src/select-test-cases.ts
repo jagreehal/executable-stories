@@ -2,11 +2,11 @@ import type { SortTestCasesMode, Logger } from "./types/options";
 import type { TestCaseResult } from "executable-stories-core/types/test-result";
 
 export interface SelectTestCasesArgs {
-  testCases: TestCaseResult[];
-  include?: string[];
-  exclude?: string[];
-  includeTags?: string[];
-  excludeTags?: string[];
+  testCases: Array<TestCaseResult>;
+  include?: Array<string>;
+  exclude?: Array<string>;
+  includeTags?: Array<string>;
+  excludeTags?: Array<string>;
   sortTestCases?: SortTestCasesMode;
 }
 
@@ -25,35 +25,46 @@ export function matchesPattern(pattern: string, sourceFile: string): boolean {
     .replace(/{{GLOBSTAR}}/g, ".*");
 
   const regex = new RegExp(`^${regexStr}$`);
+
   return regex.test(normalizedFile);
 }
 
 function filterTestCasesByGlobs(
-  testCases: TestCaseResult[],
-  include: string[],
-  exclude: string[],
+  testCases: Array<TestCaseResult>,
+  include: Array<string>,
+  exclude: Array<string>,
   logger: Logger
-): TestCaseResult[] {
-  if (include.length === 0 && exclude.length === 0) return testCases;
+): Array<TestCaseResult> {
+  if (include.length === 0 && exclude.length === 0) {
+    return testCases;
+  }
 
-  const filtered: TestCaseResult[] = [];
+  const filtered: Array<TestCaseResult> = [];
+
   for (const tc of testCases) {
     const sourceFile = tc.sourceFile.replace(/\\/g, "/");
 
     if (include.length > 0) {
       const included = include.some((pattern) => matchesPattern(pattern, sourceFile));
-      if (!included) continue;
+
+      if (!included) {
+        continue;
+      }
     }
 
     if (exclude.length > 0) {
       const excluded = exclude.some((pattern) => matchesPattern(pattern, sourceFile));
-      if (excluded) continue;
+
+      if (excluded) {
+        continue;
+      }
     }
 
     filtered.push(tc);
   }
 
   const dropped = testCases.length - filtered.length;
+
   if (dropped > 0) {
     logger.warn(
       `Filtered ${dropped} test case(s) by include/exclude globs (${filtered.length} included)`
@@ -64,29 +75,39 @@ function filterTestCasesByGlobs(
 }
 
 function filterTestCasesByTags(
-  testCases: TestCaseResult[],
-  includeTags: string[],
-  excludeTags: string[],
+  testCases: Array<TestCaseResult>,
+  includeTags: Array<string>,
+  excludeTags: Array<string>,
   logger: Logger
-): TestCaseResult[] {
-  if (includeTags.length === 0 && excludeTags.length === 0) return testCases;
+): Array<TestCaseResult> {
+  if (includeTags.length === 0 && excludeTags.length === 0) {
+    return testCases;
+  }
 
-  const filtered: TestCaseResult[] = [];
+  const filtered: Array<TestCaseResult> = [];
+
   for (const tc of testCases) {
     if (includeTags.length > 0) {
       const included = tc.tags.some((tag) => includeTags.includes(tag));
-      if (!included) continue;
+
+      if (!included) {
+        continue;
+      }
     }
 
     if (excludeTags.length > 0) {
       const excluded = tc.tags.some((tag) => excludeTags.includes(tag));
-      if (excluded) continue;
+
+      if (excluded) {
+        continue;
+      }
     }
 
     filtered.push(tc);
   }
 
   const dropped = testCases.length - filtered.length;
+
   if (dropped > 0) {
     logger.warn(
       `Filtered ${dropped} test case(s) by include/exclude tags (${filtered.length} included)`
@@ -97,10 +118,12 @@ function filterTestCasesByTags(
 }
 
 function sortTestCases(
-  testCases: TestCaseResult[],
+  testCases: Array<TestCaseResult>,
   sortMode: SortTestCasesMode
-): TestCaseResult[] {
-  if (sortMode === "none") return testCases;
+): Array<TestCaseResult> {
+  if (sortMode === "none") {
+    return testCases;
+  }
 
   return [...testCases].sort((a, b) => {
     if (sortMode === "id") {
@@ -110,12 +133,15 @@ function sortTestCases(
     if (a.sourceFile !== b.sourceFile) {
       return a.sourceFile.localeCompare(b.sourceFile);
     }
+
     if (a.sourceLine !== b.sourceLine) {
       return a.sourceLine - b.sourceLine;
     }
+
     if (a.story.scenario !== b.story.scenario) {
       return a.story.scenario.localeCompare(b.story.scenario);
     }
+
     return a.id.localeCompare(b.id);
   });
 }
@@ -127,11 +153,12 @@ function sortTestCases(
  * every such selector once, so a stale filter is visible instead of silent.
  */
 function warnUnmatchedSelectors(
-  testCases: TestCaseResult[],
-  selectors: { flag: string; values: string[]; matches: (value: string, tc: TestCaseResult) => boolean }[],
+  testCases: Array<TestCaseResult>,
+  selectors: Array<{ flag: string; values: Array<string>; matches: (value: string, tc: TestCaseResult) => boolean }>,
   logger: Logger
 ): void {
-  const unmatched: string[] = [];
+  const unmatched: Array<string> = [];
+
   for (const { flag, values, matches } of selectors) {
     for (const value of values) {
       if (!testCases.some((tc) => matches(value, tc))) {
@@ -139,7 +166,10 @@ function warnUnmatchedSelectors(
       }
     }
   }
-  if (unmatched.length === 0) return;
+
+  if (unmatched.length === 0) {
+    return;
+  }
 
   logger.warn(
     `${unmatched.length} selector(s) matched no test case and filtered nothing: ${unmatched.join(", ")}. ` +
@@ -150,7 +180,7 @@ function warnUnmatchedSelectors(
 export function selectTestCases(
   args: SelectTestCasesArgs,
   deps: SelectTestCasesDeps
-): TestCaseResult[] {
+): Array<TestCaseResult> {
   const include = args.include ?? [];
   const exclude = args.exclude ?? [];
   const includeTags = args.includeTags ?? [];
@@ -159,6 +189,7 @@ export function selectTestCases(
 
   const byGlob = (pattern: string, tc: TestCaseResult) =>
     matchesPattern(pattern, tc.sourceFile.replace(/\\/g, "/"));
+
   const byTag = (tag: string, tc: TestCaseResult) => tc.tags.includes(tag);
   warnUnmatchedSelectors(
     args.testCases,

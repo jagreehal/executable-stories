@@ -45,7 +45,7 @@ export interface OutputRule {
   /** Output filename override (without extension) */
   outputName?: string;
   /** Formats to generate for matched files */
-  formats?: FormatInput[];
+  formats?: Array<FormatInput>;
 }
 
 /** Output configuration for report routing */
@@ -55,7 +55,7 @@ export interface OutputConfig {
   /** Default colocated style. Default: "mirrored" */
   colocatedStyle?: ColocatedStyle;
   /** Rules for routing reports based on source file patterns */
-  rules?: OutputRule[];
+  rules?: Array<OutputRule>;
   /** Default output filename (without extension) */
   outputName?: string;
 }
@@ -71,15 +71,15 @@ export type WriteFile = (path: string, contents: string) => Promise<void>;
 /** Formatter options for report generation */
 export interface FormatterOptions {
   /** Glob patterns to include test cases by sourceFile (forward slashes). If empty, all are considered. */
-  include?: string[];
+  include?: Array<string>;
   /** Glob patterns to exclude test cases by sourceFile (forward slashes). Applied after include. */
-  exclude?: string[];
+  exclude?: Array<string>;
   /** Tags to include test cases (any match). If empty, all are considered. */
-  includeTags?: string[];
+  includeTags?: Array<string>;
   /** Tags to exclude test cases (any match). Applied after includeTags. */
-  excludeTags?: string[];
+  excludeTags?: Array<string>;
   /** Output formats to generate. Default: ["html"] */
-  formats?: FormatInput[];
+  formats?: Array<FormatInput>;
 
   /** Output directory for generated reports. Default: "reports" */
   outputDir?: string;
@@ -220,7 +220,7 @@ export interface FormatterOptions {
     /** Max failed tests to show. Default: 5 */
     maxFailedTests?: number;
     /** Generic webhook configurations */
-    webhooks?: GenericWebhookNotifierOptions[];
+    webhooks?: Array<GenericWebhookNotifierOptions>;
   };
 
   /** Asset bundling mode. "none" = no asset copying, "copy" = copy referenced assets next to the report (html and markdown). Default: "none" */
@@ -241,7 +241,7 @@ export interface SpanGraphFormatterOptions {
   /** Heading for the page. Default: "Architecture, as it ran" */
   title?: string;
   /** Scenario ids from a behavioural diff, which colour the changed components. */
-  delta?: { added: string[]; changed: string[] };
+  delta?: { added: Array<string>; changed: Array<string> };
 }
 
 export interface MarkdownFormatterOptions {
@@ -320,11 +320,11 @@ export interface MarkdownRenderers {
 
 /** Resolved formatter options with all defaults applied */
 export interface ResolvedFormatterOptions {
-  include: string[];
-  exclude: string[];
-  includeTags: string[];
-  excludeTags: string[];
-  formats: OutputFormat[];
+  include: Array<string>;
+  exclude: Array<string>;
+  includeTags: Array<string>;
+  excludeTags: Array<string>;
+  formats: Array<OutputFormat>;
   outputDir: string;
   outputName: string;
   outputNameTimestamp: boolean;
@@ -332,7 +332,7 @@ export interface ResolvedFormatterOptions {
   output: {
     mode: OutputMode;
     colocatedStyle: ColocatedStyle;
-    rules: OutputRule[];
+    rules: Array<OutputRule>;
     outputName?: string;
   };
   cucumberJson: {

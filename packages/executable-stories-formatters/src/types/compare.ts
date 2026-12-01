@@ -31,12 +31,12 @@ export interface ScenarioSnapshot {
   sourceLine: number;
   status: TestStatus;
   durationMs: number;
-  tags: string[];
-  titlePath: string[];
-  steps: StoryStep[];
-  docs: DocEntry[];
-  tickets: NormalizedTicket[];
-  attachments: Attachment[];
+  tags: Array<string>;
+  titlePath: Array<string>;
+  steps: Array<StoryStep>;
+  docs: Array<DocEntry>;
+  tickets: Array<NormalizedTicket>;
+  attachments: Array<Attachment>;
   errorMessage?: string;
 }
 
@@ -49,7 +49,7 @@ export interface ScenarioDiff {
   baseline?: ScenarioSnapshot;
   current?: ScenarioSnapshot;
   flags: ScenarioChangeFlags;
-  changedFields: string[];
+  changedFields: Array<string>;
   durationDeltaMs?: number;
   /** For `renamed`/`moved`: the baseline test-case id this behaviour was matched from. */
   previousId?: string;
@@ -83,7 +83,7 @@ export interface RunDiffResult {
   baseline: TestRunResult;
   current: TestRunResult;
   summary: RunDiffSummary;
-  scenarios: ScenarioDiff[];
+  scenarios: Array<ScenarioDiff>;
 }
 
 export type CompareFormat = "html" | "markdown" | "changelog";

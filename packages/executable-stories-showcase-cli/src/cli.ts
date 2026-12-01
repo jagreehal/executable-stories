@@ -129,7 +129,10 @@ const StepsSchema = z.record(
 
 /** A whole-number flag of at least `min`, or undefined when it wasn't passed. */
 function wholeNumber(flag: string, value: string | undefined, min = 1) {
-  if (value === undefined) return undefined;
+  if (value === undefined) {
+    return undefined;
+  }
+
   const n = Number(value);
 
   if (!Number.isInteger(n) || n < min) {
@@ -193,7 +196,7 @@ if (values.help || !command || !dir) {
 }
 
 /** Read the scenarios folder; called again by long-running commands to see new files. */
-const loadCatalog = (rules: ScenarioRule[]): Catalog => {
+const loadCatalog = (rules: Array<ScenarioRule>): Catalog => {
   try {
     return createCatalog(
       readdirSync(dir).filter((f) => f.endsWith('.json')).map((f) =>
@@ -209,7 +212,9 @@ const loadCatalog = (rules: ScenarioRule[]): Catalog => {
 const requireBaseUrl = () => {
   const url = values['base-url'];
 
-  if (!url) throw new CliError('INVALID_ARGUMENT', `${command} needs --base-url, e.g. http://localhost:5173`);
+  if (!url) {
+    throw new CliError('INVALID_ARGUMENT', `${command} needs --base-url, e.g. http://localhost:5173`);
+  }
 
   return url;
 };
@@ -241,7 +246,7 @@ For agents that need a pointer, add to AGENTS.md (or CLAUDE.md):
     process.exit(0);
   }
 
-  const rules: ScenarioRule[] = values.rules
+  const rules: Array<ScenarioRule> = values.rules
     ? (await import(pathToFileURL(resolve(values.rules)).href)).rules
     : [];
 
@@ -279,7 +284,9 @@ For agents that need a pointer, add to AGENTS.md (or CLAUDE.md):
       flags: values,
     });
 
-    if (values.json) console.log(JSON.stringify(checks, null, 2));
+    if (values.json) {
+      console.log(JSON.stringify(checks, null, 2));
+    }
     else {
       for (const c of checks) {
         console.log(
@@ -288,7 +295,9 @@ For agents that need a pointer, add to AGENTS.md (or CLAUDE.md):
           }${c.detail}`,
         );
 
-        if (c.fix && c.status !== 'ok') console.log(`  ${' '.repeat(16)} fix: ${c.fix}`);
+        if (c.fix && c.status !== 'ok') {
+          console.log(`  ${' '.repeat(16)} fix: ${c.fix}`);
+        }
       }
     }
 
@@ -302,7 +311,10 @@ For agents that need a pointer, add to AGENTS.md (or CLAUDE.md):
     case 'validate': {
       const problems = catalog.check();
 
-      for (const p of problems) console.error(`✗ ${p}\n`);
+      for (const p of problems) {
+        console.error(`✗ ${p}\n`);
+      }
+
       console.log(`${catalog.list.length - problems.length}/${catalog.list.length} scenarios valid`);
       process.exit(problems.length ? 1 : 0);
     }
@@ -323,7 +335,9 @@ For agents that need a pointer, add to AGENTS.md (or CLAUDE.md):
           : null,
       }));
 
-      if (values.json) console.log(JSON.stringify(rows, null, 2));
+      if (values.json) {
+        console.log(JSON.stringify(rows, null, 2));
+      }
       else {
         for (const r of rows) {
           console.log(
@@ -339,7 +353,7 @@ For agents that need a pointer, add to AGENTS.md (or CLAUDE.md):
       const { affectedScenarios, findMapFiles, readMap } = await import('./map.js');
       const { execFileSync } = await import('node:child_process');
       const base = values.base ?? 'main';
-      const git = (args: string[]) => execFileSync('git', args, { encoding: 'utf8' }).trim();
+      const git = (args: Array<string>) => execFileSync('git', args, { encoding: 'utf8' }).trim();
 
       let since: string;
 
@@ -366,8 +380,10 @@ For agents that need a pointer, add to AGENTS.md (or CLAUDE.md):
       const inScope = (path: string) =>
         !src || path.startsWith(`${dir.replace(/^\.\//, '')}/`) || src.some((d) => path.startsWith(d));
 
-      const changed = [...paths].flatMap((path): ChangedFile[] => {
-        if (!inScope(path)) return [];
+      const changed = [...paths].flatMap((path): Array<ChangedFile> => {
+        if (!inScope(path)) {
+          return [];
+        }
 
         try {
           return [{ path, content: readFileSync(path, 'utf8') }];
@@ -393,20 +409,29 @@ For agents that need a pointer, add to AGENTS.md (or CLAUDE.md):
       for (const s of result.scenarios) {
         console.log(s.name);
 
-        for (const r of s.reasons) console.log(`    ${r.kind}: ${r.detail}`);
+        for (const r of s.reasons) {
+          console.log(`    ${r.kind}: ${r.detail}`);
+        }
       }
 
-      if (!result.scenarios.length) console.log('No scenario matched.');
+      if (!result.scenarios.length) {
+        console.log('No scenario matched.');
+      }
 
       if (result.unmatched.length) {
         console.log('\nChanged source files no scenario points at (shared ones can change every state):');
 
         const deleted = new Set(changed.flatMap((f) => (f.content === undefined ? [f.path] : [])));
 
-        for (const f of result.unmatched) console.log(`    ${f}${deleted.has(f) ? ' (deleted)' : ''}`);
+        for (const f of result.unmatched) {
+          console.log(`    ${f}${deleted.has(f) ? ' (deleted)' : ''}`);
+        }
       }
 
-      if (result.scenarios.length) console.log(`\n--only ${result.scenarios.map((s) => s.name).join(',')}`);
+      if (result.scenarios.length) {
+        console.log(`\n--only ${result.scenarios.map((s) => s.name).join(',')}`);
+      }
+
       break;
     }
 
@@ -423,7 +448,9 @@ For agents that need a pointer, add to AGENTS.md (or CLAUDE.md):
 
       const result = coverage(readMap(files), catalog);
 
-      if (values.json) console.log(JSON.stringify({ maps: files, ...result }, null, 2));
+      if (values.json) {
+        console.log(JSON.stringify({ maps: files, ...result }, null, 2));
+      }
       else {
         const percent = Math.round(result.ratio * 100);
         console.log(
@@ -432,16 +459,22 @@ For agents that need a pointer, add to AGENTS.md (or CLAUDE.md):
           } states covered (${percent}%), ${result.cantMock} can't be mocked`,
         );
 
-        if (result.missingStates.length) console.log('\nMissing:');
+        if (result.missingStates.length) {
+          console.log('\nMissing:');
+        }
 
         for (const r of result.missingStates) {
           const state = [r.feature, r.state].filter(Boolean).join(' / ');
           console.log(`    ${state.padEnd(48)} ${r.scenario || '-'}  ${r.at}`);
         }
 
-        if (result.stale.length) console.log('\nCovered rows naming a scenario that does not exist:');
+        if (result.stale.length) {
+          console.log('\nCovered rows naming a scenario that does not exist:');
+        }
 
-        for (const r of result.stale) console.log(`    ${(r.scenario || '(none)').padEnd(48)} ${r.at}`);
+        for (const r of result.stale) {
+          console.log(`    ${(r.scenario || '(none)').padEnd(48)} ${r.at}`);
+        }
 
         if (result.unmapped.length) {
           console.log(`\nScenarios no map row names: ${result.unmapped.join(', ')}`);
@@ -516,7 +549,9 @@ For agents that need a pointer, add to AGENTS.md (or CLAUDE.md):
         }
 
         // The full page shows what went wrong when the scenario or the element failed.
-        if (!captured) await page.screenshot({ path: screenshot, fullPage: true });
+        if (!captured) {
+          await page.screenshot({ path: screenshot, fullPage: true });
+        }
 
         // A page per failure, written for whoever fixes it; a stale one would mislead.
         const details = join(out, `${s.name}.md`);
@@ -541,7 +576,10 @@ For agents that need a pointer, add to AGENTS.md (or CLAUDE.md):
             readFileSync(screenshot),
           );
 
-          if (image) writeFileSync(diffImage, image);
+          if (image) {
+            writeFileSync(diffImage, image);
+          }
+
           compare = {
             status: changed ? 'changed' : 'same',
             ratio: changed / total,
@@ -564,7 +602,9 @@ For agents that need a pointer, add to AGENTS.md (or CLAUDE.md):
           .filter((n) => !catalog.get(n) && (!only || only.includes(n)))
         : [];
 
-      if (values.json) console.log(JSON.stringify(before ? { scenarios: report, removed } : report, null, 2));
+      if (values.json) {
+        console.log(JSON.stringify(before ? { scenarios: report, removed } : report, null, 2));
+      }
       else {
         for (const r of report) {
           const change = r.compare && r.compare.status !== 'same'
@@ -575,20 +615,34 @@ For agents that need a pointer, add to AGENTS.md (or CLAUDE.md):
 
           console.log(`${r.ok ? '✓' : '✗'} ${r.name.padEnd(32)} ${r.screenshot}${change}`);
 
-          if (r.unsettled) console.log(`    ! shot before it settled, still waiting on: ${r.unsettled.join(', ')}`);
+          if (r.unsettled) {
+            console.log(`    ! shot before it settled, still waiting on: ${r.unsettled.join(', ')}`);
+          }
 
-          if (r.ok) continue;
+          if (r.ok) {
+            continue;
+          }
+
           console.log(`    ${r.codes.join(', ')}${r.error ? `: ${r.error}` : ''}`);
 
-          for (const u of r.unhandled) console.log(`    unmocked: ${u}`);
+          for (const u of r.unhandled) {
+            console.log(`    unmocked: ${u}`);
+          }
 
-          for (const e of r.pageErrors) console.log(`    uncaught: ${e}`);
+          for (const e of r.pageErrors) {
+            console.log(`    uncaught: ${e}`);
+          }
 
-          for (const e of r.consoleErrors) console.log(`    console.error: ${e}`);
+          for (const e of r.consoleErrors) {
+            console.log(`    console.error: ${e}`);
+          }
+
           console.log(`    ❯ details ${r.details}`);
         }
 
-        for (const n of removed) console.log(`- ${n.padEnd(32)} removed since ${before}`);
+        for (const n of removed) {
+          console.log(`- ${n.padEnd(32)} removed since ${before}`);
+        }
 
         if (before) {
           const changed = report.filter((r) => r.compare && r.compare.status !== 'same').length;
@@ -616,6 +670,7 @@ For agents that need a pointer, add to AGENTS.md (or CLAUDE.md):
       const fps = wholeNumber('fps', values.fps);
       const width = wholeNumber('width', values.width);
       const hold = wholeNumber('hold', values.hold, 0) ?? 800;
+
       const readCursor = (file: string) => {
         try {
           return readFileSync(file, 'utf8');
@@ -623,6 +678,7 @@ For agents that need a pointer, add to AGENTS.md (or CLAUDE.md):
           throw new CliError('INVALID_ARGUMENT', `--cursor must be arrow, dot or a readable .svg file, not "${file}"`);
         }
       };
+
       const cursor = {
         pointer: !values.cursor || values.cursor === 'arrow' || values.cursor === 'dot'
           ? values.cursor
@@ -630,14 +686,18 @@ For agents that need a pointer, add to AGENTS.md (or CLAUDE.md):
         color: values['cursor-color'],
       };
 
-      if (values.scale) console.log('  --scale applies to screenshots; video records at --viewport size.');
+      if (values.scale) {
+        console.log('  --scale applies to screenshots; video records at --viewport size.');
+      }
 
       const steps = StepsSchema.parse((await import(pathToFileURL(resolve(values.steps)).href)).default);
       const only = values.only?.split(',');
       const names = Object.keys(steps).filter((n) => !only || only.includes(n));
 
       for (const n of names) {
-        if (!catalog.get(n)) throw new CliError('UNKNOWN_SCENARIO', `--steps names unknown scenario "${n}"`);
+        if (!catalog.get(n)) {
+          throw new CliError('UNKNOWN_SCENARIO', `--steps names unknown scenario "${n}"`);
+        }
       }
 
       const out = values.out ?? 'scenario-videos';
@@ -666,7 +726,9 @@ For agents that need a pointer, add to AGENTS.md (or CLAUDE.md):
 
         const visible = box && visibleCrop(box, viewport);
 
-        if (!visible) throw new CliError('ELEMENT_NOT_FOUND', `element "${selector}" isn't visible`);
+        if (!visible) {
+          throw new CliError('ELEMENT_NOT_FOUND', `element "${selector}" isn't visible`);
+        }
 
         if (visible.clipped) {
           console.log(
@@ -694,7 +756,7 @@ For agents that need a pointer, add to AGENTS.md (or CLAUDE.md):
         const began = Date.now();
         const file = join(out, `${name}.${format}`);
 
-        const clicks: Promise<{ at: number; x: number; y: number; cover?: number; } | undefined>[] = [];
+        const clicks: Array<Promise<{ at: number; x: number; y: number; cover?: number; } | undefined>> = [];
 
         try {
           await showCursor(page, { ...cursor, glide: true });
@@ -727,7 +789,10 @@ For agents that need a pointer, add to AGENTS.md (or CLAUDE.md):
 
           const video = page.video();
 
-          if (!video) throw new Error('Playwright recorded no video');
+          if (!video) {
+            throw new Error('Playwright recorded no video');
+          }
+
           const trimmed = encodeVideo({ input: await video.path(), output: file, format, start, crop, fps, width });
 
           const manifest = videoManifest({
@@ -779,7 +844,10 @@ For agents that need a pointer, add to AGENTS.md (or CLAUDE.md):
         ? JSON.parse(readFileSync(values.schema, 'utf8'))
         : scenarioJsonSchema();
 
-      if (values['env-file']) process.loadEnvFile(values['env-file']);
+      if (values['env-file']) {
+        process.loadEnvFile(values['env-file']);
+      }
+
       const { default: Anthropic } = await import('@anthropic-ai/sdk');
       const model = values.model ?? process.env.EXECUTABLE_STORIES_SHOWCASE_MODEL ?? undefined;
       const { suggestScenarios } = await import('./suggest.js');
@@ -816,7 +884,9 @@ For agents that need a pointer, add to AGENTS.md (or CLAUDE.md):
 
       const out = values.out ?? join(dir, 'proposed');
 
-      if (result.accepted.length) mkdirSync(out, { recursive: true });
+      if (result.accepted.length) {
+        mkdirSync(out, { recursive: true });
+      }
 
       for (const { scenario, covers } of result.accepted) {
         const file = join(out, `${scenario.name}.json`);
@@ -825,7 +895,9 @@ For agents that need a pointer, add to AGENTS.md (or CLAUDE.md):
         console.log(`+ ${file}  (${covers})`);
       }
 
-      for (const r of result.rejected) console.log(`- rejected proposal for ${r.covers}: ${r.error}`);
+      for (const r of result.rejected) {
+        console.log(`- rejected proposal for ${r.covers}: ${r.error}`);
+      }
 
       if (result.accepted.length) {
         console.log(
@@ -848,7 +920,7 @@ For agents that need a pointer, add to AGENTS.md (or CLAUDE.md):
   process.exit(err instanceof CliError ? err.exitCode : 1);
 }
 
-function walk(path: string): { path: string; content: string; }[] {
+function walk(path: string): Array<{ path: string; content: string; }> {
   if (statSync(path).isDirectory()) {
     return readdirSync(path)
       .filter((f) => !['node_modules', 'dist', 'scenarios'].includes(f))

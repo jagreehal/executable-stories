@@ -17,8 +17,10 @@ export function parseStoryReport(input: unknown): Result<StoryReport> {
   }
 
   const versionRaw = (input as { schemaVersion?: unknown }).schemaVersion;
+
   if (typeof versionRaw === "string") {
     const major = versionRaw.split(".")[0];
+
     if (major !== String(STORY_REPORT_SCHEMA_MAJOR)) {
       return err({
         message: `Schema major ${major} is not supported by this version of executable-stories-react (expected ${STORY_REPORT_SCHEMA_MAJOR}.x). Upgrade the package.`,
@@ -28,6 +30,7 @@ export function parseStoryReport(input: unknown): Result<StoryReport> {
   }
 
   const parsed = storyReportSchema.safeParse(input);
+
   if (parsed.success) {
     return ok(parsed.data as StoryReport);
   }

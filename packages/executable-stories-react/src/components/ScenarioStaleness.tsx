@@ -24,16 +24,26 @@ export function ScenarioStaleness({ scenario }: { scenario: { lastRunAtMs?: numb
   const [now, setNow] = useState<number | undefined>(fixedNow);
 
   useEffect(() => {
-    if (fixedNow === undefined) setNow(Date.now());
+    if (fixedNow === undefined) {
+      setNow(Date.now());
+    }
   }, [fixedNow]);
 
-  if (!freshness || now === undefined) return null;
+  if (!freshness || now === undefined) {
+    return null;
+  }
 
   // No stamp means the report predates stamping, or came straight from one run.
   // Either way the report-level signal already speaks for it.
   const lastRunAtMs = scenario.lastRunAtMs;
-  if (!lastRunAtMs || lastRunAtMs <= 0) return null;
-  if (!isReportStale(lastRunAtMs, freshness.staleAfterDays, now)) return null;
+
+  if (!lastRunAtMs || lastRunAtMs <= 0) {
+    return null;
+  }
+
+  if (!isReportStale(lastRunAtMs, freshness.staleAfterDays, now)) {
+    return null;
+  }
 
   return (
     <Badge variant="outline" aria-label="Scenario freshness">

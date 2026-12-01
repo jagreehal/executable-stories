@@ -27,6 +27,7 @@ describe("<MermaidView> failures", () => {
         throw new Error("Parse error on line 2: unexpected token");
       },
     });
+
     render(<MermaidView entry={entry} load={async () => mermaid} />);
 
     const alert = await screen.findByRole("alert");
@@ -41,6 +42,7 @@ describe("<MermaidView> failures", () => {
         throw new Error("Cannot read properties of undefined");
       },
     });
+
     render(<MermaidView entry={entry} load={async () => mermaid} />);
 
     expect(await screen.findByRole("alert")).toHaveTextContent(

@@ -23,7 +23,7 @@ export interface ReadableSpanLike {
   /** OTel HrTime: [seconds, nanoseconds]. */
   startTime?: [number, number];
   duration?: [number, number];
-  events?: { name: string; time?: [number, number]; attributes?: Record<string, unknown> }[];
+  events?: Array<{ name: string; time?: [number, number]; attributes?: Record<string, unknown> }>;
 }
 
 /** A span in the shape the story report carries. */
@@ -40,7 +40,7 @@ export interface CollectedSpan {
   startTimeMs?: number;
   durationMs?: number;
   /** A recorded exception, a console message: what happened inside the span. */
-  events?: { name: string; timeMs?: number; attributes?: Record<string, unknown> }[];
+  events?: Array<{ name: string; timeMs?: number; attributes?: Record<string, unknown> }>;
 }
 
 /**
@@ -59,7 +59,7 @@ export interface StorySpanCollector {
   onEnd(span: ReadableSpanLike): void;
   forceFlush(): Promise<void>;
   shutdown(): Promise<void>;
-  takeSpansForTrace(traceId: string): CollectedSpan[];
+  takeSpansForTrace(traceId: string): Array<CollectedSpan>;
 }
 
 /**
@@ -76,8 +76,14 @@ const hrMs = (hr: [number, number]) => hr[0] * 1000 + hr[1] / 1e6;
 const API_KINDS = ["internal", "server", "client", "producer", "consumer"] as const;
 
 function statusOf(code: number | undefined): "ok" | "error" | "unset" {
-  if (code === 2) return "error";
-  if (code === 1) return "ok";
+  if (code === 2) {
+    return "error";
+  }
+
+  if (code === 1) {
+    return "ok";
+  }
+
   return "unset";
 }
 
@@ -107,12 +113,12 @@ function registry(): Registry {
  * installed. Called by `story.init()` at test end; a suite that never
  * configured OpenTelemetry gets an empty list and no behaviour change.
  */
-export function takeCollectedSpans(traceId: string): CollectedSpan[] {
+export function takeCollectedSpans(traceId: string): Array<CollectedSpan> {
   return registry()[REGISTRY]?.takeSpansForTrace(traceId) ?? [];
 }
 
 export function storySpanCollector(): StorySpanCollector {
-  const byTrace = new Map<string, CollectedSpan[]>();
+  const byTrace = new Map<string, Array<CollectedSpan>>();
 
   const collector: StorySpanCollector = {
     // Nothing to do at span start: a span is only useful once it has ended and
@@ -122,7 +128,11 @@ export function storySpanCollector(): StorySpanCollector {
     onEnd(span) {
       const { traceId, spanId } = span.spanContext();
       const spans = byTrace.get(traceId) ?? [];
-      if (spans.length >= MAX_SPANS_PER_TRACE) return;
+
+      if (spans.length >= MAX_SPANS_PER_TRACE) {
+        return;
+      }
+
       // The parent moved from a bare id to a span context across OTel SDK
       // versions, and this package pins neither.
       const parentSpanId = span.parentSpanContext?.spanId ?? span.parentSpanId;
@@ -160,10 +170,12 @@ export function storySpanCollector(): StorySpanCollector {
     takeSpansForTrace(traceId) {
       const spans = byTrace.get(traceId) ?? [];
       byTrace.delete(traceId);
+
       return spans;
     },
   };
 
   registry()[REGISTRY] = collector;
+
   return collector;
 }

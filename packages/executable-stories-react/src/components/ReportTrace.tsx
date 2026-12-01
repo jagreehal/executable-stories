@@ -21,6 +21,7 @@ const SEVERITY_COLOR: Record<string, string> = {
 /** One log line: severity, then the body. Indented to sit under its span. */
 function LogLine({ log, depth }: { log: OtelLog; depth: number }) {
   const severity = log.severity?.toUpperCase();
+
   return (
     <li data-es-log className="flex gap-2 text-muted-foreground" style={{ paddingLeft: `${depth * 12 + 12}px` }}>
       {severity ? <span className={cn("shrink-0", SEVERITY_COLOR[severity])}>{severity}</span> : null}
@@ -38,10 +39,12 @@ const text = (value: unknown) => (typeof value === "string" ? value : undefined)
 function EventLine({ event, depth }: { event: OtelSpanEvent; depth: number }) {
   const attrs = event.attributes ?? {};
   const pad = { paddingLeft: `${depth * 12 + 12}px` };
+
   if (event.name === "exception") {
     const type = text(attrs["exception.type"]) ?? "Error";
     const message = text(attrs["exception.message"]);
     const stack = text(attrs["exception.stacktrace"]);
+
     return (
       <li data-es-span-event="exception" className="text-fail" style={pad}>
         <span className="break-words whitespace-pre-wrap">
@@ -57,7 +60,9 @@ function EventLine({ event, depth }: { event: OtelSpanEvent; depth: number }) {
       </li>
     );
   }
+
   const level = event.name.startsWith("console.") ? event.name.slice("console.".length).toUpperCase() : undefined;
+
   return (
     <li data-es-span-event={event.name} className="flex gap-2 text-muted-foreground" style={pad}>
       <span className={cn("shrink-0", level ? SEVERITY_COLOR[level] : undefined)}>{level ?? event.name}</span>
@@ -74,13 +79,22 @@ interface StepMark {
 }
 
 /** Steps that began inside the trace's window, placed on its time axis. */
-function stepMarks(steps: readonly ReportStep[] | undefined, minStartMs: number, totalMs: number): StepMark[] {
-  if (!steps?.length) return [];
+function stepMarks(steps: ReadonlyArray<ReportStep> | undefined, minStartMs: number, totalMs: number): Array<StepMark> {
+  if (!steps?.length) {
+    return [];
+  }
+
   const shots = new Map(extractStoryboardFrames({ steps: [...steps] }).map((f) => [f.stepIndex, f.screenshot]));
+
   return steps.flatMap((step, i) => {
     const at = step.startedAtMs;
-    if (at === undefined || at < minStartMs || at > minStartMs + totalMs) return [];
+
+    if (at === undefined || at < minStartMs || at > minStartMs + totalMs) {
+      return [];
+    }
+
     const screenshot = shots.get(i);
+
     return [
       {
         leftPct: ((at - minStartMs) / totalMs) * 100,
@@ -108,17 +122,22 @@ export function ReportTrace({
   logs,
   steps,
 }: {
-  spans: readonly OtelSpan[] | undefined;
-  logs?: readonly OtelLog[] | undefined;
-  steps?: readonly ReportStep[] | undefined;
+  spans: ReadonlyArray<OtelSpan> | undefined;
+  logs?: ReadonlyArray<OtelLog> | undefined;
+  steps?: ReadonlyArray<ReportStep> | undefined;
 }) {
   // Logs joined with --otel-logs show even when no span has the timing to be drawn.
   const rows = spans?.length ? toTraceRows(spans) : [];
-  if (rows.length === 0 && !logs?.length) return null;
+
+  if (rows.length === 0 && !logs?.length) {
+    return null;
+  }
+
   const { minStartMs, totalMs } = traceWindow(rows);
-  const bySpan = new Map<string, OtelLog[]>();
-  const orphanLogs: OtelLog[] = [];
+  const bySpan = new Map<string, Array<OtelLog>>();
+  const orphanLogs: Array<OtelLog> = [];
   const spanIds = new Set(rows.map((row) => row.spanId));
+
   for (const log of logs ?? []) {
     if (log.spanId && spanIds.has(log.spanId)) {
       const list = bySpan.get(log.spanId) ?? [];
@@ -128,12 +147,15 @@ export function ReportTrace({
       orphanLogs.push(log);
     }
   }
+
   const logCount = logs?.length ?? 0;
   const eventsBySpan = new Map((spans ?? []).map((span) => [span.spanId, span.events ?? []]));
+
   const exceptionCount = (spans ?? []).reduce(
     (n, span) => n + (span.events ?? []).filter((e) => e.name === "exception").length,
     0,
   );
+
   const marks = stepMarks(steps, minStartMs, totalMs);
   // OpenTelemetry JS stamps a span's start with Date.now(), whole milliseconds,
   // and measures its duration finer. Spans that began within one millisecond
@@ -191,6 +213,7 @@ export function ReportTrace({
         {rows.map((row, i) => {
           const leftPct = ((row.startTimeMs - minStartMs) / totalMs) * 100;
           const widthPct = Math.max((row.durationMs / totalMs) * 100, 0.5);
+
           return [
             <li key={`${row.spanId}-${i}`} className="flex items-center gap-2">
               <span

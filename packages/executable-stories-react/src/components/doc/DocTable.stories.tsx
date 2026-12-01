@@ -7,6 +7,7 @@ const meta: Meta<typeof DocTable> = {
   title: "Doc/DocTable",
   component: DocTable,
 };
+
 export default meta;
 
 type Story = StoryObj<typeof DocTable>;

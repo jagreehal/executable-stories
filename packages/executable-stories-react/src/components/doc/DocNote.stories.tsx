@@ -6,6 +6,7 @@ const meta: Meta<typeof DocNote> = {
   title: "Doc/DocNote",
   component: DocNote,
 };
+
 export default meta;
 
 type Story = StoryObj<typeof DocNote>;

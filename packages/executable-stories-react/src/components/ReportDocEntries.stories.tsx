@@ -7,6 +7,7 @@ const meta: Meta<typeof ReportDocEntries> = {
   title: "Report/DocEntries",
   component: ReportDocEntries,
 };
+
 export default meta;
 
 type Story = StoryObj<typeof ReportDocEntries>;
@@ -16,7 +17,7 @@ type Story = StoryObj<typeof ReportDocEntries>;
 // clean — the report nests these under a scenario card in real use. Mermaid
 // renders as its readable <pre> source (no renderer override supplied); custom
 // renders its data as JSON (no custom renderer registered).
-const entries: ReportDocEntry[] = [
+const entries: Array<ReportDocEntry> = [
   { phase: "static", kind: "note", text: "Seeded from the standard fixture cart." },
   { phase: "static", kind: "tag", names: ["regression-guard", "finance-approved"] },
   { phase: "static", kind: "kv", label: "Requested discount", value: 0.45 },

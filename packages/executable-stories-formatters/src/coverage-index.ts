@@ -13,9 +13,10 @@ function normalizePath(path: string): string {
  */
 export function scenariosCoveringPaths(
   index: ScenarioIndex,
-  paths: string[],
-): ScenarioIndexItem[] {
+  paths: Array<string>,
+): Array<ScenarioIndexItem> {
   const queries = paths.map(normalizePath);
+
   return index.scenarios.filter((scenario) =>
     scenario.covers.some((glob) =>
       queries.some((path) => matchesPattern(normalizePath(glob), path)),

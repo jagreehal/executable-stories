@@ -11,7 +11,7 @@ export interface PerformanceResult {
 }
 
 export function detectPerformanceTrend(args: {
-  entries: HistoryEntry[];
+  entries: Array<HistoryEntry>;
 }): PerformanceResult {
   const { entries } = args;
 
@@ -38,14 +38,17 @@ export function detectPerformanceTrend(args: {
 
   const earlierAvg =
     earlier.reduce((sum, e) => sum + e.durationMs, 0) / earlier.length;
+
   const recentAvg =
     recent.reduce((sum, e) => sum + e.durationMs, 0) / recent.length;
 
   let trend: PerformanceTrend;
+
   if (earlierAvg === 0) {
     trend = "stable";
   } else {
     const change = (recentAvg - earlierAvg) / earlierAvg;
+
     if (change > 0.1) {
       trend = "regressing";
     } else if (change < -0.1) {

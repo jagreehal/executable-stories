@@ -74,6 +74,7 @@ function resolveFromPath(
   options: AttachmentOptions
 ): Attachment {
   const filePath = raw.path!;
+
   const absolutePath = path.isAbsolute(filePath)
     ? filePath
     : path.resolve(options.projectRoot ?? process.cwd(), filePath);
@@ -99,6 +100,7 @@ function resolveFromPath(
     // Copy to external dir if specified
     if (options.externalDir) {
       const destPath = copyToExternalDir(absolutePath, options.externalDir);
+
       return {
         name: raw.name,
         mediaType: raw.mediaType,
@@ -124,6 +126,7 @@ function resolveFromPath(
 
   // Embed as base64
   const content = fs.readFileSync(absolutePath);
+
   return {
     name: raw.name,
     mediaType: raw.mediaType,
@@ -147,6 +150,7 @@ function copyToExternalDir(sourcePath: string, externalDir: string): string {
   // Handle filename conflicts
   let finalPath = destPath;
   let counter = 1;
+
   while (fs.existsSync(finalPath)) {
     const ext = path.extname(filename);
     const base = path.basename(filename, ext);
@@ -155,6 +159,7 @@ function copyToExternalDir(sourcePath: string, externalDir: string): string {
   }
 
   fs.copyFileSync(sourcePath, finalPath);
+
   return finalPath;
 }
 
@@ -166,9 +171,9 @@ function copyToExternalDir(sourcePath: string, externalDir: string): string {
  * @returns Resolved canonical attachments
  */
 export function resolveAttachments(
-  attachments: RawAttachment[] | undefined,
+  attachments: Array<RawAttachment> | undefined,
   options: AttachmentOptions = {}
-): Attachment[] {
+): Array<Attachment> {
   if (!attachments || attachments.length === 0) {
     return [];
   }

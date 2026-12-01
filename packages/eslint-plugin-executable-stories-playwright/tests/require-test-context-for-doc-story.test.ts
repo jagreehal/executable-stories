@@ -25,6 +25,7 @@ describe('require-test-context-for-doc-story', () => {
         doc.story("Title");
       });
     `;
+
     const messages = linter.verify(code, config);
     expect(messages).toHaveLength(0);
   });
@@ -36,6 +37,7 @@ describe('require-test-context-for-doc-story', () => {
         steps.given("a user", async () => {});
       });
     `;
+
     const messages = linter.verify(code, config);
     expect(messages).toHaveLength(0);
   });
@@ -48,6 +50,7 @@ describe('require-test-context-for-doc-story', () => {
       };
       test("native", run);
     `;
+
     const messages = linter.verify(code, config);
     expect(messages).toHaveLength(0);
   });
@@ -62,6 +65,7 @@ describe('require-test-context-for-doc-story', () => {
       };
       test("native", handlers.run);
     `;
+
     const messages = linter.verify(code, config);
     expect(messages).toHaveLength(0);
   });
@@ -71,6 +75,7 @@ describe('require-test-context-for-doc-story', () => {
       import { doc } from "executable-stories-playwright";
       doc.story("Title");
     `;
+
     const messages = linter.verify(code, config);
     expect(messages).toHaveLength(1);
     expect(messages[0].ruleId).toBe(
@@ -83,6 +88,7 @@ describe('require-test-context-for-doc-story', () => {
       import { doc } from "executable-stories-playwright";
       doc.story();
     `;
+
     const messages = linter.verify(code, config);
     expect(messages).toHaveLength(1);
     expect(messages[0].message).toContain('requires a title');

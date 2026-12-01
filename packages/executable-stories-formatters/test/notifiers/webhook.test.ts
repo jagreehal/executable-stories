@@ -67,10 +67,12 @@ describe("sendWebhookNotification", () => {
 
   it("custom headers applied, can override Content-Type", async () => {
     const mockFetch = createMockFetch();
+
     const options: GenericWebhookNotifierOptions = {
       ...baseOptions,
       headers: { "Content-Type": "text/plain", "X-Custom": "value" },
     };
+
     await sendWebhookNotification(
       { summary: createSummary(), options },
       { fetch: mockFetch, logger: createMockLogger() },
@@ -94,10 +96,12 @@ describe("sendWebhookNotification", () => {
 
   it("sets HMAC signature header with sha256=<hex> format", async () => {
     const mockFetch = createMockFetch();
+
     const options: GenericWebhookNotifierOptions = {
       ...baseOptions,
       signer: { type: "hmac-sha256", secret: "my-secret", header: "X-Signature" },
     };
+
     await sendWebhookNotification(
       { summary: createSummary(), options },
       { fetch: mockFetch, logger: createMockLogger() },
@@ -109,6 +113,7 @@ describe("sendWebhookNotification", () => {
 
   it("emits timestamp header when signer.includeTimestamp is true", async () => {
     const mockFetch = createMockFetch();
+
     const options: GenericWebhookNotifierOptions = {
       ...baseOptions,
       signer: {
@@ -119,6 +124,7 @@ describe("sendWebhookNotification", () => {
         timestampHeader: "X-Time",
       },
     };
+
     await sendWebhookNotification(
       { summary: createSummary(), options },
       { fetch: mockFetch, logger: createMockLogger() },
@@ -131,10 +137,12 @@ describe("sendWebhookNotification", () => {
 
   it("does not emit timestamp header when includeTimestamp is not set", async () => {
     const mockFetch = createMockFetch();
+
     const options: GenericWebhookNotifierOptions = {
       ...baseOptions,
       signer: { type: "hmac-sha256", secret: "s", header: "X-Sig" },
     };
+
     await sendWebhookNotification(
       { summary: createSummary(), options },
       { fetch: mockFetch, logger: createMockLogger() },
@@ -146,11 +154,13 @@ describe("sendWebhookNotification", () => {
 
   it("HMAC headers override user-supplied values", async () => {
     const mockFetch = createMockFetch();
+
     const options: GenericWebhookNotifierOptions = {
       ...baseOptions,
       headers: { "X-Signature": "user-value" },
       signer: { type: "hmac-sha256", secret: "s", header: "X-Signature" },
     };
+
     await sendWebhookNotification(
       { summary: createSummary(), options },
       { fetch: mockFetch, logger: createMockLogger() },
@@ -163,10 +173,12 @@ describe("sendWebhookNotification", () => {
 
   it("body used for signing is the same string sent in fetch", async () => {
     const mockFetch = createMockFetch();
+
     const options: GenericWebhookNotifierOptions = {
       ...baseOptions,
       signer: { type: "hmac-sha256", secret: "s", header: "X-Sig" },
     };
+
     const summary = createSummary();
     await sendWebhookNotification(
       { summary, options },
@@ -194,6 +206,7 @@ describe("sendWebhookNotification", () => {
   it("logs warning on HTTP error with safe response body reading", async () => {
     const mockFetch = createMockFetch(500, "Internal Server Error");
     const logger = createMockLogger();
+
     const result = await sendWebhookNotification(
       { summary: createSummary(), options: baseOptions },
       { fetch: mockFetch, logger },
@@ -210,6 +223,7 @@ describe("sendWebhookNotification", () => {
   it("never throws on network error", async () => {
     const mockFetch = vi.fn().mockRejectedValue(new Error("ECONNREFUSED"));
     const logger = createMockLogger();
+
     const result = await sendWebhookNotification(
       { summary: createSummary(), options: baseOptions },
       { fetch: mockFetch, logger },
@@ -249,7 +263,9 @@ describe("sendWebhookNotification", () => {
       headers: { get: () => null },
       text: () => Promise.reject(new Error("body not readable")),
     });
+
     const logger = createMockLogger();
+
     const result = await sendWebhookNotification(
       { summary: createSummary(), options: baseOptions },
       { fetch: mockFetch, logger },
@@ -261,6 +277,7 @@ describe("sendWebhookNotification", () => {
 
   it("uses default X-Timestamp header name when timestampHeader is not set", async () => {
     const mockFetch = createMockFetch();
+
     const options: GenericWebhookNotifierOptions = {
       ...baseOptions,
       signer: {
@@ -270,6 +287,7 @@ describe("sendWebhookNotification", () => {
         includeTimestamp: true,
       },
     };
+
     await sendWebhookNotification(
       { summary: createSummary(), options },
       { fetch: mockFetch, logger: createMockLogger() },

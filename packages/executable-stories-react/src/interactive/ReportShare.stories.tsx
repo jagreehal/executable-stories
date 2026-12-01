@@ -8,6 +8,7 @@ const meta: Meta<typeof ReportShare> = {
   component: ReportShare,
   args: { onCopy: fn() },
 };
+
 export default meta;
 
 type Story = StoryObj<typeof ReportShare>;

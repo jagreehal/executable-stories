@@ -28,14 +28,21 @@ async function publishedVersion(library) {
         `executable-stories-${library.split('.')[1].toLowerCase()}`,
       )
     : join(PACKAGES_DIR, library);
+
   for (const [file, pattern] of VERSION_SOURCES) {
     const manifest = join(dir, file);
+
     if (existsSync(manifest)) {
       const match = pattern.exec(await readFile(manifest, 'utf8'));
-      if (match?.[1]) return match[1];
+
+      if (match?.[1]) {
+        return match[1];
+      }
     }
   }
+
   const csproj = join(dir, library, `${library}.csproj`);
+
   if (existsSync(csproj)) {
     return /<Version>([^<]+)<\/Version>/.exec(
       await readFile(csproj, 'utf8'),
@@ -44,17 +51,33 @@ async function publishedVersion(library) {
 }
 
 for (const entry of await readdir(SKILLS_DIR, { withFileTypes: true })) {
-  if (!entry.isDirectory()) continue;
+  if (!entry.isDirectory()) {
+    continue;
+  }
+
   const path = join(SKILLS_DIR, entry.name, 'SKILL.md');
-  if (!existsSync(path)) continue;
+
+  if (!existsSync(path)) {
+    continue;
+  }
+
   const md = await readFile(path, 'utf8');
   const library = /^ {2}library: (.+)$/m.exec(md)?.[1]?.trim();
+
   const declared = /^ {2}library_version: ['"]?([^'"\n]+)['"]?$/m
     .exec(md)?.[1]
     ?.trim();
-  if (!library || !declared) continue;
+
+  if (!library || !declared) {
+    continue;
+  }
+
   const actual = await publishedVersion(library);
-  if (!actual || actual === declared) continue;
+
+  if (!actual || actual === declared) {
+    continue;
+  }
+
   await writeFile(
     path,
     md.replace(/^ {2}library_version: .*$/m, `  library_version: "${actual}"`),

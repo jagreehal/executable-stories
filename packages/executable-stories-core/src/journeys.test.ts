@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 
 import { extractJourneys, parseJourneyTag } from "./journeys.js";
 
-const s = (tags: string[], status: "passed" | "failed" | "skipped" | "pending" = "passed") => ({ tags, status });
+const s = (tags: Array<string>, status: "passed" | "failed" | "skipped" | "pending" = "passed") => ({ tags, status });
 
 describe("parseJourneyTag", () => {
   it("parses id and optional order, normalizing case", () => {

@@ -20,7 +20,9 @@ const WRITERS = new Set(['admin', 'maintain', 'write']);
 const permissions = new Map();
 
 function canWrite(repo, login) {
-  if (!/^[A-Za-z0-9-]+$/.test(login ?? '')) return false;
+  if (!/^[A-Za-z0-9-]+$/.test(login ?? '')) {
+    return false;
+  }
 
   if (!permissions.has(login)) {
     let permission = 'none';
@@ -52,14 +54,17 @@ const { positionals, values } = parseArgs({
 const [command] = positionals;
 const { workflow, memory } = values;
 
-if (!workflow || !memory)
+if (!workflow || !memory) {
   throw new Error('--workflow and --memory are required');
+}
 
 if (command === 'footer') {
   process.stdout.write(footer());
 } else if (command === 'prompt') {
-  if (!values.repo || !values.pr)
+  if (!values.repo || !values.pr) {
     throw new Error('prompt needs --repo and --pr');
+  }
+
   process.stdout.write(prompt(values.repo, values.pr));
 } else {
   throw new Error(`command must be footer or prompt, not "${command}"`);
@@ -79,11 +84,13 @@ lasting lessons go to \`${memory}\` and steer future runs.
 
 function prompt(repo, number) {
   const pr = gh(`repos/${repo}/pulls/${number}`);
+
   // --slurp wraps each page in an outer array.
   const comments = [
     ...gh(`repos/${repo}/issues/${number}/comments`, true).flat(),
     ...gh(`repos/${repo}/pulls/${number}/comments`, true).flat(),
   ].filter((c) => canWrite(repo, c.user?.login));
+
   const request =
     (process.env.COMMENT_BODY ?? '').trim().replace(/^\/iterate\b\s*/i, '') ||
     'Iterate on this PR using the comments below.';

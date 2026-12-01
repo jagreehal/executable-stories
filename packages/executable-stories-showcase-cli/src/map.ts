@@ -16,7 +16,7 @@ export interface MapRow {
   scenario: string;
   status: 'covered' | 'missing' | 'cant-mock' | 'other';
   /** Files or folders that render this state, as paths from the project root. */
-  source: string[];
+  source: Array<string>;
   /** The map file and line, so a reader can fix the row. */
   at: string;
 }
@@ -27,20 +27,26 @@ const cells = (line: string) =>
 const statusOf = (text: string): MapRow['status'] => {
   const s = text.toLowerCase().replace(/[^a-z]/g, '');
 
-  if (s === 'covered') return 'covered';
+  if (s === 'covered') {
+    return 'covered';
+  }
 
-  if (s === 'missing') return 'missing';
+  if (s === 'missing') {
+    return 'missing';
+  }
 
-  if (s === 'cantmock') return 'cant-mock';
+  if (s === 'cantmock') {
+    return 'cant-mock';
+  }
 
   return 'other';
 };
 
 /** Rows of every map table in one Markdown file. */
-export function parseMap(text: string, file: string): MapRow[] {
-  const rows: MapRow[] = [];
+export function parseMap(text: string, file: string): Array<MapRow> {
+  const rows: Array<MapRow> = [];
   const lines = text.split('\n');
-  let columns: string[] | undefined;
+  let columns: Array<string> | undefined;
 
   for (const [i, line] of lines.entries()) {
     if (!line.trim().startsWith('|')) {
@@ -50,7 +56,9 @@ export function parseMap(text: string, file: string): MapRow[] {
 
     const row = cells(line);
 
-    if (row.every((c) => /^:?-+:?$/.test(c))) continue;
+    if (row.every((c) => /^:?-+:?$/.test(c))) {
+      continue;
+    }
 
     if (!columns) {
       const names = row.map((c) => c.toLowerCase());
@@ -59,7 +67,9 @@ export function parseMap(text: string, file: string): MapRow[] {
       continue;
     }
 
-    if (!columns.length) continue;
+    if (!columns.length) {
+      continue;
+    }
 
     const get = (name: string) => row[columns?.indexOf(name) ?? -1] ?? '';
     const scenario = get('scenario');
@@ -79,7 +89,7 @@ export function parseMap(text: string, file: string): MapRow[] {
 }
 
 /** Markdown files under the given paths, or under `.agents/skills/scenarios-*` when none are given. */
-export function findMapFiles(paths: string[] | undefined, cwd = '.'): string[] {
+export function findMapFiles(paths: Array<string> | undefined, cwd = '.'): Array<string> {
   const skills = join(cwd, '.agents/skills');
 
   const roots = paths
@@ -87,7 +97,7 @@ export function findMapFiles(paths: string[] | undefined, cwd = '.'): string[] {
       ? readdirSync(skills).filter((d) => d.startsWith('scenarios-')).map((d) => join(skills, d))
       : []);
 
-  const walk = (path: string): string[] =>
+  const walk = (path: string): Array<string> =>
     statSync(path).isDirectory()
       ? readdirSync(path).flatMap((f) => walk(join(path, f)))
       : path.endsWith('.md')
@@ -97,7 +107,7 @@ export function findMapFiles(paths: string[] | undefined, cwd = '.'): string[] {
   return roots.flatMap(walk);
 }
 
-export const readMap = (files: string[]) => files.flatMap((f) => parseMap(readFileSync(f, 'utf8'), f));
+export const readMap = (files: Array<string>) => files.flatMap((f) => parseMap(readFileSync(f, 'utf8'), f));
 
 /** Scenarios another scenario extends: bases such as `default`, not states of their own. */
 const bases = (catalog: Catalog) => new Set(catalog.list.flatMap((s) => [s.extends ?? []].flat()));
@@ -106,7 +116,7 @@ const bases = (catalog: Catalog) => new Set(catalog.list.flatMap((s) => [s.exten
  * How much of the map has scenarios. `stale` rows name a scenario the folder doesn't have;
  * `unmapped` scenarios are states no row mentions (bases excluded).
  */
-export function coverage(rows: MapRow[], catalog: Catalog) {
+export function coverage(rows: Array<MapRow>, catalog: Catalog) {
   // A row may name several scenarios ("a,b"); it is stale when any of them doesn't exist.
   const names = (r: MapRow) => r.scenario.split(',').filter(Boolean);
   const stale = rows.filter((r) => r.status === 'covered' && (!names(r).length || names(r).some((n) => !catalog.get(n))));
@@ -150,10 +160,13 @@ const isSource = (path: string) => /\.(tsx?|jsx?|mjs|cjs|vue|svelte|astro|css|sc
  */
 export function endpointStem(path: string): string | undefined {
   const local = path.replace(/^[a-z]+:\/\/[^/]+/i, '').split('?')[0] ?? '';
-  const segments: string[] = [];
+  const segments: Array<string> = [];
 
   for (const s of local.split('/').filter(Boolean)) {
-    if (s.startsWith(':') || s.includes('*')) break;
+    if (s.startsWith(':') || s.includes('*')) {
+      break;
+    }
+
     segments.push(s);
   }
 
@@ -172,33 +185,44 @@ const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
  * (layout, theme) can change every state.
  */
 export function affectedScenarios(
-  { changed, dir, catalog, rows }: { changed: ChangedFile[]; dir: string; catalog: Catalog; rows: MapRow[]; },
+  { changed, dir, catalog, rows }: { changed: Array<ChangedFile>; dir: string; catalog: Catalog; rows: Array<MapRow>; },
 ) {
-  const found = new Map<string, Reason[]>();
+  const found = new Map<string, Array<Reason>>();
   const matched = new Set<string>();
 
   const add = (name: string, reason: Reason, file?: string) => {
-    if (!catalog.get(name)) return;
+    if (!catalog.get(name)) {
+      return;
+    }
 
     const reasons = found.get(name) ?? [];
 
-    if (!reasons.some((r) => r.kind === reason.kind && r.detail === reason.detail)) reasons.push(reason);
+    if (!reasons.some((r) => r.kind === reason.kind && r.detail === reason.detail)) {
+      reasons.push(reason);
+    }
+
     found.set(name, reasons);
 
-    if (file) matched.add(file);
+    if (file) {
+      matched.add(file);
+    }
   };
 
   const folder = `${dir.replace(/^\.\//, '').replace(/\/$/, '')}/`;
 
   // 1. Scenario files.
   for (const file of changed) {
-    if (!file.path.startsWith(folder) || !file.path.endsWith('.json') || file.content === undefined) continue;
+    if (!file.path.startsWith(folder) || !file.path.endsWith('.json') || file.content === undefined) {
+      continue;
+    }
 
     try {
       // A file without a name isn't a scenario (e.g. scenario.schema.json).
       const named = z.object({ name: z.string() }).safeParse(JSON.parse(file.content));
 
-      if (named.success) add(named.data.name, { kind: 'scenario', detail: file.path }, file.path);
+      if (named.success) {
+        add(named.data.name, { kind: 'scenario', detail: file.path }, file.path);
+      }
     } catch {
       // Invalid JSON: validate reports it.
     }
@@ -228,7 +252,10 @@ export function affectedScenarios(
     for (const entry of resolved.network ?? []) {
       const stem = endpointStem(entry.path);
 
-      if (!stem) continue;
+      if (!stem) {
+        continue;
+      }
+
       const pattern = new RegExp(`${escape(stem)}(?![\\w-])`);
 
       for (const file of sources) {
@@ -241,7 +268,9 @@ export function affectedScenarios(
     const route = resolved.path?.split(/[/?#]/).find((p) => p.length >= 3 && !p.startsWith(':'))
       ?.toLowerCase();
 
-    if (!route) continue;
+    if (!route) {
+      continue;
+    }
 
     for (const file of sources) {
       const parts = file.path.toLowerCase().split('/').map((p) => p.replace(/\.[^.]+$/, ''));
@@ -261,24 +290,32 @@ export function affectedScenarios(
 
   for (let parent = queue.shift(); parent !== undefined; parent = queue.shift()) {
     for (const child of children(parent)) {
-      if (!found.has(child)) queue.push(child);
+      if (!found.has(child)) {
+        queue.push(child);
+      }
+
       add(child, { kind: 'extends', detail: parent });
     }
   }
 
   // An inherited match is only as strong as its parent's own reason, so a child never sorts ahead
   // of the parent that brought it in.
-  const strength: Reason['kind'][] = ['scenario', 'extends', 'map', 'endpoint', 'route'];
+  const strength: Array<Reason['kind']> = ['scenario', 'extends', 'map', 'endpoint', 'route'];
   const ranks = new Map<string, number>();
 
   const rank = (name: string): number => {
     const known = ranks.get(name);
 
-    if (known !== undefined) return known;
+    if (known !== undefined) {
+      return known;
+    }
+
     ranks.set(name, strength.length); // a cycle in extends counts as the weakest
+
     const best = Math.min(
       ...(found.get(name) ?? []).map((r) => (r.kind === 'extends' ? rank(r.detail) : strength.indexOf(r.kind))),
     );
+
     ranks.set(name, best);
 
     return best;

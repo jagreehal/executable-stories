@@ -16,7 +16,11 @@ export class ReportErrorBoundary extends Component<{ children: ReactNode }, { er
 
   override render() {
     const { error } = this.state;
-    if (!error) return this.props.children;
+
+    if (!error) {
+      return this.props.children;
+    }
+
     return (
       <ReportSchemaError
         error={{

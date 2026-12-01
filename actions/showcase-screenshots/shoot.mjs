@@ -45,10 +45,12 @@ const log = (text) => console.log(`\n▶ ${text}`);
 /** Start the dev server in its own process group, wait until it answers, and return a stop function. */
 async function startApp(label) {
   const output = openSync(join(work, `dev-${label}.log`), 'w');
+
   const child = spawn('bash', ['-c', dev], {
     detached: true,
     stdio: ['ignore', output, output],
   });
+
   const exited = new Promise((resolve) => child.once('exit', resolve));
 
   for (let i = 0; i < 120; i++) {
@@ -69,7 +71,10 @@ async function startApp(label) {
       };
     }
 
-    if (child.exitCode !== null) break;
+    if (child.exitCode !== null) {
+      break;
+    }
+
     await new Promise((r) => setTimeout(r, 1000));
   }
 
@@ -86,14 +91,19 @@ function shoot(names, out, compare) {
     shootArgs,
   ];
 
-  if (compare) flags.push(`--compare ${quote(compare)}`);
+  if (compare) {
+    flags.push(`--compare ${quote(compare)}`);
+  }
 
   const cmd = `${cli} shoot ${quote(scenarios)} --base-url ${quote(baseUrl)} ${flags.join(' ')}`;
 
   try {
     return JSON.parse(read(cmd));
   } catch (err) {
-    if (err.stdout) return JSON.parse(err.stdout);
+    if (err.stdout) {
+      return JSON.parse(err.stdout);
+    }
+
     throw err;
   }
 }
@@ -105,21 +115,26 @@ const pr = JSON.parse(
   readFileSync(process.env.GITHUB_EVENT_PATH ?? '', 'utf8'),
 ).pull_request;
 
-if (!pr) throw new Error('showcase-screenshots runs on pull_request events');
+if (!pr) {
+  throw new Error('showcase-screenshots runs on pull_request events');
+}
 
 const head = read('git rev-parse HEAD').trim();
 
 log('Install the change');
+
 run(install);
 
 log('Which states the change touches');
 
 const srcFlag = src ? `--src ${quote(src)}` : '';
+
 const affected = JSON.parse(
   read(
     `${cli} affected ${quote(scenarios)} --base ${pr.base.sha} ${srcFlag} --json`,
   ),
 );
+
 const all = shootAll && affected.unmatched.length > 0;
 const names = all ? listNames() : affected.scenarios.map((s) => s.name);
 
@@ -159,10 +174,11 @@ if (names.length) {
       const broken = baseline.filter((s) => !s.ok);
 
       if (broken.length) {
-        for (const s of broken)
+        for (const s of broken) {
           console.error(
             `  ${s.name}: ${s.codes.join(', ')}${s.error ? `: ${s.error}` : ''}`,
           );
+        }
 
         throw new Error(
           `${broken.length} state(s) fail on the base, so there's nothing sound to compare against: ${broken

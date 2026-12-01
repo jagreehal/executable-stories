@@ -33,8 +33,10 @@ export function MermaidSource({ entry, ref }: { entry: ReportDocMermaid; ref?: R
  */
 export function DocMermaid({ entry }: { entry: ReportDocMermaid }) {
   const renderers = useBuiltinRenderers();
+
   if (renderers.mermaid) {
     return <>{renderers.mermaid(entry)}</>;
   }
+
   return <MermaidSource entry={entry} />;
 }

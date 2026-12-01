@@ -83,6 +83,7 @@ function slugify(value, fallback) {
     .replace(/[^a-z0-9-]+/g, "-")
     .replace(/^-|-$/g, "")
     .slice(0, 60);
+
   return slug || fallback;
 }
 
@@ -97,6 +98,7 @@ function slugify(value, fallback) {
  */
 function resolveInsideWorkspace(ref, reportDir, workspace) {
   let resolved;
+
   try {
     resolved = fs.realpathSync(path.resolve(reportDir, ref));
   } catch {
@@ -104,6 +106,7 @@ function resolveInsideWorkspace(ref, reportDir, workspace) {
   }
 
   let root;
+
   try {
     root = fs.realpathSync(workspace);
   } catch {
@@ -114,19 +117,23 @@ function resolveInsideWorkspace(ref, reportDir, workspace) {
     console.log(
       `::warning::Refusing to host '${ref}' — it resolves outside the workspace.`
     );
+
     return undefined;
   }
+
   return resolved;
 }
 
 function main() {
   const manifest = [];
   let markdown;
+
   try {
     markdown = fs.readFileSync(MD_PATH, "utf8");
   } catch (e) {
     console.log(`::warning::Could not read markdown report at ${MD_PATH}: ${e.message}`);
     fs.writeFileSync(MANIFEST_OUT, "[]", "utf8");
+
     return;
   }
 
@@ -145,21 +152,26 @@ function main() {
     }
 
     const dataUri = /^data:([^;,]+);base64,(.+)$/s.exec(ref);
+
     if (dataUri) {
       const mime = dataUri[1];
       // Same allowlist as a file reference. An inlined `data:application/zip`
       // is still arbitrary contributor-authored bytes, and hosting publishes
       // them to a branch anyone can fetch.
       const ext = EXT_BY_MIME[mime];
+
       if (!ext) {
         console.log(`::warning::Refusing to host an inlined '${mime}' — only images and video are published.`);
         continue;
       }
+
       const bytes = Math.floor((dataUri[2].length * 3) / 4);
+
       if (bytes > MAX_BYTES || totalBytes + bytes > MAX_TOTAL_BYTES) {
         skippedForBudget++;
         continue;
       }
+
       totalBytes += bytes;
       manifest.push({
         ref,
@@ -171,17 +183,29 @@ function main() {
     }
 
     // Anything already fetchable, or a fragment, needs no help from us.
-    if (/^(?:https?:|mailto:|#)/i.test(ref)) continue;
+    if (/^(?:https?:|mailto:|#)/i.test(ref)) {
+      continue;
+    }
 
     const ext = path.extname(ref).toLowerCase();
     const mime = MIME_BY_EXT[ext];
-    if (!mime) continue;
+
+    if (!mime) {
+      continue;
+    }
 
     const absolute = resolveInsideWorkspace(ref, reportDir, workspace);
-    if (!absolute) continue;
+
+    if (!absolute) {
+      continue;
+    }
 
     const stat = fs.statSync(absolute);
-    if (!stat.isFile()) continue;
+
+    if (!stat.isFile()) {
+      continue;
+    }
+
     if (stat.size > MAX_BYTES) {
       console.log(
         `::warning::Skipping '${ref}' — ${Math.round(stat.size / 1024 / 1024)} MB exceeds the ${MAX_BYTES / 1024 / 1024} MB hosting limit. It stays in the HTML report.`
@@ -193,6 +217,7 @@ function main() {
       skippedForBudget++;
       continue;
     }
+
     totalBytes += stat.size;
 
     manifest.push({

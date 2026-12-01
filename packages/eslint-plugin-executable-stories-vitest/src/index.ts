@@ -9,7 +9,7 @@ const rules = {
   'require-init-before-steps': requireInitBeforeSteps,
 };
 
-const configs: Record<string, Linter.Config[]> = {
+const configs: Record<string, Array<Linter.Config>> = {
   recommended: [
     {
       plugins: {
@@ -35,4 +35,5 @@ const plugin: ESLint.Plugin = {
 };
 
 export default plugin;
+
 export { rules, configs };

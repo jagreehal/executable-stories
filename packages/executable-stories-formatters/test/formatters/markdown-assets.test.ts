@@ -8,11 +8,12 @@ import { canonicalizeRun } from "executable-stories-core/converters/acl/canonica
 import { createRawRun, createTestCase } from "../fixtures/raw-runs/basic";
 
 describe("markdown asset bundling", () => {
-  const tempDirs: string[] = [];
+  const tempDirs: Array<string> = [];
 
   function makeTempDir(): string {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "markdown-assets-"));
     tempDirs.push(dir);
+
     return dir;
   }
 
@@ -54,9 +55,11 @@ describe("markdown asset bundling", () => {
       output: { mode: "aggregated" },
       assetMode,
     });
+
     const paths = (await generator.generate(runWithVideo("../runs/video.webm"))).get(
       "markdown",
     )!;
+
     return fs.readFileSync(paths[0], "utf8");
   }
 
@@ -66,6 +69,7 @@ describe("markdown asset bundling", () => {
     fs.mkdirSync(path.join(tempDir, "runs"), { recursive: true });
     fs.mkdirSync(outputDir, { recursive: true });
     fs.writeFileSync(path.join(tempDir, "runs", "video.webm"), "WEBM_DATA");
+
     return { outputDir, tempDir };
   }
 

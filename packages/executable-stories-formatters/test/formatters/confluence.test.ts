@@ -15,7 +15,7 @@ import {
 type AdfNode = {
   type: string;
   attrs?: Record<string, unknown>;
-  content?: AdfNode[];
+  content?: Array<AdfNode>;
   marks?: Array<{ type: string; attrs?: Record<string, unknown> }>;
   text?: string;
   version?: number;
@@ -24,25 +24,35 @@ type AdfNode = {
 function walk(
   node: AdfNode,
   predicate: (n: AdfNode) => boolean,
-  acc: AdfNode[] = [],
-): AdfNode[] {
-  if (predicate(node)) acc.push(node);
-  if (node.content) {
-    for (const child of node.content) walk(child, predicate, acc);
+  acc: Array<AdfNode> = [],
+): Array<AdfNode> {
+  if (predicate(node)) {
+    acc.push(node);
   }
+
+  if (node.content) {
+    for (const child of node.content) {
+      walk(child, predicate, acc);
+    }
+  }
+
   return acc;
 }
 
-function nodesOfType(root: AdfNode, type: string): AdfNode[] {
+function nodesOfType(root: AdfNode, type: string): Array<AdfNode> {
   return walk(root, (n) => n.type === type);
 }
 
 function flatText(root: AdfNode): string {
-  const parts: string[] = [];
+  const parts: Array<string> = [];
   walk(root, (n) => {
-    if (n.type === "text" && n.text) parts.push(n.text);
+    if (n.type === "text" && n.text) {
+      parts.push(n.text);
+    }
+
     return false;
   });
+
   return parts.join("");
 }
 
@@ -69,6 +79,7 @@ describe("ConfluenceFormatter", () => {
       const h1 = nodesOfType(adf, "heading").find(
         (n) => n.attrs?.level === 1,
       );
+
       expect(h1).toBeDefined();
       expect(flatText(h1!)).toBe("User Stories");
     });
@@ -104,9 +115,11 @@ describe("ConfluenceFormatter", () => {
       const adf = JSON.parse(formatter.format(run)) as AdfNode;
 
       const headings = nodesOfType(adf, "heading");
+
       const scenarioHeading = headings.find((h) =>
         flatText(h).includes("User logs in successfully"),
       );
+
       expect(scenarioHeading).toBeDefined();
       expect(flatText(scenarioHeading!)).toContain("✅");
     });
@@ -127,6 +140,7 @@ describe("ConfluenceFormatter", () => {
         lists[0],
         (n) => n.type === "text" && !!n.marks?.some((m) => m.type === "strong"),
       );
+
       expect(strongTexts.length).toBeGreaterThan(0);
     });
 
@@ -154,6 +168,7 @@ describe("ConfluenceFormatter", () => {
           }),
         ],
       });
+
       const run = canonicalizeRun(raw);
       const adf = JSON.parse(formatter.format(run)) as AdfNode;
 
@@ -181,12 +196,14 @@ describe("ConfluenceFormatter", () => {
           }),
         ],
       });
+
       const run = canonicalizeRun(raw);
       const adf = JSON.parse(formatter.format(run)) as AdfNode;
 
       const infoPanels = nodesOfType(adf, "panel").filter(
         (p) => p.attrs?.panelType === "info",
       );
+
       expect(infoPanels.length).toBeGreaterThan(0);
       expect(flatText(infoPanels[0])).toContain("Always start here");
     });
@@ -218,6 +235,7 @@ describe("ConfluenceFormatter", () => {
           }),
         ],
       });
+
       const run = canonicalizeRun(raw);
       const adf = JSON.parse(formatter.format(run)) as AdfNode;
 
@@ -248,6 +266,7 @@ describe("ConfluenceFormatter", () => {
           }),
         ],
       });
+
       const run = canonicalizeRun(raw);
       const adf = JSON.parse(formatter.format(run)) as AdfNode;
 
@@ -260,6 +279,7 @@ describe("ConfluenceFormatter", () => {
               m.type === "link" && m.attrs?.href === "https://example.com",
           ),
       );
+
       expect(linkTexts.length).toBe(1);
       expect(linkTexts[0].text).toBe("Docs");
     });
@@ -281,12 +301,14 @@ describe("ConfluenceFormatter", () => {
           }),
         ],
       });
+
       const run = canonicalizeRun(raw);
       const adf = JSON.parse(formatter.format(run)) as AdfNode;
 
       const mermaidBlock = nodesOfType(adf, "codeBlock").find(
         (c) => c.attrs?.language === "mermaid",
       );
+
       expect(mermaidBlock).toBeDefined();
       expect(flatText(mermaidBlock!)).toContain("graph TD");
     });
@@ -295,18 +317,22 @@ describe("ConfluenceFormatter", () => {
       const raw = createRawRun({
         testCases: [createFailingTestCase()],
       });
+
       const run = canonicalizeRun(raw);
       const adf = JSON.parse(formatter.format(run)) as AdfNode;
 
       const warning = nodesOfType(adf, "panel").find(
         (p) => p.attrs?.panelType === "warning",
       );
+
       expect(warning).toBeDefined();
 
       const codeBlocks = nodesOfType(adf, "codeBlock");
+
       const errorBlock = codeBlocks.find(
         (c) => c.attrs?.language === "text" && flatText(c).length > 0,
       );
+
       expect(errorBlock).toBeDefined();
     });
 
@@ -314,6 +340,7 @@ describe("ConfluenceFormatter", () => {
       const f = new ConfluenceFormatter({
         ticketUrlTemplate: "https://jira.example.com/browse/{ticket}",
       });
+
       const raw = createRawRun();
       const run = canonicalizeRun(raw);
       const adf = JSON.parse(f.format(run)) as AdfNode;
@@ -329,6 +356,7 @@ describe("ConfluenceFormatter", () => {
               (m.attrs.href as string).includes("jira.example.com/browse/JIRA-123"),
           ),
       );
+
       expect(ticketLinks.length).toBe(1);
     });
 
@@ -349,9 +377,11 @@ describe("ConfluenceFormatter", () => {
       const raw = createRawRun();
       const run = canonicalizeRun(raw);
       const adf = JSON.parse(f.format(run)) as AdfNode;
+
       const h1 = nodesOfType(adf, "heading").find(
         (n) => n.attrs?.level === 1,
       );
+
       expect(flatText(h1!)).toBe("Release Notes");
     });
 
@@ -360,6 +390,7 @@ describe("ConfluenceFormatter", () => {
         includeMetadata: false,
         includeSummaryTable: false,
       });
+
       const raw = createRawRun();
       const run = canonicalizeRun(raw);
       const adf = JSON.parse(f.format(run)) as AdfNode;

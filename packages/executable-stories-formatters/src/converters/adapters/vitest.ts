@@ -22,7 +22,7 @@ export interface VitestSerializedError {
 export interface VitestTestResult {
   state?: VitestState;
   duration?: number;
-  errors?: VitestSerializedError[];
+  errors?: Array<VitestSerializedError>;
 }
 
 /** Vitest test case shape (minimal) */
@@ -82,15 +82,19 @@ export function adaptVitestRun(
   testModules: ReadonlyArray<VitestTestModule>,
   options: VitestAdapterOptions = {}
 ): RawRun {
-  const testCases: RawTestCase[] = [];
+  const testCases: Array<RawTestCase> = [];
   const projectRoot = options.projectRoot ?? process.cwd();
 
   for (const mod of testModules) {
     const collection = mod.children;
-    if (!collection) continue;
+
+    if (!collection) {
+      continue;
+    }
 
     // Get module path
     const moduleId = mod.moduleId ?? mod.relativeModuleId ?? "";
+
     const sourcePath = moduleId.startsWith("/")
       ? moduleId
       : `${projectRoot}/${moduleId}`;
@@ -99,7 +103,9 @@ export function adaptVitestRun(
       const meta = test.meta();
       const story = meta?.["story"] as StoryMeta | undefined;
 
-      if (!story?.scenario || !Array.isArray(story.steps)) continue;
+      if (!story?.scenario || !Array.isArray(story.steps)) {
+        continue;
+      }
 
       const result = test.result();
       const state = result?.state;
@@ -147,7 +153,7 @@ export function adaptVitestRun(
  * Format Vitest error message.
  */
 function formatVitestError(error: VitestSerializedError): string {
-  const parts: string[] = [];
+  const parts: Array<string> = [];
 
   if (error.message) {
     parts.push(error.message);

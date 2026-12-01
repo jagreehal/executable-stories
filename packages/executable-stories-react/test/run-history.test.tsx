@@ -12,7 +12,7 @@ import { Report } from "../src/components/Report";
 import { renderReportToHtml } from "../src/ssr-entry";
 import { passingReport } from "./fixtures/sample-report";
 
-function events(...statuses: Array<ScenarioRunEvent["status"]>): ScenarioRunEvent[] {
+function events(...statuses: Array<ScenarioRunEvent["status"]>): Array<ScenarioRunEvent> {
   return statuses.map((status, i) => ({ timestamp: 1_700_000_000_000 + i * 1000, status }));
 }
 
@@ -60,6 +60,7 @@ describe("diffSinceLastRun", () => {
       },
       refs,
     );
+
     expect(delta).toEqual({
       newlyFailing: [{ id: "a", title: "Scenario A" }],
       newlyPassing: [{ id: "b", title: "Scenario B" }],
@@ -77,6 +78,7 @@ describe("diffSinceLastRun", () => {
       { a: events("skipped", "failed"), b: events("failed", "failed") },
       refs,
     );
+
     expect(delta?.newlyFailing).toEqual([{ id: "a", title: "Scenario A" }]);
     expect(delta?.newlyPassing).toEqual([]);
   });
@@ -177,6 +179,7 @@ describe("renderReportToHtml scenario history embedding", () => {
       islandScript: "/* island */",
       scenarioHistory: history,
     });
+
     expect(html).toContain('id="es-report-history"');
     expect(html).toContain(SCENARIO_ID);
   });

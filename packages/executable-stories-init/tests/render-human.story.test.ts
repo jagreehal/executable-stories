@@ -119,8 +119,15 @@ describe('renderHuman', () => {
 
     story.then('the output includes an OS-appropriate open command');
     const outro = String(outroMock.mock.calls[0]?.[0] ?? '');
-    if (process.platform === 'darwin') expect(outro).toContain('open reports/executable-stories.html');
-    else if (process.platform === 'win32') expect(outro).toContain('start reports\\executable-stories.html');
-    else expect(outro).toContain('xdg-open reports/executable-stories.html');
+
+    if (process.platform === 'darwin') {
+      expect(outro).toContain('open reports/executable-stories.html');
+    }
+    else if (process.platform === 'win32') {
+      expect(outro).toContain('start reports\\executable-stories.html');
+    }
+    else {
+      expect(outro).toContain('xdg-open reports/executable-stories.html');
+    }
   });
 });

@@ -16,12 +16,12 @@ import type { Envelope } from "executable-stories-core/types/cucumber-messages";
 
 // Helper to get typed envelope field
 function getEnvelopes<K extends keyof Envelope>(
-  envelopes: Envelope[],
+  envelopes: Array<Envelope>,
   key: K
-): Extract<Envelope, Record<K, unknown>>[] {
+): Array<Extract<Envelope, Record<K, unknown>>> {
   return envelopes.filter(
     (e) => key in e
-  ) as Extract<Envelope, Record<K, unknown>>[];
+  ) as Array<Extract<Envelope, Record<K, unknown>>>;
 }
 
 describe("CucumberMessagesFormatter", () => {
@@ -74,6 +74,7 @@ describe("CucumberMessagesFormatter", () => {
       const testRunStartedIndex = result.findIndex(
         (e) => "testRunStarted" in e
       );
+
       expect(testRunStartedIndex).toBeGreaterThan(0);
 
       // All definition messages (meta, source, gherkinDocument, pickle) should be before testRunStarted
@@ -89,6 +90,7 @@ describe("CucumberMessagesFormatter", () => {
       const result = formatter.format(run);
 
       const testCaseIndex = result.findIndex((e) => "testCase" in e);
+
       const testCaseStartedIndex = result.findIndex(
         (e) => "testCaseStarted" in e
       );
@@ -104,6 +106,7 @@ describe("CucumberMessagesFormatter", () => {
       const stepStartedIndex = result.findIndex(
         (e) => "testStepStarted" in e
       );
+
       const stepFinishedIndex = result.findIndex(
         (e) => "testStepFinished" in e
       );
@@ -128,6 +131,7 @@ describe("CucumberMessagesFormatter", () => {
       const customFormatter = new CucumberMessagesFormatter({
         meta: { toolName: "my-tool", toolVersion: "2.0.0" },
       });
+
       const raw = createRawRun();
       const run = canonicalizeRun(raw);
       const result = customFormatter.format(run);
@@ -186,6 +190,7 @@ describe("CucumberMessagesFormatter", () => {
       const noSyntheticsFormatter = new CucumberMessagesFormatter({
         includeSynthetics: false,
       });
+
       const raw = createRawRun();
       const run = canonicalizeRun(raw);
       const result = noSyntheticsFormatter.format(run);
@@ -253,6 +258,7 @@ describe("CucumberMessagesFormatter", () => {
           }),
         ],
       });
+
       const run = canonicalizeRun(raw);
       const result = formatter.format(run);
       const pickle = getEnvelopes(result, "pickle")[0].pickle;
@@ -311,6 +317,7 @@ describe("CucumberMessagesFormatter", () => {
       const result = formatter.format(run);
 
       const stepFinished = getEnvelopes(result, "testStepFinished");
+
       const failedSteps = stepFinished.filter(
         (sf) => sf.testStepFinished.testStepResult.status === "FAILED"
       );
@@ -324,6 +331,7 @@ describe("CucumberMessagesFormatter", () => {
       const result = formatter.format(run);
 
       const stepFinished = getEnvelopes(result, "testStepFinished");
+
       const skippedSteps = stepFinished.filter(
         (sf) => sf.testStepFinished.testStepResult.status === "SKIPPED"
       );
@@ -397,6 +405,7 @@ describe("CucumberMessagesFormatter", () => {
       const astStepIds = doc.feature.children[0].scenario!.steps.map(
         (s) => s.id
       );
+
       for (let i = 0; i < pickle.steps.length; i++) {
         expect(pickle.steps[i].astNodeIds).toContain(astStepIds[i]);
       }
@@ -415,10 +424,12 @@ describe("CucumberMessagesFormatter", () => {
         result,
         "testCaseStarted"
       )[0].testCaseStarted;
+
       expect(testCaseStarted.testCaseId).toBe(testCase.id);
 
       // TestCaseStarted ID → TestStepStarted/Finished testCaseStartedId
       const stepStarted = getEnvelopes(result, "testStepStarted");
+
       for (const ss of stepStarted) {
         expect(ss.testStepStarted.testCaseStartedId).toBe(
           testCaseStarted.id
@@ -428,6 +439,7 @@ describe("CucumberMessagesFormatter", () => {
       // TestStep IDs → TestStepStarted/Finished testStepId
       const stepFinished = getEnvelopes(result, "testStepFinished");
       const testStepIds = testCase.testSteps.map((ts) => ts.id);
+
       for (const sf of stepFinished) {
         expect(testStepIds).toContain(sf.testStepFinished.testStepId);
       }
@@ -437,6 +449,7 @@ describe("CucumberMessagesFormatter", () => {
         result,
         "testCaseFinished"
       )[0].testCaseFinished;
+
       expect(testCaseFinished.testCaseStartedId).toBe(testCaseStarted.id);
     });
   });
@@ -469,6 +482,7 @@ describe("CucumberMessagesFormatter", () => {
       const result = formatter.formatToString(run);
 
       const lines = result.trim().split("\n");
+
       for (const line of lines) {
         const parsed = JSON.parse(line);
         expect(Object.keys(parsed)).toHaveLength(1);
@@ -520,6 +534,7 @@ describe("CucumberMessagesFormatter", () => {
           }),
         ],
       });
+
       const run = canonicalizeRun(raw);
       const result = formatter.format(run);
 
@@ -545,6 +560,7 @@ describe("CucumberMessagesFormatter", () => {
           }),
         ],
       });
+
       const run = canonicalizeRun(raw);
       const result = formatter.format(run);
 
@@ -552,6 +568,7 @@ describe("CucumberMessagesFormatter", () => {
         result,
         "testCaseStarted"
       )[0].testCaseStarted;
+
       const attachment = getEnvelopes(result, "attachment")[0].attachment;
 
       expect(attachment.testCaseStartedId).toBe(testCaseStarted.id);
@@ -573,6 +590,7 @@ describe("CucumberMessagesFormatter", () => {
           }),
         ],
       });
+
       const run = canonicalizeRun(raw);
       const result = formatter.format(run);
 
@@ -610,6 +628,7 @@ describe("CucumberMessagesFormatter", () => {
           }),
         ],
       });
+
       const run = canonicalizeRun(raw);
       const result = formatter.format(run);
 
@@ -619,9 +638,11 @@ describe("CucumberMessagesFormatter", () => {
 
       // Find the failed step's ID (the step whose TestStepFinished has FAILED status)
       const stepFinished = getEnvelopes(result, "testStepFinished");
+
       const failedStepFinished = stepFinished.find(
         (sf) => sf.testStepFinished.testStepResult.status === "FAILED"
       );
+
       expect(failedStepFinished).toBeDefined();
 
       // Attachment should be linked to the failed step
@@ -654,6 +675,7 @@ describe("CucumberMessagesFormatter", () => {
           }),
         ],
       });
+
       const run = canonicalizeRun(raw);
       const result = formatter.format(run);
 
@@ -698,6 +720,7 @@ describe("CucumberMessagesFormatter", () => {
           }),
         ],
       });
+
       const run = canonicalizeRun(raw);
       const result = formatter.format(run);
 
@@ -744,6 +767,7 @@ describe("CucumberMessagesFormatter", () => {
           }),
         ],
       });
+
       const run = canonicalizeRun(raw);
       const result = formatter.format(run);
 
@@ -786,6 +810,7 @@ describe("CucumberMessagesFormatter", () => {
           }),
         ],
       });
+
       const run = canonicalizeRun(raw);
       const result = formatter.format(run);
 
@@ -832,6 +857,7 @@ describe("CucumberMessagesFormatter", () => {
           }),
         ],
       });
+
       const run = canonicalizeRun(raw);
       const result = formatter.format(run);
 
@@ -881,6 +907,7 @@ describe("CucumberMessagesFormatter", () => {
           }),
         ],
       });
+
       const run = canonicalizeRun(raw);
       const result = formatter.format(run);
 
@@ -912,6 +939,7 @@ describe("CucumberMessagesFormatter", () => {
           }),
         ],
       });
+
       const run = canonicalizeRun(raw);
       const result = formatter.format(run);
 
@@ -932,45 +960,56 @@ describe("CucumberMessagesFormatter", () => {
         if ("pickle" in envelope) {
           // Pickle defines its own ID
           definedIds.add(envelope.pickle.id);
+
           // Pickle steps define their IDs
           for (const step of envelope.pickle.steps) {
             definedIds.add(step.id);
           }
+
           // Pickle references astNodeIds — these must already be defined
           if ("gherkinDocument" in result[0] === false) {
             // Skip this check if synthetics are off
             continue;
           }
         }
+
         if ("gherkinDocument" in envelope) {
           const doc = envelope.gherkinDocument;
+
           for (const child of doc.feature.children) {
             if (child.scenario) {
               definedIds.add(child.scenario.id);
+
               for (const step of child.scenario.steps) {
                 definedIds.add(step.id);
               }
+
               for (const tag of child.scenario.tags) {
                 definedIds.add(tag.id);
               }
             }
           }
+
           for (const tag of doc.feature.tags) {
             definedIds.add(tag.id);
           }
         }
+
         if ("testCase" in envelope) {
           definedIds.add(envelope.testCase.id);
           // TestCase references pickleId — must be defined
           expect(definedIds.has(envelope.testCase.pickleId)).toBe(true);
+
           for (const step of envelope.testCase.testSteps) {
             definedIds.add(step.id);
+
             // Step references pickleStepId — must be defined
             if (step.pickleStepId) {
               expect(definedIds.has(step.pickleStepId)).toBe(true);
             }
           }
         }
+
         if ("testCaseStarted" in envelope) {
           definedIds.add(envelope.testCaseStarted.id);
           // References testCaseId
@@ -978,6 +1017,7 @@ describe("CucumberMessagesFormatter", () => {
             definedIds.has(envelope.testCaseStarted.testCaseId)
           ).toBe(true);
         }
+
         if ("testStepStarted" in envelope) {
           // References testCaseStartedId and testStepId
           expect(
@@ -987,6 +1027,7 @@ describe("CucumberMessagesFormatter", () => {
             definedIds.has(envelope.testStepStarted.testStepId)
           ).toBe(true);
         }
+
         if ("testStepFinished" in envelope) {
           expect(
             definedIds.has(envelope.testStepFinished.testCaseStartedId)
@@ -995,6 +1036,7 @@ describe("CucumberMessagesFormatter", () => {
             definedIds.has(envelope.testStepFinished.testStepId)
           ).toBe(true);
         }
+
         if ("testCaseFinished" in envelope) {
           expect(
             definedIds.has(envelope.testCaseFinished.testCaseStartedId)
@@ -1031,6 +1073,7 @@ describe("CucumberMessagesFormatter", () => {
           }),
         ],
       });
+
       const run = canonicalizeRun(raw);
       const result = formatter.format(run);
 
@@ -1072,6 +1115,7 @@ describe("CucumberMessagesFormatter", () => {
           }),
         ],
       });
+
       const run = canonicalizeRun(raw);
       const result = formatter.format(run);
 
@@ -1114,6 +1158,7 @@ describe("CucumberMessagesFormatter", () => {
           }),
         ],
       });
+
       const run = canonicalizeRun(raw);
       const result = formatter.format(run);
 
@@ -1151,6 +1196,7 @@ describe("CucumberMessagesFormatter", () => {
           }),
         ],
       });
+
       const run = canonicalizeRun(raw);
       const result = formatter.format(run);
 
@@ -1192,6 +1238,7 @@ describe("CucumberMessagesFormatter", () => {
           }),
         ],
       });
+
       const run = canonicalizeRun(raw);
       const result = formatter.format(run);
 
@@ -1238,6 +1285,7 @@ describe("CucumberMessagesFormatter", () => {
           }),
         ],
       });
+
       const run = canonicalizeRun(raw);
       const result = formatter.format(run);
 
@@ -1259,6 +1307,7 @@ describe("CucumberMessagesFormatter", () => {
       const result = formatter.format(run);
 
       const pickle = getEnvelopes(result, "pickle")[0].pickle;
+
       for (const step of pickle.steps) {
         expect(step.argument).toBeUndefined();
       }
@@ -1288,6 +1337,7 @@ describe("CucumberMessagesFormatter", () => {
           }),
         ],
       });
+
       const run = canonicalizeRun(raw);
       const result = formatter.format(run);
 
@@ -1310,6 +1360,7 @@ describe("CucumberMessagesFormatter", () => {
         { attempt: 0, status: "failed", durationMs: 100, errorMessage: "First attempt failed" },
         { attempt: 1, status: "passed", durationMs: 150 },
       ];
+
       return run;
     }
 

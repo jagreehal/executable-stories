@@ -65,6 +65,7 @@ describe("detectCI", () => {
         GITHUB_HEAD_REF: "feature/my-branch",
         GITHUB_REF_NAME: "main",
       });
+
       expect(result?.branch).toBe("feature/my-branch");
     });
 
@@ -75,6 +76,7 @@ describe("detectCI", () => {
         GITHUB_HEAD_REF: "",
         GITHUB_REF_NAME: "main",
       });
+
       expect(result?.branch).toBe("main");
     });
 
@@ -83,6 +85,7 @@ describe("detectCI", () => {
         ...baseEnv,
         GITHUB_REF: "refs/pull/123/merge",
       });
+
       expect(result?.prNumber).toBe("123");
     });
 
@@ -91,6 +94,7 @@ describe("detectCI", () => {
         ...baseEnv,
         GITHUB_REF: "refs/pull/456/head",
       });
+
       expect(result?.prNumber).toBe("456");
     });
 
@@ -99,6 +103,7 @@ describe("detectCI", () => {
         ...baseEnv,
         GITHUB_REF: "refs/heads/main",
       });
+
       expect(result?.prNumber).toBeUndefined();
     });
 
@@ -108,6 +113,7 @@ describe("detectCI", () => {
         GITHUB_SERVER_URL: "https://github.com",
         // Missing GITHUB_REPOSITORY and GITHUB_RUN_ID
       });
+
       expect(result?.url).toBeUndefined();
     });
   });
@@ -174,6 +180,7 @@ describe("detectCI", () => {
         ...baseEnv,
         CIRCLE_PULL_REQUEST: "https://github.com/org/repo/pull/789",
       });
+
       expect(result?.prNumber).toBe("789");
     });
 
@@ -182,6 +189,7 @@ describe("detectCI", () => {
         ...baseEnv,
         CIRCLE_PULL_REQUEST: "not-a-url",
       });
+
       expect(result?.prNumber).toBeUndefined();
     });
 
@@ -189,6 +197,7 @@ describe("detectCI", () => {
       const result = detectCI({
         CIRCLECI: "true",
       });
+
       expect(result?.prNumber).toBeUndefined();
     });
   });
@@ -254,6 +263,7 @@ describe("detectCI", () => {
         ...baseEnv,
         BUILD_SOURCEBRANCH: "refs/heads/main",
       });
+
       expect(result?.branch).toBe("main");
     });
 
@@ -262,6 +272,7 @@ describe("detectCI", () => {
         ...baseEnv,
         BUILD_SOURCEBRANCH: "refs/tags/v1.0.0",
       });
+
       expect(result?.branch).toBe("refs/tags/v1.0.0");
     });
 
@@ -272,6 +283,7 @@ describe("detectCI", () => {
         SYSTEM_TEAMPROJECT: "MyProject",
         // Missing SYSTEM_TEAMFOUNDATIONSERVERURI
       });
+
       expect(result?.url).toBeUndefined();
     });
 
@@ -282,6 +294,7 @@ describe("detectCI", () => {
         SYSTEM_TEAMFOUNDATIONSERVERURI: "https://dev.azure.com/myorg/",
         // Missing SYSTEM_TEAMPROJECT
       });
+
       expect(result?.url).toBeUndefined();
     });
 
@@ -292,6 +305,7 @@ describe("detectCI", () => {
         SYSTEM_TEAMPROJECT: "MyProject",
         // Missing BUILD_BUILDID
       });
+
       expect(result?.url).toBeUndefined();
       expect(result?.buildNumber).toBeUndefined();
     });
@@ -331,6 +345,7 @@ describe("detectCI", () => {
         ...baseEnv,
         BUILDKITE_PULL_REQUEST: "false",
       });
+
       expect(result?.prNumber).toBeUndefined();
     });
 
@@ -338,6 +353,7 @@ describe("detectCI", () => {
       const result = detectCI({
         BUILDKITE: "true",
       });
+
       expect(result?.prNumber).toBeUndefined();
     });
   });
@@ -371,6 +387,7 @@ describe("detectCI", () => {
         ...baseEnv,
         TRAVIS_PULL_REQUEST: "false",
       });
+
       expect(result?.prNumber).toBeUndefined();
     });
 
@@ -378,6 +395,7 @@ describe("detectCI", () => {
       const result = detectCI({
         TRAVIS: "true",
       });
+
       expect(result?.prNumber).toBeUndefined();
     });
   });
@@ -389,6 +407,7 @@ describe("detectCI", () => {
         GITHUB_ACTIONS: "true",
         CI: "true",
       });
+
       expect(result?.provider).toBe("azure");
       expect(result?.name).toBe("azure");
     });
@@ -399,6 +418,7 @@ describe("detectCI", () => {
         GITHUB_ACTIONS: "true",
         CI: "true",
       });
+
       expect(result?.provider).toBe("buildkite");
     });
 
@@ -408,6 +428,7 @@ describe("detectCI", () => {
         GITLAB_CI: "true",
         CI: "true",
       });
+
       expect(result?.provider).toBe("github");
     });
 
@@ -417,6 +438,7 @@ describe("detectCI", () => {
         CIRCLECI: "true",
         CI: "true",
       });
+
       expect(result?.provider).toBe("gitlab");
     });
 
@@ -426,6 +448,7 @@ describe("detectCI", () => {
         JENKINS_URL: "https://jenkins.example.com",
         CI: "true",
       });
+
       expect(result?.provider).toBe("circleci");
     });
 
@@ -435,6 +458,7 @@ describe("detectCI", () => {
         TRAVIS: "true",
         CI: "true",
       });
+
       expect(result?.provider).toBe("jenkins");
     });
 
@@ -443,6 +467,7 @@ describe("detectCI", () => {
         TRAVIS: "true",
         CI: "true",
       });
+
       expect(result?.provider).toBe("travis");
     });
 
@@ -450,6 +475,7 @@ describe("detectCI", () => {
       const result = detectCI({
         CI: "true",
       });
+
       expect(result?.provider).toBe("unknown");
     });
   });

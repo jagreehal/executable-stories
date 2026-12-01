@@ -11,6 +11,7 @@ const meta: Meta<typeof MermaidView> = {
   title: 'Doc/MermaidView',
   component: MermaidView,
 };
+
 export default meta;
 
 type Story = StoryObj<typeof MermaidView>;

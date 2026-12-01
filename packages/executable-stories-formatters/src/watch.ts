@@ -13,7 +13,7 @@ export interface WatchOptions {
   input: string;
   outputDir: string;
   outputName: string;
-  formats: OutputFormat[];
+  formats: Array<OutputFormat>;
   /** Input is "raw" (default) or already-canonical "canonical". */
   inputType?: "raw" | "canonical";
   /** Synthesize story metadata for plain tests (raw input only). Default true. */
@@ -27,9 +27,16 @@ export interface RegenerateDeps {
 }
 
 function toRun(data: unknown, inputType: "raw" | "canonical", synthesize: boolean): TestRunResult {
-  if (inputType === "canonical") return data as TestRunResult;
+  if (inputType === "canonical") {
+    return data as TestRunResult;
+  }
+
   let raw = data as RawRun;
-  if (synthesize) raw = synthesizeStories(raw);
+
+  if (synthesize) {
+    raw = synthesizeStories(raw);
+  }
+
   return canonicalizeRun(raw);
 }
 
@@ -43,7 +50,7 @@ function toRun(data: unknown, inputType: "raw" | "canonical", synthesize: boolea
 export async function regenerateRun(
   options: WatchOptions,
   deps: RegenerateDeps = {},
-): Promise<{ files: string[]; run: TestRunResult }> {
+): Promise<{ files: Array<string>; run: TestRunResult }> {
   const read = deps.readFile ?? ((filePath: string) => fs.readFileSync(filePath, "utf8"));
   const data: unknown = JSON.parse(read(path.resolve(options.input)));
   const run = toRun(data, options.inputType ?? "raw", options.synthesize !== false);
@@ -53,7 +60,9 @@ export async function regenerateRun(
     outputDir: options.outputDir,
     outputName: options.outputName,
   });
+
   const result = await generator.generate(run);
+
   // The generator folds this run into what earlier runs accumulated, so the
   // rendered run is what the artifacts on disk describe. A caller diffing or
   // reporting against the run it handed in would see only the fraction this
@@ -65,7 +74,7 @@ export async function regenerateRun(
 export async function regenerateArtifacts(
   options: WatchOptions,
   deps: RegenerateDeps = {},
-): Promise<string[]> {
+): Promise<Array<string>> {
   return (await regenerateRun(options, deps)).files;
 }
 
@@ -73,7 +82,7 @@ export interface WatchDeps extends RegenerateDeps {
   /** Watch a path, calling the listener on every change. Injectable for tests. */
   watch?: (filePath: string, listener: () => void) => { close: () => void };
   /** Override the regenerate step (tests). */
-  regenerate?: (input: string) => Promise<string[]>;
+  regenerate?: (input: string) => Promise<Array<string>>;
   log?: (message: string) => void;
 }
 
@@ -89,10 +98,13 @@ export interface WatchHandle {
  */
 export function startWatch(options: WatchOptions, deps: WatchDeps = {}): WatchHandle {
   const log = deps.log ?? ((message: string) => console.log(message));
+
   const regenerate =
     deps.regenerate ?? ((input: string) => regenerateArtifacts({ ...options, input }, deps));
+
   const watchFn =
     deps.watch ?? ((filePath: string, listener: () => void) => fs.watch(filePath, listener));
+
   const debounceMs = options.debounceMs ?? 150;
 
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -103,9 +115,12 @@ export function startWatch(options: WatchOptions, deps: WatchDeps = {}): WatchHa
     // A regenerate is already in flight; remember to run once more when it ends.
     if (running) {
       pending = true;
+
       return;
     }
+
     running = true;
+
     try {
       const files = await regenerate(options.input);
       log(`Regenerated ${files.length} artifact file(s) from ${options.input}`);
@@ -113,6 +128,7 @@ export function startWatch(options: WatchOptions, deps: WatchDeps = {}): WatchHa
       log(`Watch regeneration failed: ${(error as Error).message}`);
     } finally {
       running = false;
+
       if (pending) {
         pending = false;
         trigger();
@@ -121,7 +137,10 @@ export function startWatch(options: WatchOptions, deps: WatchDeps = {}): WatchHa
   };
 
   const trigger = (): void => {
-    if (timer) clearTimeout(timer);
+    if (timer) {
+      clearTimeout(timer);
+    }
+
     timer = setTimeout(() => void run(), debounceMs);
   };
 
@@ -130,7 +149,10 @@ export function startWatch(options: WatchOptions, deps: WatchDeps = {}): WatchHa
 
   return {
     close: () => {
-      if (timer) clearTimeout(timer);
+      if (timer) {
+        clearTimeout(timer);
+      }
+
       watcher.close();
     },
   };

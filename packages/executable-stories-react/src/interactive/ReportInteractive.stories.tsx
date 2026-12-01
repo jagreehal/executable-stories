@@ -9,6 +9,7 @@ const meta: Meta<typeof ReportInteractive> = {
   title: 'Interactive/ReportInteractive',
   component: ReportInteractive,
 };
+
 export default meta;
 
 type Story = StoryObj<typeof ReportInteractive>;
@@ -114,10 +115,12 @@ export const SummaryStaysOnWholeRunWhileSearching: Story = {
   args: { report: kitchenSinkReport() },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
+
     const total = () =>
       canvasElement.querySelector(
         'dl[aria-label="Run summary"] [data-status="total"] dd',
       )?.textContent;
+
     const before = total();
     await userEvent.type(canvas.getByRole('searchbox', { name: 'Search' }), 'loyalty discount');
     await expect(await canvas.findByText(/^1 of \d+ scenarios$/)).toBeVisible();

@@ -61,11 +61,13 @@ function project() {
       ],
     }),
   );
+
   return root;
 }
 
-async function run(root: string, ...args: string[]) {
-  const out: string[] = [];
+async function run(root: string, ...args: Array<string>) {
+  const out: Array<string> = [];
+
   const code = await runDocs(
     [
       ...args,
@@ -81,6 +83,7 @@ async function run(root: string, ...args: string[]) {
       now: () => new Date('2026-10-20T00:00:00Z'),
     },
   );
+
   return { code, out: out.join('\n') };
 }
 
@@ -107,10 +110,12 @@ describe('replaceImage', () => {
         '[a](x.gif) <iframe src="https://yt/embed"></iframe> <img alt="a" src="y.gif">',
       ),
     ).toEqual(['y.gif']);
+
     // A Confluence attachment linked for download is not an image, and is never rewritten.
     const page =
       '<ac:link><ri:attachment ri:filename="contacts.xlsx"/></ac:link>' +
       '<ac:image ac:width="600"><ri:attachment ri:filename="add.gif"/></ac:image>';
+
     expect(imagesIn(page)).toEqual(['add.gif']);
     expect(() => replaceImage(page, 'contacts.xlsx', 'import.gif')).toThrow(
       /no image matching/,
@@ -145,6 +150,7 @@ describe('replaceImage', () => {
   it('turns an external Confluence image into the attachment', () => {
     const page =
       '<ac:image ac:width="600"><ri:url ri:value="https://cdn/old.gif" /></ac:image>';
+
     expect(imagesIn(page)).toEqual(['https://cdn/old.gif']);
     expect(replaceImage(page, 'old.gif', 'add-contact.gif')).toBe(
       '<ac:image ac:width="600"><ri:attachment ri:filename="add-contact.gif"/></ac:image>',
@@ -169,6 +175,7 @@ describe('replaceImage', () => {
   it('reads an external Confluence image with a closing tag', () => {
     const page =
       '<ac:image><ri:url ri:value="https://cdn/old.gif?a=1&amp;b=2"></ri:url></ac:image>';
+
     expect(imagesIn(page)).toEqual(['https://cdn/old.gif?a=1&b=2']);
     expect(replaceImage(page, 'a=1&b=2', 'add-contact.gif')).toBe(
       '<ac:image><ri:attachment ri:filename="add-contact.gif"/></ac:image>',
@@ -178,8 +185,10 @@ describe('replaceImage', () => {
   it('tells Confluence sites apart, since page ids are per site', () => {
     const target = { type: 'confluence' } as const;
     const page = { id: 's', article: '7', file: 'a.gif' };
+
     const on = (url: string) =>
       destination(target, page, { CONFLUENCE_BASE_URL: url });
+
     expect(on('https://acme.atlassian.net/wiki/')).toBe(
       on('https://acme.atlassian.net/wiki'),
     );
@@ -245,9 +254,11 @@ describe('docs (markdown target)', () => {
     [{ file: 'docs.json' }, /file must be/],
   ])('refuses a slot that escapes the project: %o', async (patch, message) => {
     const root = project();
+
     const config = JSON.parse(
       fs.readFileSync(path.join(root, 'docs.json'), 'utf8'),
     );
+
     Object.assign(config.slots[0], patch);
     fs.writeFileSync(path.join(root, 'docs.json'), JSON.stringify(config));
     const { code, out } = await run(root, 'publish');
@@ -257,9 +268,11 @@ describe('docs (markdown target)', () => {
 
   it('refuses a target dir outside the project', async () => {
     const root = project();
+
     const config = JSON.parse(
       fs.readFileSync(path.join(root, 'docs.json'), 'utf8'),
     );
+
     config.target.dir = '..';
     fs.writeFileSync(path.join(root, 'docs.json'), JSON.stringify(config));
     expect((await run(root, 'publish')).out).toMatch(/target dir/);
@@ -267,16 +280,20 @@ describe('docs (markdown target)', () => {
 
   it('follows symlinks before deciding a path is inside the project', async () => {
     const root = project();
+
     const secret = path.join(
       fs.mkdtempSync(path.join(os.tmpdir(), 'secret-')),
       'key.gif',
     );
+
     fs.writeFileSync(secret, 'SECRET');
     fs.symlinkSync(secret, path.join(root, 'reports/add.gif.link.gif'));
     fs.symlinkSync(path.dirname(secret), path.join(root, 'docs/media'));
+
     const config = JSON.parse(
       fs.readFileSync(path.join(root, 'docs.json'), 'utf8'),
     );
+
     config.slots[0].file = 'reports/add.gif.link.gif';
     fs.writeFileSync(path.join(root, 'docs.json'), JSON.stringify(config));
     expect((await run(root, 'publish')).out).toMatch(/outside the project/);
@@ -292,10 +309,12 @@ describe('docs (markdown target)', () => {
 
   it('refuses a dangling symlink where the media will be written', async () => {
     const root = project();
+
     const target = path.join(
       fs.mkdtempSync(path.join(os.tmpdir(), 'out-')),
       'planted.gif',
     );
+
     fs.mkdirSync(path.join(root, 'docs/media'));
     fs.symlinkSync(target, path.join(root, 'docs/media/add-contact.gif'));
     expect((await run(root, 'publish')).out).toMatch(/outside/);
@@ -307,6 +326,7 @@ describe('docs (markdown target)', () => {
       fs.mkdtempSync(path.join(os.tmpdir(), 'out-')),
       'victim.json',
     );
+
     fs.writeFileSync(outside, '{"keep":true}');
     const root = project();
     fs.symlinkSync(outside, path.join(root, 'docs.lock.json'));
@@ -316,9 +336,11 @@ describe('docs (markdown target)', () => {
 
   it('refuses two slots with one id', async () => {
     const root = project();
+
     const config = JSON.parse(
       fs.readFileSync(path.join(root, 'docs.json'), 'utf8'),
     );
+
     config.slots[1].id = 'add-contact';
     fs.writeFileSync(path.join(root, 'docs.json'), JSON.stringify(config));
     const { code, out } = await run(root, 'publish');
@@ -331,9 +353,11 @@ describe('docs (markdown target)', () => {
     const root = project();
     expect((await run(root, 'publish')).code).toBe(0);
     fs.writeFileSync(path.join(root, 'docs/other.md'), '![Add](old/add.gif)\n');
+
     const config = JSON.parse(
       fs.readFileSync(path.join(root, 'docs.json'), 'utf8'),
     );
+
     config.slots[0].article = 'other.md';
     fs.writeFileSync(path.join(root, 'docs.json'), JSON.stringify(config));
     expect((await run(root, 'status')).out).toMatch(/^changed +add-contact/);
@@ -358,9 +382,11 @@ describe('docs (markdown target)', () => {
 
   it('records a slot whose id is __proto__', async () => {
     const root = project();
+
     const config = JSON.parse(
       fs.readFileSync(path.join(root, 'docs.json'), 'utf8'),
     );
+
     config.slots = [{ ...config.slots[0], id: '__proto__' }];
     fs.writeFileSync(path.join(root, 'docs.json'), JSON.stringify(config));
     expect((await run(root, 'publish')).code).toBe(0);
@@ -412,11 +438,13 @@ describe('docs (markdown target)', () => {
 
   it('will not publish without the run when slots name scenarios', async () => {
     const root = project();
-    const out: string[] = [];
+    const out: Array<string> = [];
+
     const code = await runDocs(
       ['publish', '--config', path.join(root, 'docs.json')],
       { error: (l) => out.push(l) },
     );
+
     expect(code).toBe(4);
     expect(out.join()).toMatch(/--report/);
   });
@@ -424,15 +452,21 @@ describe('docs (markdown target)', () => {
 
 /** A fetch that answers by "METHOD path?query", else "METHOD path", and records each call. */
 function fakeFetch(routes: Record<string, unknown>) {
-  const calls: { key: string; body: unknown }[] = [];
+  const calls: Array<{ key: string; body: unknown }> = [];
+
   const fn = (async (url: string, init: RequestInit = {}) => {
     const u = new URL(url);
     const full = `${init.method ?? 'GET'} ${u.pathname}${u.search}`;
     const key = full in routes ? full : `${init.method ?? 'GET'} ${u.pathname}`;
     calls.push({ key, body: init.body });
-    if (!(key in routes)) return new Response('not found', { status: 404 });
+
+    if (!(key in routes)) {
+      return new Response('not found', { status: 404 });
+    }
+
     return new Response(JSON.stringify(routes[key]), { status: 200 });
   }) as unknown as FetchFn;
+
   return { fn, calls };
 }
 
@@ -452,10 +486,12 @@ describe('helpScoutTarget', () => {
       'POST /v1/assets/article': { filelink: 'https://hs/new.gif' },
       'PUT /v1/articles/42': {},
     });
+
     const { src } = await helpScoutTarget('key', fn).publish(
       slot,
       Buffer.from('GIF'),
     );
+
     expect(src).toBe('https://hs/new.gif');
     expect(JSON.parse(calls.at(-1)!.body as string)).toEqual({
       text: '<p><img src="https://hs/new.gif"></p>',
@@ -469,6 +505,7 @@ describe('helpScoutTarget refusal', () => {
       'GET /v1/articles/42': { article: { text: '<p>No images</p>' } },
       'POST /v1/assets/article': { filelink: 'https://hs/new.gif' },
     });
+
     await expect(
       helpScoutTarget('key', fn).publish(slot, Buffer.from('GIF')),
     ).rejects.toThrow(/no image matching "old.gif"/);
@@ -490,6 +527,7 @@ describe('confluenceTarget', () => {
     },
     'PUT /wiki/api/v2/pages/7': {},
   };
+
   const page = { ...slot, article: '7' };
 
   it("attaches the media and repoints the page's image on first publish", async () => {
@@ -526,6 +564,7 @@ describe('confluenceTarget', () => {
         },
       },
     });
+
     await confluenceTarget(
       'https://acme.atlassian.net/wiki',
       { email: 'e', token: 't' },
@@ -578,6 +617,7 @@ describe('docs list', () => {
       fs.mkdtempSync(path.join(os.tmpdir(), 'out-')),
       'secret.md',
     );
+
     fs.writeFileSync(outside, '# Secret\n\n![x](https://internal/x.png)\n');
     const root = project();
     fs.symlinkSync(outside, path.join(root, 'docs/leak.md'));
@@ -629,6 +669,7 @@ describe('list from a help centre', () => {
       },
       'GET /v1/articles/a2': { article: { text: '<p>none</p>' } },
     });
+
     expect(await helpScoutTarget('key', fn).list()).toEqual([
       {
         article: 'a1',
@@ -682,12 +723,14 @@ describe('list from a help centre', () => {
         _links: { next: 'https://evil.example/steal' },
       },
     });
+
     const refs = await confluenceTarget(
       'https://acme.atlassian.net/wiki',
       { email: 'e', token: 't' },
       fn,
       'S',
     ).list();
+
     expect(refs.map((r) => [r.article, r.images])).toEqual([
       ['1', ['a.gif']],
       ['2', []],
@@ -705,10 +748,12 @@ describe('confluenceTarget image', () => {
         results: [{ _links: { download: '/download/attachments/7/add.gif' } }],
       },
     });
+
     const gif = (async (url: string, init: RequestInit = {}) =>
       url.includes('/download/')
         ? new Response('GIF89a-page', { status: 200 })
         : fn(url, init)) as unknown as FetchFn;
+
     const target = confluenceTarget('https://acme.atlassian.net/wiki', { email: 'e', token: 't' }, gif);
     expect((await target.image!('7', 'add.gif'))?.toString()).toBe('GIF89a-page');
     expect(calls[0]!.key).toBe('GET /wiki/rest/api/content/7/child/attachment');
@@ -719,6 +764,7 @@ describe('confluenceTarget image', () => {
         results: [{ _links: { download: '.evil.example/x.gif' } }],
       },
     });
+
     const away = confluenceTarget('https://acme.atlassian.net', { email: 'e', token: 't' }, elsewhere.fn);
     expect(await away.image!('7', 'add.gif')).toBeUndefined();
     expect(elsewhere.calls).toHaveLength(1);
@@ -734,16 +780,19 @@ describe('helpScoutTarget upload', () => {
       'POST /v1/assets/article': { filelink: 'https://hs/new.gif' },
       'PUT /v1/articles/42': {},
     });
+
     await helpScoutTarget('secret', fn).publish(slot, Buffer.from('GIF'));
+
     const form = calls.find((c) => c.key === 'POST /v1/assets/article')!
       .body as FormData;
+
     expect(form.get('key')).toBe('secret');
     expect(form.get('assetType')).toBe('image');
   });
 });
 
 /** Rewrites docs.json and the run, for the tests below. */
-type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any -- test fixtures
+type Json = Record<string, any>;
 
 function edit(root: string, fn: (config: Json, report: Json) => void) {
   const config = JSON.parse(fs.readFileSync(path.join(root, 'docs.json'), 'utf8'));
@@ -1042,9 +1091,11 @@ describe('docs for an agent', () => {
       '<h1>Team</h1>\n<!-- https://help.example/article/7-team -->\n<h2>Invite</h2><p>Open Users.</p><img src="https://cdn/invite.gif">',
     );
     edit(root, (config) => (config.target = { type: 'helpscout' }));
+
     const { code, out } = await run(
       root, 'add', 'https://help.example/article/7-team/?utm=x', '--image', '1', '--from', 'export', '--json',
     );
+
     expect(code).toBe(0);
     const added = JSON.parse(out);
     expect(added.slot).toMatchObject({ id: 'invite', article: '42', replaces: 'invite.gif', scenario: 'invite' });
@@ -1079,6 +1130,7 @@ describe('docs for an agent', () => {
     const { code, out } = await run(
       root, 'add', 'https://help.example/article/16-how-to-create-payees', '--image', '1', '--from', exportDir, '--json',
     );
+
     expect(code).toBe(0);
     expect(JSON.parse(out).slot).toMatchObject({ article: '60ae0add', replaces: 'file-abc.gif', scenario: 'add a payee' });
 
@@ -1093,9 +1145,11 @@ describe('docs for an agent', () => {
       '<h1>Team</h1>\n<!-- https://help.example/article/7-team -->\n<h2>Invite</h2><p>Open Users.</p><img src="https://cdn/invite.gif">',
     );
     edit(root, (config) => (config.target = { type: 'helpscout' }));
+
     const { code, out } = await run(
       root, 'add', 'https://help.example/article/7-team', '--image', '1', '--from', 'export', '--json',
     );
+
     expect(code).toBe(0);
     expect(JSON.parse(out).slot.article).toBe('42');
   });
@@ -1160,14 +1214,16 @@ describe('video slots', () => {
 
   it('refuses an element whose end the markup does not give', () => {
     const embed = (src: string) => `[${src}]`;
+
     for (const page of [
       '<video src="a.mp4" controls>',
       '<video src="a.mp4"><video src="b.webm"></video>',
       '<a href="a.mp4">Watch',
       '<ac:link><ri:attachment ri:filename="a.mp4"/>',
       '<img src="a.gif" title="unclosed>',
-    ])
+    ]) {
       expect(() => replaceImage(page, 'a.', 'n.mp4', embed)).toThrow(/ends/);
+    }
   });
 
   it('finds a video embed again, and keeps an image out of one', () => {
@@ -1202,6 +1258,7 @@ describe('video slots', () => {
       'POST /v1/assets/article': { filelink: 'https://hs/add-contact.mp4' },
       'PUT /v1/articles/42': {},
     });
+
     await helpScoutTarget('secret', fn).publish(video, bytes);
     const form = calls.find((c) => c.key === 'POST /v1/assets/article')!.body as FormData;
     expect(form.get('assetType')).toBe('attachment');
@@ -1220,6 +1277,7 @@ describe('video slots', () => {
       'PUT /wiki/rest/api/content/7/child/attachment': {},
       'PUT /wiki/api/v2/pages/7': {},
     });
+
     await confluenceTarget('https://acme.atlassian.net/wiki', { email: 'e', token: 't' }, fn).publish(
       { ...video, article: '7', replaces: 'old.gif' },
       bytes,

@@ -41,17 +41,23 @@ function statusLabel(kind: ScenarioDiff["kind"]): string {
 
 function formatStep(step: StoryStep): string {
   let content = `<strong>${escapeHtml(step.keyword)}</strong> ${escapeHtml(step.text)}`;
+
   if (step.mode && step.mode !== "normal") {
     content += ` <span class="field-pill">${escapeHtml(step.mode)}</span>`;
   }
+
   if (step.docs && step.docs.length > 0) {
     content += `<ul class="doc-list">${step.docs.map((d) => `<li>${formatDocEntry(d)}</li>`).join("")}</ul>`;
   }
+
   return `<li>${content}</li>`;
 }
 
-function formatSteps(steps: StoryStep[]): string {
-  if (steps.length === 0) return "&nbsp;";
+function formatSteps(steps: Array<StoryStep>): string {
+  if (steps.length === 0) {
+    return "&nbsp;";
+  }
+
   return `<ul class="step-list">${steps.map(formatStep).join("")}</ul>`;
 }
 
@@ -68,8 +74,10 @@ function formatDocEntry(doc: DocEntry): string {
     case "table": {
       const header = `<tr>${doc.columns.map((c) => `<th>${escapeHtml(c)}</th>`).join("")}</tr>`;
       const rows = doc.rows.map((row) => `<tr>${row.map((cell) => `<td>${escapeHtml(cell)}</td>`).join("")}</tr>`).join("");
+
       return `${escapeHtml(doc.label)}<table>${header}${rows}</table>`;
     }
+
     case "link":
       return `${escapeHtml(doc.label)}: ${escapeHtml(doc.url)}`;
     case "section":
@@ -89,20 +97,30 @@ function formatDocEntry(doc: DocEntry): string {
   }
 }
 
-function formatDocs(docs: DocEntry[]): string {
-  if (docs.length === 0) return "&nbsp;";
+function formatDocs(docs: Array<DocEntry>): string {
+  if (docs.length === 0) {
+    return "&nbsp;";
+  }
+
   return `<ul class="doc-list">${docs.map((d) => `<li>${formatDocEntry(d)}</li>`).join("")}</ul>`;
 }
 
 /** Depth-first search for the first screenshot doc on a step (covers grouped docs). */
-function firstScreenshot(docs: DocEntry[]): { path: string; alt?: string } | undefined {
+function firstScreenshot(docs: Array<DocEntry>): { path: string; alt?: string } | undefined {
   for (const doc of docs) {
-    if (doc.kind === "screenshot") return doc;
+    if (doc.kind === "screenshot") {
+      return doc;
+    }
+
     if (doc.children) {
       const nested = firstScreenshot(doc.children);
-      if (nested) return nested;
+
+      if (nested) {
+        return nested;
+      }
     }
   }
+
   return undefined;
 }
 
@@ -114,25 +132,42 @@ function firstScreenshot(docs: DocEntry[]): { path: string; alt?: string } | und
  * browser-renderable screenshot contribute no frame.
  */
 function renderStoryboardStrip(scenario: ScenarioDiff): string {
-  if (scenario.kind !== "regressed" && scenario.kind !== "fixed") return "";
+  if (scenario.kind !== "regressed" && scenario.kind !== "fixed") {
+    return "";
+  }
+
   const steps = (scenario.current ?? scenario.baseline)?.steps ?? [];
-  const frames: string[] = [];
+  const frames: Array<string> = [];
+
   for (const step of steps) {
     const shot = firstScreenshot(step.docs ?? []);
-    if (!shot || isLocalFsPath(shot.path)) continue;
+
+    if (!shot || isLocalFsPath(shot.path)) {
+      continue;
+    }
+
     const src = safeImageUrl(shot.path);
-    if (!src) continue;
+
+    if (!src) {
+      continue;
+    }
+
     frames.push(
       `<figure class="storyboard-frame"><img src="${escapeHtml(src)}" alt="${escapeHtml(shot.alt ?? step.text)}" loading="lazy" /><figcaption><strong>${escapeHtml(step.keyword)}</strong> ${escapeHtml(step.text)}</figcaption></figure>`,
     );
   }
-  if (frames.length === 0) return "";
+
+  if (frames.length === 0) {
+    return "";
+  }
+
   return `<div class="storyboard" aria-label="Storyboard">${frames.join("")}</div>`;
 }
 
 function renderScenarioCard(scenario: ScenarioDiff): string {
   const before = scenario.baseline;
   const after = scenario.current;
+
   const durationDelta = scenario.durationDeltaMs
     ? `${scenario.durationDeltaMs > 0 ? "+" : ""}${scenario.durationDeltaMs}ms`
     : "";
@@ -200,12 +235,20 @@ function renderScenarioCard(scenario: ScenarioDiff): string {
             </div>`
           : (() => {
               const snapshot = after ?? before;
-              if (!snapshot) return "";
+
+              if (!snapshot) {
+                return "";
+              }
+
               const hasTags = snapshot.tags.length > 0;
               const hasTickets = snapshot.tickets.length > 0;
               const hasSteps = snapshot.steps.length > 0;
               const hasDocs = snapshot.docs.length > 0;
-              if (!hasTags && !hasTickets && !hasSteps && !hasDocs) return "";
+
+              if (!hasTags && !hasTickets && !hasSteps && !hasDocs) {
+                return "";
+              }
+
               return `<div class="snapshot-detail">
                 <dl>
                   ${hasTags ? `<dt>Tags</dt><dd>${escapeHtml(snapshot.tags.join(", "))}</dd>` : ""}
@@ -422,6 +465,7 @@ export class RunDiffHtmlFormatter {
         : diff.summary.fixed > 0
           ? "fixed"
           : "all";
+
     const scenarios = diff.scenarios
       .filter((scenario) => scenario.kind !== "unchanged")
       .map((scenario) => renderScenarioCard(scenario))

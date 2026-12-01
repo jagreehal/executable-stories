@@ -7,6 +7,7 @@ const meta: Meta<typeof ReportAttachments> = {
   title: "Report/Attachments",
   component: ReportAttachments,
 };
+
 export default meta;
 
 type Story = StoryObj<typeof ReportAttachments>;
@@ -15,7 +16,7 @@ type Story = StoryObj<typeof ReportAttachments>;
 const PNG =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADElEQVR42mP8z8BQDwAFgwJ/lYd9KgAAAABJRU5ErkJggg==";
 
-const attachments: ReportAttachment[] = [
+const attachments: Array<ReportAttachment> = [
   { name: "checkout-screenshot.png", mediaType: "image/png", body: PNG, contentEncoding: "BASE64" },
   { name: "notes.md", mediaType: "text/markdown", body: "## Checkout notes\n\nPaid with **test card**.", contentEncoding: "IDENTITY" },
   { name: "trace.json", mediaType: "application/json", body: '{"requestId":"abc123"}', contentEncoding: "IDENTITY" },

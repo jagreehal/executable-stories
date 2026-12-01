@@ -65,6 +65,7 @@ export function ReportScenario({ scenario, hideTitle = false }: ReportScenarioPr
   const collapsible = collapse !== null && !hideTitle;
   const collapsed = collapsible ? collapse!.isCollapsed(scenario.id) : false;
   const actions = useScenarioActions();
+
   return (
     <Card
       id={scenario.id}

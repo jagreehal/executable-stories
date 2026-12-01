@@ -2,20 +2,24 @@ import * as p from '@clack/prompts';
 import pc from 'picocolors';
 import type { CliDeps, Framework, RepoFacts } from './types';
 
-export async function promptTargets(facts: RepoFacts): Promise<string[]> {
+export async function promptTargets(facts: RepoFacts): Promise<Array<string>> {
   const choice = await p.multiselect({
     message: 'Which package(s)?',
     options: facts.candidates.map((c) => ({ value: c.path, label: c.name })),
     required: true,
   });
-  if (p.isCancel(choice)) return [];
-  return choice as string[];
+
+  if (p.isCancel(choice)) {
+    return [];
+  }
+
+  return choice as Array<string>;
 }
 
 export async function runWizard(
   args: { facts: RepoFacts },
   _deps: CliDeps,
-): Promise<{ frameworks: Framework[] } | null> {
+): Promise<{ frameworks: Array<Framework> } | null> {
   const { facts } = args;
   p.intro(pc.bgCyan(pc.black(' executable-stories ')));
   p.note(summarise(facts), 'detected');
@@ -46,11 +50,14 @@ export async function runWizard(
     ],
     required: true,
   });
+
   if (p.isCancel(fw)) {
     p.cancel('Cancelled');
+
     return null;
   }
-  return { frameworks: fw as Framework[] };
+
+  return { frameworks: fw as Array<Framework> };
 }
 
 function summarise(facts: RepoFacts): string {

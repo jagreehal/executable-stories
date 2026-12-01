@@ -7,13 +7,15 @@ import { ReviewMarkdownFormatter } from "../src/formatters/review-markdown";
 import { stubs } from "./stubs";
 
 /** A client that answers from a table and records what it was asked. */
-function stubJev(answers: Record<string, JevAnswer>): JevClient & { calls: unknown[] } {
-  const calls: unknown[] = [];
+function stubJev(answers: Record<string, JevAnswer>): JevClient & { calls: Array<unknown> } {
+  const calls: Array<unknown> = [];
+
   return {
     model: "jev-stub",
     calls,
     async ask(state, questions) {
       calls.push({ state, questions: Object.keys(questions) });
+
       return Object.fromEntries(Object.keys(questions).map((k) => [k, answers[k]!]));
     },
   };
@@ -34,13 +36,16 @@ describe("jev client", () => {
 
   it("posts state + questions with the bearer key and returns answers", async () => {
     let seen: { url: string; init: RequestInit } | undefined;
+
     const client = createJevClient({
       apiKey: "secret",
       fetch: async (url, init) => {
         seen = { url: String(url), init: init! };
+
         return new Response(JSON.stringify({ answers: { q: { type: "noul", noul: 0.9 } } }), { status: 200 });
       },
     });
+
     const answers = await client.ask("state", { q: { type: "noul", instructions: "?" } });
     expect(answers.q).toEqual({ type: "noul", noul: 0.9 });
     expect(seen!.url).toContain("typesafe.ai");
@@ -71,6 +76,7 @@ describe("enrichTriage", () => {
         story: stubs.storyMeta({ scenario: "Lost", covers: [] }),
       }),
     ];
+
     const built = buildTriage({ testCases: tcs, format: "text" });
     const jev = stubJev({ covers: choice("src/cart.ts", 0.8), kind: choice("infra", 0.7) });
 
@@ -92,11 +98,13 @@ describe("enrichTriage", () => {
       stubs.testCaseResult({ id: "a", status: "passed", story: stubs.storyMeta({ covers: ["src/a.ts"] }) }),
       stubs.testCaseResult({ id: "lost", status: "failed", story: stubs.storyMeta({ covers: [] }) }),
     ];
+
     const report = await enrichTriage(
       buildTriage({ testCases: tcs, format: "text" }),
       tcs,
       stubJev({ covers: choice("src/a.ts", 0.4), kind: choice("nonsense", 0.9) }),
     );
+
     expect(report.items[0]!.suggestedCovers).toBeUndefined();
     expect(report.items[0]!.failureKind).toBeUndefined();
   });
@@ -105,11 +113,12 @@ describe("enrichTriage", () => {
 describe("enrichGoal", () => {
   beforeEach(() => stubs.setFakerSeed(5));
 
-  const steps = (...texts: string[]) => texts.map((text) => ({ keyword: "Then" as const, text }));
+  const steps = (...texts: Array<string>) => texts.map((text) => ({ keyword: "Then" as const, text }));
 
-  function goalArgs(baseSteps: string[], nowSteps: string[]): GoalArgs {
+  function goalArgs(baseSteps: Array<string>, nowSteps: Array<string>): GoalArgs {
     const base = stubs.testCaseResult({ id: "s", status: "passed", story: stubs.storyMeta({ scenario: "Pays", steps: steps(...baseSteps) }) });
     const now = stubs.testCaseResult({ id: "s", status: "passed", story: stubs.storyMeta({ scenario: "Pays", steps: steps(...nowSteps) }) });
+
     return {
       run: stubs.testRunResult({ testCases: [now] }),
       baseline: stubs.testRunResult({ testCases: [base] }),
@@ -164,7 +173,9 @@ describe("enrichReview", () => {
         }),
       ],
     });
+
     const patch = ["--- a/src/cart/checkout.ts", "+++ b/src/cart/checkout.ts", "@@ -1,1 +1,2 @@", " const x = 1;", "+if (charged) return;"].join("\n");
+
     const built = buildReview(run, {
       changedFiles: [
         { path: "src/cart/checkout.ts", changeKind: "modified" },
@@ -172,6 +183,7 @@ describe("enrichReview", () => {
       ],
       codeDiffs: [{ title: "PR", patch, annotations: [] }],
     });
+
     const jev = stubJev({ changeType: choice("bugfix", 0.85) });
 
     const review = await enrichReview(built, jev);
@@ -191,6 +203,7 @@ describe("enrichReview", () => {
     const run = stubs.testRunResult({
       testCases: [stubs.testCaseResult({ id: "u", status: "passed", sourceFile: "src/a.test.ts", tags: [] })],
     });
+
     const built = buildReview(run, { changedFiles: [{ path: "src/a.ts", changeKind: "modified" }] });
     const review = await enrichReview(built, stubJev({ changeType: choice("perf", 0.3) }));
     expect(review.claims[0]!.changeType).toBe("unknown");

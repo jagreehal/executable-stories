@@ -25,6 +25,7 @@ describe('require-test-context-for-story-init', () => {
           story.init(task);
         });
       `;
+
       const messages = linter.verify(code, config);
       expect(messages).toHaveLength(0);
     });
@@ -36,6 +37,7 @@ describe('require-test-context-for-story-init', () => {
           story.init(task);
         });
       `;
+
       const messages = linter.verify(code, config);
       expect(messages).toHaveLength(0);
     });
@@ -47,6 +49,7 @@ describe('require-test-context-for-story-init', () => {
           story.init(task);
         });
       `;
+
       const messages = linter.verify(code, config);
       expect(messages).toHaveLength(0);
     });
@@ -58,6 +61,7 @@ describe('require-test-context-for-story-init', () => {
           story.init(task);
         });
       `;
+
       const messages = linter.verify(code, config);
       expect(messages).toHaveLength(0);
     });
@@ -74,6 +78,7 @@ describe('require-test-context-for-story-init', () => {
             story.init(task);
           }));
       `;
+
       const messages = linter.verify(code, config);
       expect(messages).toHaveLength(0);
     });
@@ -92,6 +97,7 @@ describe('require-test-context-for-story-init', () => {
         }
         it("test", testFn);
       `;
+
       const messages = linter.verify(code, config);
       expect(messages).toHaveLength(0);
     });
@@ -103,6 +109,7 @@ describe('require-test-context-for-story-init', () => {
         import { story } from "executable-stories-vitest";
         story.init(task);
       `;
+
       const messages = linter.verify(code, config);
       expect(messages).toHaveLength(1);
       expect(messages[0].ruleId).toBe(
@@ -117,6 +124,7 @@ describe('require-test-context-for-story-init', () => {
           story.init(task);
         });
       `;
+
       const messages = linter.verify(code, config);
       expect(messages).toHaveLength(1);
     });
@@ -128,6 +136,7 @@ describe('require-test-context-for-story-init', () => {
           story.init(task);
         }
       `;
+
       const messages = linter.verify(code, config);
       expect(messages).toHaveLength(1);
     });

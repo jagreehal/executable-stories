@@ -24,7 +24,6 @@
     "type-check": "node -e \"const fs=require('fs');const {execSync}=require('child_process');const p=require('path').resolve(process.cwd(),'../executable-stories-playwright/package.json');if(!fs.existsSync(p)){console.log('Skipping type-check: executable-stories-playwright not in workspace');process.exit(0);}execSync('tsc --noEmit',{stdio:'inherit'});\"",
     "test": "vitest run",
     "test:watch": "vitest watch",
-    "lint": "eslint .",
     "clean": "rm -rf dist",
     "quality": "pnpm type-check && pnpm test && pnpm lint"
   },
@@ -49,7 +48,6 @@
     "@types/estree": "^1.0.9",
     "@types/node": "^26.6.6",
     "eslint": "^10.13.0",
-    "eslint-config-executable-stories": "workspace:*",
     "executable-stories-vitest": "workspace:*",
     "tsup": "^9.0.0",
     "typescript": "~6.0.3",

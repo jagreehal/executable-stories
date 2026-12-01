@@ -24,6 +24,7 @@ const ffmpeg = ffmpegPath(import.meta.url);
 const assetsDir = fileURLToPath(new URL("../assets", import.meta.url));
 const backdropsDir = path.join(path.dirname(fileURLToPath(import.meta.resolve("executable-stories-backdrops/package.json"))), "images");
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "es-video-audio-"));
+
 const deps: VideoDeps = {
   ffmpeg: (args) =>
     new Promise((resolve, reject) =>
@@ -31,10 +32,13 @@ const deps: VideoDeps = {
         err ? reject(new Error(stderr || err.message)) : resolve({ stdout, stderr })),
     ),
 };
+
 const lengthMs = (file: string) => {
   const [, h, m, s] = /Duration: (\d+):(\d+):([\d.]+)/.exec(spawnSync(ffmpeg, ["-i", file]).stderr.toString())!;
+
   return (Number(h) * 3600 + Number(m) * 60 + Number(s)) * 1000;
 };
+
 const hasAudio = (file: string) => /Stream #.*Audio:/.test(spawnSync(ffmpeg, ["-i", file]).stderr.toString());
 
 describe("narration holds", () => {
@@ -91,6 +95,7 @@ describe("narration holds", () => {
       return undefined;
     }
   })();
+
   it.each([...new Set([ffmpeg, onPath].filter((f): f is string => !!f))])(
     "keeps every hold when two fall between the same two frames (%s)",
     (bin) => {
@@ -164,6 +169,7 @@ describe("sounds", () => {
       },
       "s",
     );
+
     expect(cues).toEqual([
       { file: path.join("s", "click-1.wav"), t: 100, volume: 1 },
       { file: path.join("s", "click-2.wav"), t: 300, volume: 1 },
@@ -175,6 +181,7 @@ describe("sounds", () => {
       { clicks: [], keys: [{ t: 0, key: "key" }, { t: 80, key: "space" }, { t: 160, key: "key" }, { t: 240, key: "enter" }] },
       "s",
     );
+
     expect(cues.map((c) => path.basename(c.file))).toEqual(["key-1.wav", "space.wav", "key-2.wav", "enter.wav"]);
   });
 
@@ -198,6 +205,7 @@ describe("sounds", () => {
         { file: "a.wav", t: 300.4, volume: 1 },
       ],
     });
+
     expect(args.filter((_, i) => args[i - 1] === "-i")).toEqual(["v.mp4", "a.wav", "b.wav"]);
     const graph = args[args.indexOf("-filter_complex") + 1];
     expect(graph).toBe(
@@ -218,7 +226,11 @@ describe("sounds", () => {
       },
       path.join(assetsDir, "sounds"),
     );
-    for (const c of cues) expect(fs.existsSync(c.file), c.file).toBe(true);
+
+    for (const c of cues) {
+      expect(fs.existsSync(c.file), c.file).toBe(true);
+    }
+
     const wavs = fs.readdirSync(path.join(assetsDir, "sounds")).filter((f) => f.endsWith(".wav")).sort();
     expect(Object.keys(sounds).sort()).toEqual(wavs);
   });
@@ -278,6 +290,7 @@ describe("elevenLabs", () => {
       .fn()
       .mockResolvedValueOnce(new Response("busy", { status: 429 }))
       .mockResolvedValueOnce(answer(1));
+
     expect((await elevenLabs({ apiKey: "k", cacheDir: tmp(), fetch, retryWaitsMs: [0] })("x")).durationMs).toBe(1250);
 
     const refused = vi.fn(async () => new Response(JSON.stringify({ detail: { message: "Invalid API key." } }), { status: 401 }));
@@ -294,6 +307,7 @@ describe("video with sound and narration", () => {
     { keyword: "When" as const, text: "Lena types her name", startedAtMs: 11_000 },
     { keyword: "Then" as const, text: "she is welcomed", startedAtMs: 11_500 },
   ];
+
   const recorded = (file: string, steps = signUp) =>
     stubs.testCaseResult({
       status: "passed",
@@ -323,13 +337,17 @@ describe("video with sound and narration", () => {
     const dir = tmp();
     const webm = path.join(dir, "in.webm");
     execFileSync(ffmpeg, ["-v", "error", "-f", "lavfi", "-i", "testsrc=s=320x240:d=3:r=25", "-c:v", "libvpx", webm]);
+
     // Every line is a 1.2s tone.
     const speak = vi.fn(async (text: string) => {
       const file = path.join(dir, `${text.length}.wav`);
       execFileSync(ffmpeg, ["-v", "error", "-y", "-f", "lavfi", "-i", "sine=f=440:d=1.2", file]);
+
       return { file, durationMs: 1200 };
     });
+
     const out = path.join(dir, "out");
+
     const { written } = await writeVideos(
       {
         testCases: [recorded(webm)],
@@ -346,6 +364,7 @@ describe("video with sound and narration", () => {
       },
       { ...deps, speak },
     );
+
     expect(speak.mock.calls.map(([line]) => line)).toEqual([
       "Given the sign up page",
       "When Lena types her name",

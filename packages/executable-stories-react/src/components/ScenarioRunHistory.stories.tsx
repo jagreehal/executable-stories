@@ -6,7 +6,7 @@ import type { ScenarioRunEvent, ScenarioRunStatus } from "../lib/run-history";
 
 const ID = "feature-checkout--pay-by-card";
 
-function events(...statuses: ScenarioRunStatus[]): ScenarioRunEvent[] {
+function events(...statuses: Array<ScenarioRunStatus>): Array<ScenarioRunEvent> {
   return statuses.map((status, i) => ({
     timestamp: 1_750_000_000_000 + i * 86_400_000,
     status,
@@ -18,11 +18,12 @@ const meta: Meta<typeof ScenarioRunHistory> = {
   title: "Report/ScenarioRunHistory",
   component: ScenarioRunHistory,
 };
+
 export default meta;
 
 type Story = StoryObj<typeof ScenarioRunHistory>;
 
-function withHistory(history: ScenarioRunEvent[]) {
+function withHistory(history: Array<ScenarioRunEvent>) {
   return function Render() {
     return (
       <ScenarioHistoryProvider value={{ [ID]: history }}>

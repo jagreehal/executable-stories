@@ -14,6 +14,7 @@ const TRACE_ID = "11112222333344445555666677778888";
 // stands one up rather than mocking the story API's own internals.
 vi.mock("executable-stories-core/utils/otel-detect", async (importOriginal) => {
   const actual = (await importOriginal()) as Record<string, unknown>;
+
   return {
     ...actual,
     tryGetActiveOtelContext: () => ({ traceId: TRACE_ID, spanId: "root" }),
@@ -40,7 +41,7 @@ describe("collected spans reach the story", () => {
   let underTest: { meta: Record<string, unknown> } | undefined;
 
   afterAll(() => {
-    const spans = underTest?.meta.otelSpans as { name: string }[] | undefined;
+    const spans = underTest?.meta.otelSpans as Array<{ name: string }> | undefined;
     expect(spans?.map((s) => s.name)).toEqual([
       "checkout.submit",
       "payments.charge",

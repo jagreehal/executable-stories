@@ -27,13 +27,16 @@ async function writeOwnComment({ github, owner, repo, issue, marker, body, runHe
   if (existing?.body === body) {
     // An identical body still costs an API write and bumps updated_at, which shows as PR activity.
     log(`Comment ${existing.id} is already current — nothing to update.`);
+
     return existing.id;
   }
 
   if (runHead) {
     const { data: pr } = await github.rest.pulls.get({ owner, repo, pull_number: issue });
+
     if (pr.head.sha !== runHead) {
       log(`Not commenting: this run tested ${runHead.slice(0, 7)} but the PR head is now ${pr.head.sha.slice(0, 7)}. The newer run owns the comment.`);
+
       return null;
     }
   }
@@ -41,10 +44,13 @@ async function writeOwnComment({ github, owner, repo, issue, marker, body, runHe
   if (existing) {
     const { data } = await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
     log(`Updated existing comment ${data.id}`);
+
     return data.id;
   }
+
   const { data } = await github.rest.issues.createComment({ owner, repo, issue_number: issue, body });
   log(`Created comment ${data.id}`);
+
   return data.id;
 }
 

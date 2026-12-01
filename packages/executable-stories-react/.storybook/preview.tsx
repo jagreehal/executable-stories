@@ -38,6 +38,7 @@ const preview: Preview = {
         localStorage.setItem("es-theme", mode);
         document.documentElement.setAttribute("data-theme", mode);
       }, [mode]);
+
       return (
         <div
           className="es-report-island font-sans text-foreground"

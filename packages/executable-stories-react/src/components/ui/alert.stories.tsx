@@ -6,6 +6,7 @@ const meta: Meta<typeof Alert> = {
   title: "UI/Alert",
   component: Alert,
 };
+
 export default meta;
 
 type Story = StoryObj<typeof Alert>;

@@ -98,6 +98,7 @@ describe("frameCommands", () => {
         { t: 1020, keyword: "And", text: "she sees a toast" },
       ],
     };
+
     const { commands } = frameCommands(short, "n.mp4", "out");
 
     // The Then lasts 20ms: end - 50 would be 970ms, inside the When.
@@ -134,6 +135,7 @@ describe("video", () => {
       "[Parsed_blackframe_1 @ 0x1] frame:0 pblack:100 pts:0 t:0.000000 type:I last_keyframe:0",
       "[Parsed_blackframe_1 @ 0x1] frame:1 pblack:93 pts:40 t:0.040000 type:P last_keyframe:0",
     ].join("\n");
+
     expect(parseFrames(log)).toEqual([
       { t: 0, white: 100 },
       { t: 0.04, white: 93 },
@@ -152,6 +154,7 @@ describe("video", () => {
       durationMs: 5000,
       trimmedMs: 1000,
     });
+
     expect(manifest).toMatchObject({ name: "lena-signs-up", description: "Lena signs up", video: "lena-signs-up.mp4" });
     // The click before the trim is gone; the focus is 12.6s - 10s - 1s in, at half scale.
     expect(manifest.clicks).toEqual([{ t: 1600, x: 320, y: 180, kind: "focus", cover: 0.012 }]);
@@ -217,6 +220,7 @@ describe("video", () => {
       "  Stream #0:0: Video: vp8, yuv420p(progressive), 1440x900, SAR 1:1 DAR 8:5, 25 fps, 25 tbr, 1k tbn",
       "  Stream #0:0: Video: wrapped_avframe, yuv420p, 640x400, q=2-31",
     ].join("\n");
+
     expect(parseVideoSize(log)).toEqual({ width: 1440, height: 900 });
     expect(parseVideoSize("  Stream #0:0: Video: h264 (avc1 / 0x31637661), yuv420p(tv, bt709), 320x240")).toEqual({ width: 320, height: 240 });
     expect(parseVideoSize("  Stream #0:0: Audio: opus, 48000 Hz")).toBeUndefined();
@@ -225,10 +229,12 @@ describe("video", () => {
   it("skips failing and unrecorded scenarios", async () => {
     const deps: VideoDeps = { ffmpeg: async () => ({ stdout: "", stderr: "" }) };
     const out = fs.mkdtempSync(path.join(os.tmpdir(), "es-video-out-"));
+
     const { written, skipped } = await writeVideos(
       { testCases: [recorded("broken", "failed", "x.webm"), stubs.testCaseResult({ status: "passed" })], outputDir: out },
       deps,
     );
+
     expect(written).toEqual([]);
     expect(skipped.map((s) => s.reason)).toEqual(["failed", "no recording (featureVideo)"]);
   });
@@ -237,13 +243,15 @@ describe("video", () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "es-video-root-"));
     fs.mkdirSync(path.join(root, "reports"));
     fs.writeFileSync(path.join(root, "reports/rec.webm"), "webm");
-    const inputs: string[] = [];
+    const inputs: Array<string> = [];
+
     const deps: VideoDeps = {
       ffmpeg: async (args) => {
         inputs.push(args[args.indexOf("-i") + 1]!);
         throw new Error("stop after the first read");
       },
     };
+
     await expect(
       writeVideos(
         { testCases: [recorded("relative", "passed", "reports/rec.webm")], outputDir: path.join(root, "out"), projectRoot: root },
@@ -263,6 +271,7 @@ describe("video", () => {
       "-f", "lavfi", "-i", "testsrc=s=320x240:d=1:r=25",
       "-filter_complex", "[0][1]concat=n=2", "-c:v", "libvpx", webm,
     ]);
+
     const deps: VideoDeps = {
       ffmpeg: (args) =>
         new Promise((resolve, reject) =>
@@ -270,6 +279,7 @@ describe("video", () => {
             err ? reject(err) : resolve({ stdout, stderr })),
         ),
     };
+
     const out = path.join(dir, "out");
     const { written } = await writeVideos({ testCases: [recorded("Lena's sign-up", "passed", webm)], outputDir: out }, deps);
 
@@ -292,6 +302,7 @@ describe("video", () => {
       "-f", "lavfi", "-i", "testsrc=s=320x240:d=3:r=25",
       "-filter_complex", "[0][1]concat=n=2", "-c:v", "libvpx", webm,
     ]);
+
     const deps: VideoDeps = {
       ffmpeg: (args) =>
         new Promise((resolve, reject) =>
@@ -299,7 +310,9 @@ describe("video", () => {
             err ? reject(err) : resolve({ stdout, stderr })),
         ),
     };
+
     const out = path.join(dir, "out");
+
     const { written } = await writeVideos(
       { testCases: [recorded("Lena's sign-up", "passed", webm)], outputDir: out, fromStep: "When", frames: true },
       deps,
@@ -319,7 +332,10 @@ describe("video", () => {
         closeUp: path.join(out, "lenas-sign-up", "step-01-click.jpg"),
       },
     ]);
-    for (const f of [written[0].frames![0].frame, written[0].frames![0].closeUp!]) expect(fs.statSync(f).size).toBeGreaterThan(0);
+
+    for (const f of [written[0].frames![0].frame, written[0].frames![0].closeUp!]) {
+      expect(fs.statSync(f).size).toBeGreaterThan(0);
+    }
   }, 30_000);
 
   it("skips a scenario whose --from-step begins after the recording ends", async () => {
@@ -327,6 +343,7 @@ describe("video", () => {
     const webm = path.join(dir, "in.webm");
     // Two seconds of content; the When began 2.5s in.
     execFileSync(ffmpeg, ["-v", "error", "-f", "lavfi", "-i", "testsrc=s=320x240:d=2:r=25", "-c:v", "libvpx", webm]);
+
     const deps: VideoDeps = {
       ffmpeg: (args) =>
         new Promise((resolve, reject) =>
@@ -334,6 +351,7 @@ describe("video", () => {
             err ? reject(err) : resolve({ stdout, stderr })),
         ),
     };
+
     const { written, skipped } = await writeVideos(
       { testCases: [recorded("Late", "passed", webm)], outputDir: path.join(dir, "out"), fromStep: "When" },
       deps,
@@ -352,6 +370,7 @@ describe("idle fast-forward", () => {
       "[freezedetect @ 0x1] lavfi.freezedetect.freeze_end: 8",
       "[freezedetect @ 0x1] lavfi.freezedetect.freeze_start: 9.5",
     ].join("\n");
+
     expect(parseFreezes(log, 11)).toEqual([
       { start: 2.04, end: 8 },
       { start: 9.5, end: 11 },
@@ -368,6 +387,7 @@ describe("idle fast-forward", () => {
       10_000,
       { speed: 8 },
     );
+
     expect(segments).toEqual([
       { from: 0, to: 2500, speed: 1 },
       { from: 2500, to: 7000, speed: 8 },
@@ -411,6 +431,7 @@ describe("idle fast-forward", () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "es-video-"));
     const webm = path.join(dir, "in.webm");
     execFileSync(ffmpeg, ["-v", "error", "-f", "lavfi", "-i", "color=red:s=320x240:d=8:r=25", "-c:v", "libvpx", webm]);
+
     const deps: VideoDeps = {
       ffmpeg: (args) =>
         new Promise((resolve, reject) =>
@@ -418,10 +439,12 @@ describe("idle fast-forward", () => {
             err ? reject(err) : resolve({ stdout, stderr })),
         ),
     };
+
     const { written } = await writeVideos(
       { testCases: [recorded("All still", "passed", webm)], outputDir: path.join(dir, "out"), fromStep: "When" },
       deps,
     );
+
     const manifest = JSON.parse(fs.readFileSync(written[0].manifest, "utf8"));
     // 5.5s left after the cut, at 8x: about 0.69s.
     expect(manifest.durationMs).toBeGreaterThan(600);
@@ -451,6 +474,7 @@ describe("idle fast-forward", () => {
       { at: 10_050, url: "http://localhost/" },
       { at: 18_100, url: "http://localhost/done" },
     ];
+
     const deps: VideoDeps = {
       ffmpeg: (args) =>
         new Promise((resolve, reject) =>
@@ -458,6 +482,7 @@ describe("idle fast-forward", () => {
             err ? reject(err) : resolve({ stdout, stderr })),
         ),
     };
+
     const out = path.join(dir, "out");
     const { written } = await writeVideos({ testCases: [tc], outputDir: out }, deps);
 

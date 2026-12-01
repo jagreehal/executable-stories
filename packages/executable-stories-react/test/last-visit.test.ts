@@ -39,6 +39,7 @@ describe("diffSinceVisit", () => {
       visit({ statuses: { "feature-todos--add-a-todo": "failed" } }),
       passingReport,
     )!;
+
     expect(delta.newlyPassing.map((s) => s.title)).toEqual(["Add a todo"]);
   });
 

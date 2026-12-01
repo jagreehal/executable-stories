@@ -92,6 +92,7 @@ describe("toTraceabilityMatrix", () => {
         }),
       ],
     });
+
     const matrix = toTraceabilityMatrix(r);
     expect(matrix.requirements[0].status).toBe("incomplete");
   });
@@ -130,6 +131,7 @@ describe("toTraceabilityMatrix", () => {
         }),
       ],
     });
+
     const csv = new TraceabilityCsvFormatter().format(r);
     // passed → weak, failed → none; both rows must carry "none", never the
     // stronger grade from whichever twin happened to be processed last.
@@ -153,6 +155,7 @@ describe("toTraceabilityMatrix", () => {
         }),
       ],
     });
+
     const csv = new TraceabilityCsvFormatter().format(r);
     expect(csv).toContain("'+US-9");
     expect(csv).toContain("\"'=HYPERLINK(\"\"http://evil\"\",\"\"click\"\")\"");
@@ -175,6 +178,7 @@ describe("toTraceabilityMatrix", () => {
         }),
       ],
     });
+
     const csv = new TraceabilityCsvFormatter().format(r);
     expect(csv).toContain('"Says ""hello, world"""');
   });

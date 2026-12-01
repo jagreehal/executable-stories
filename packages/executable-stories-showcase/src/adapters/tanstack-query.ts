@@ -26,12 +26,19 @@ export const tanstackQuery = (client: QueryClient): TypedAdapter<CacheState> => 
   async apply(entries) {
     for (const { queryKey, data, stale } of entries) {
       // A refetch started by a scenario switch must not land on top of fresh scenario data.
-      if (!stale) await client.cancelQueries({ queryKey, exact: true });
+      if (!stale) {
+        await client.cancelQueries({ queryKey, exact: true });
+      }
+
       client.setQueryData(queryKey, data);
 
       // Fresh by default, so a saved scenario reproduces the screen instead of refetching over it.
-      if (stale) void client.invalidateQueries({ queryKey, exact: true, refetchType: 'none' });
-      else client.setQueryDefaults(queryKey, { staleTime: Infinity });
+      if (stale) {
+        void client.invalidateQueries({ queryKey, exact: true, refetchType: 'none' });
+      }
+      else {
+        client.setQueryDefaults(queryKey, { staleTime: Infinity });
+      }
     }
   },
   read: () =>

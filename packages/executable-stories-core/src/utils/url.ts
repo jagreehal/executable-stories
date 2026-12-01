@@ -11,10 +11,17 @@
  * `file:` — is rejected.
  */
 export function safeUrl(value: string | undefined): string | undefined {
-  if (!value) return undefined;
+  if (!value) {
+    return undefined;
+  }
+
   const trimmed = value.trim();
   const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(trimmed);
-  if (scheme && !/^https?$/i.test(scheme[1] ?? "")) return undefined;
+
+  if (scheme && !/^https?$/i.test(scheme[1] ?? "")) {
+    return undefined;
+  }
+
   return trimmed;
 }
 
@@ -27,9 +34,16 @@ export function safeUrl(value: string | undefined): string | undefined {
  * iframe/video src.
  */
 export function safeImageUrl(value: string | undefined): string | undefined {
-  if (!value) return undefined;
+  if (!value) {
+    return undefined;
+  }
+
   const trimmed = value.trim();
-  if (/^data:image\//i.test(trimmed)) return trimmed;
+
+  if (/^data:image\//i.test(trimmed)) {
+    return trimmed;
+  }
+
   return safeUrl(trimmed);
 }
 

@@ -43,6 +43,7 @@ describe("raw-run schema accepts real reporter output", () => {
         },
       ],
     });
+
     expect(result.valid).toBe(true);
   });
 
@@ -58,6 +59,7 @@ describe("raw-run schema accepts real reporter output", () => {
         },
       ],
     });
+
     expect(result.valid).toBe(true);
   });
 
@@ -75,6 +77,7 @@ describe("raw-run schema accepts real reporter output", () => {
         },
       })
     );
+
     expect(result.valid).toBe(true);
   });
 
@@ -90,6 +93,7 @@ describe("raw-run schema accepts real reporter output", () => {
         },
       ],
     });
+
     expect(result.valid).toBe(false);
   });
 });

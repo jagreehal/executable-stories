@@ -46,9 +46,9 @@ export interface CoveredOperation {
 export interface ApiCoverage {
   total: number;
   covered: number;
-  operations: CoveredOperation[];
+  operations: Array<CoveredOperation>;
   /** Operations spans reached that no spec declares: drift, or an undocumented route. */
-  undeclared: string[];
+  undeclared: Array<string>;
 }
 
 const HTTP_METHODS = [
@@ -67,14 +67,20 @@ function escapeRegex(s: string): string {
 }
 
 /** Server path prefixes the spec's paths are relative to (OpenAPI 3 `servers`, Swagger 2 `basePath`). */
-function basePaths(doc: Record<string, unknown>): string[] {
+function basePaths(doc: Record<string, unknown>): Array<string> {
   const out = new Set<string>(['']);
-  if (typeof doc.basePath === 'string')
+
+  if (typeof doc.basePath === 'string') {
     out.add(doc.basePath.replace(/\/$/, ''));
+  }
+
   for (const server of (Array.isArray(doc.servers)
     ? doc.servers
     : []) as Array<{ url?: string }>) {
-    if (typeof server.url !== 'string') continue;
+    if (typeof server.url !== 'string') {
+      continue;
+    }
+
     try {
       out.add(
         new URL(server.url, 'http://localhost').pathname.replace(/\/$/, ''),
@@ -83,36 +89,48 @@ function basePaths(doc: Record<string, unknown>): string[] {
       // A templated server URL that does not parse contributes no prefix.
     }
   }
+
   return [...out];
 }
 
 export function operationsFromOpenApi(
   text: string,
   source: string,
-): ApiOperation[] {
+): Array<ApiOperation> {
   const doc = parseYaml(text) as Record<string, unknown> | null;
   const paths = doc?.paths;
+
   if (!doc || !paths || typeof paths !== 'object') {
     throw new Error(
       `${source} has no "paths": not an OpenAPI or Swagger document`,
     );
   }
+
   const prefixes = basePaths(doc).map(escapeRegex);
   const prefix = prefixes.length > 1 ? `(?:${prefixes.join('|')})` : '';
-  const ops: ApiOperation[] = [];
+  const ops: Array<ApiOperation> = [];
+
   for (const [template, item] of Object.entries(
     paths as Record<string, unknown>,
   )) {
-    if (!item || typeof item !== 'object') continue;
+    if (!item || typeof item !== 'object') {
+      continue;
+    }
+
     // `{id}` in the spec matches a concrete segment, Express `:id`, or `{id}` in a route.
     const body = template
       .split(/(\{[^}]+\})/)
       .map((part) => (/^\{[^}]+\}$/.test(part) ? '[^/]+' : escapeRegex(part)))
       .join('');
+
     const pattern = new RegExp(`^${prefix}${body.replace(/\/$/, '')}/?$`);
     const params = (template.match(/\{[^}]+\}/g) ?? []).length;
+
     for (const method of Object.keys(item)) {
-      if (!HTTP_METHODS.includes(method.toLowerCase())) continue;
+      if (!HTTP_METHODS.includes(method.toLowerCase())) {
+        continue;
+      }
+
       const upper = method.toUpperCase();
       ops.push({
         kind: 'http',
@@ -124,6 +142,7 @@ export function operationsFromOpenApi(
       });
     }
   }
+
   return ops;
 }
 
@@ -131,26 +150,35 @@ export function operationsFromOpenApi(
 export function operationsFromProto(
   text: string,
   source: string,
-): ApiOperation[] {
+): Array<ApiOperation> {
   const clean = text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
   const pkg = /\bpackage\s+([\w.]+)\s*;/.exec(clean)?.[1];
-  const ops: ApiOperation[] = [];
+  const ops: Array<ApiOperation> = [];
   const serviceRe = /\bservice\s+(\w+)\s*\{/g;
   let match: RegExpExecArray | null;
+
   while ((match = serviceRe.exec(clean))) {
     // Walk braces to the service's end: rpcs may carry `{ option ... }` bodies.
     let depth = 1;
     let i = serviceRe.lastIndex;
+
     for (; i < clean.length && depth > 0; i++) {
-      if (clean[i] === '{') depth++;
-      else if (clean[i] === '}') depth--;
+      if (clean[i] === '{') {
+        depth++;
+      }
+      else if (clean[i] === '}') {
+        depth--;
+      }
     }
+
     const body = clean.slice(serviceRe.lastIndex, i);
     const service = pkg ? `${pkg}.${match[1]}` : match[1];
+
     for (const rpc of body.matchAll(/\brpc\s+(\w+)\s*\(/g)) {
       ops.push({ kind: 'rpc', label: `${service}/${rpc[1]}`, source });
     }
   }
+
   return ops;
 }
 
@@ -168,23 +196,33 @@ function served(
   | undefined {
   // A span that says which side it is counts only as the server: a client span records a
   // call it made, which proves nothing about the operation handling it.
-  if (spanKind !== undefined && spanKind !== 'server') return undefined;
+  if (spanKind !== undefined && spanKind !== 'server') {
+    return undefined;
+  }
+
   const rpcService = str(attributes['rpc.service']);
   const rpcMethod = str(attributes['rpc.method']);
+
   // RPC attributes are identical on both sides, so an rpc needs the kind to say server.
   if (rpcService && rpcMethod) {
     return spanKind === 'server'
       ? { kind: 'rpc', service: rpcService, method: rpcMethod }
       : undefined;
   }
+
   const method =
     str(attributes['http.request.method']) ?? str(attributes['http.method']);
+
   // Server semconv only: http.route, url.path (current), http.target (legacy).
   const route =
     str(attributes['http.route']) ??
     str(attributes['url.path']) ??
     str(attributes['http.target']);
-  if (!method || !route) return undefined;
+
+  if (!method || !route) {
+    return undefined;
+  }
+
   return {
     kind: 'http',
     method: method.toUpperCase(),
@@ -194,24 +232,34 @@ function served(
 
 export function apiCoverage(
   run: TestRunResult,
-  operations: ApiOperation[],
+  operations: Array<ApiOperation>,
 ): ApiCoverage {
   const hits = new Map<ApiOperation, Map<string, string>>();
   const undeclared = new Set<string>();
+
   // Fewest path parameters first, so a literal segment wins over a template.
   const http = operations
     .filter((op) => op.kind === 'http')
     .sort((a, b) => (a.params ?? 0) - (b.params ?? 0));
+
   const rpc = operations.filter((op) => op.kind === 'rpc');
 
   for (const tc of run.testCases) {
     for (const span of tc.story.otelSpans ?? []) {
       const s = served(span.attributes ?? {}, span.kind);
-      if (!s) continue;
+
+      if (!s) {
+        continue;
+      }
+
       let op: ApiOperation | undefined;
+
       if (s.kind === 'http') {
         op = http.find((o) => o.method === s.method && o.pattern!.test(s.path));
-        if (!op) undeclared.add(`${s.method} ${s.path}`);
+
+        if (!op) {
+          undeclared.add(`${s.method} ${s.path}`);
+        }
       } else {
         // rpc.service is fully qualified by convention; accept a bare name too.
         op = rpc.find(
@@ -219,9 +267,16 @@ export function apiCoverage(
             o.label === `${s.service}/${s.method}` ||
             o.label.endsWith(`.${s.service}/${s.method}`),
         );
-        if (!op) undeclared.add(`${s.service}/${s.method}`);
+
+        if (!op) {
+          undeclared.add(`${s.service}/${s.method}`);
+        }
       }
-      if (!op) continue;
+
+      if (!op) {
+        continue;
+      }
+
       const scenarios = hits.get(op) ?? new Map<string, string>();
       scenarios.set(tc.id, tc.story.scenario);
       hits.set(op, scenarios);
@@ -236,6 +291,7 @@ export function apiCoverage(
       ([id, title]) => ({ id, title }),
     ),
   }));
+
   return {
     total: operations.length,
     covered: covered.filter((op) => op.scenarios.length > 0).length,
@@ -247,36 +303,48 @@ export function apiCoverage(
 export function renderApiCoverage(result: ApiCoverage): string {
   const pct =
     result.total === 0 ? 0 : Math.round((result.covered / result.total) * 100);
+
   const lines = [
     `API coverage: ${result.covered} of ${result.total} operations exercised (${pct}%)`,
   ];
+
   const width = Math.max(0, ...result.operations.map((op) => op.label.length));
   let source: string | undefined;
+
   for (const op of result.operations) {
     if (op.source !== source) {
       source = op.source;
       lines.push('', source);
     }
+
     const n = op.scenarios.length;
     const mark = n > 0 ? '✓' : '✗';
+
     const detail =
       n === 0
         ? ''
         : n === 1
           ? `  ${op.scenarios[0].title}`
           : `  ${n} scenarios`;
+
     lines.push(`  ${mark} ${op.label.padEnd(width)}${detail}`.trimEnd());
   }
+
   if (result.undeclared.length > 0) {
     lines.push('', 'Served but declared in no spec:');
-    for (const label of result.undeclared) lines.push(`  ${label}`);
+
+    for (const label of result.undeclared) {
+      lines.push(`  ${label}`);
+    }
   }
+
   if (result.covered === 0 && result.total > 0) {
     lines.push(
       '',
       'Nothing matched. Server spans are needed: pass `format --otel-traces` when the service runs in another process.',
     );
   }
+
   return lines.join('\n');
 }
 
@@ -305,7 +373,7 @@ Exit codes: 0 report produced, 4 usage error.`;
 export interface ApiCoverageDeps {
   readFile: (file: string) => string;
   isDirectory: (file: string) => boolean;
-  listDir: (dir: string) => string[] | undefined;
+  listDir: (dir: string) => Array<string> | undefined;
   log: (msg: string) => void;
   error: (msg: string) => void;
 }
@@ -320,18 +388,25 @@ function loadRunInput(input: string, deps: ApiCoverageDeps): TestRunResult {
         logger: { warn: deps.error },
       },
     );
-    if (!result) throw new Error(`no per-file reports in ${input}`);
+
+    if (!result) {
+      throw new Error(`no per-file reports in ${input}`);
+    }
+
     return result.run;
   }
+
   const data = JSON.parse(deps.readFile(input)) as Record<string, unknown>;
+
   // A raw run declares its schema version; a per-file report is already canonical.
   return data.schemaVersion === 1
     ? canonicalizeRun(synthesizeStories(data as never))
     : (data as unknown as TestRunResult);
 }
 
-export function runApiCoverage(argv: string[], deps: ApiCoverageDeps): number {
+export function runApiCoverage(argv: Array<string>, deps: ApiCoverageDeps): number {
   let parsed;
+
   try {
     parsed = parseArgs({
       args: argv,
@@ -346,35 +421,48 @@ export function runApiCoverage(argv: string[], deps: ApiCoverageDeps): number {
   } catch (err) {
     deps.error(err instanceof Error ? err.message : String(err));
     deps.error(API_COVERAGE_HELP);
+
     return 4;
   }
+
   if (parsed.values.help) {
     deps.log(API_COVERAGE_HELP);
+
     return 0;
   }
+
   const input = parsed.positionals[0];
+
   const specs = [
     ...(parsed.values.openapi ?? []),
     ...(parsed.values.proto ?? []),
   ];
+
   if (!input || specs.length === 0) {
     deps.error(
       'coverage api needs a run and at least one --openapi or --proto file.',
     );
     deps.error(API_COVERAGE_HELP);
+
     return 4;
   }
 
   let run: TestRunResult;
-  const operations: ApiOperation[] = [];
+  const operations: Array<ApiOperation> = [];
+
   try {
     run = loadRunInput(input, deps);
-    for (const file of parsed.values.openapi ?? [])
+
+    for (const file of parsed.values.openapi ?? []) {
       operations.push(...operationsFromOpenApi(deps.readFile(file), file));
-    for (const file of parsed.values.proto ?? [])
+    }
+
+    for (const file of parsed.values.proto ?? []) {
       operations.push(...operationsFromProto(deps.readFile(file), file));
+    }
   } catch (err) {
     deps.error(`Error: ${err instanceof Error ? err.message : String(err)}`);
+
     return 4;
   }
 
@@ -384,5 +472,6 @@ export function runApiCoverage(argv: string[], deps: ApiCoverageDeps): number {
       ? JSON.stringify(result, null, 2)
       : renderApiCoverage(result),
   );
+
   return 0;
 }

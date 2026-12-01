@@ -47,7 +47,7 @@ export function canonicalizeRun(
   // A declaration's tags belong to every scenario in its file — that is the
   // point of putting tags on story.feature() rather than repeating them on
   // each scenario. Features are built first so the scenarios can inherit.
-  const inheritedTags = new Map<string, string[]>(
+  const inheritedTags = new Map<string, Array<string>>(
     features.flatMap((f) => (f.tags?.length ? [[f.sourceFile, f.tags] as const] : [])),
   );
 
@@ -83,12 +83,18 @@ export function canonicalizeRun(
  * or without a title to show, has nowhere to land. Later declarations for the
  * same file win, which matches how a re-declaration reads in source order.
  */
-function canonicalizeFeatures(raw: RawRun["features"]): FeatureDeclaration[] {
-  if (!raw?.length) return [];
+function canonicalizeFeatures(raw: RawRun["features"]): Array<FeatureDeclaration> {
+  if (!raw?.length) {
+    return [];
+  }
 
   const byFile = new Map<string, FeatureDeclaration>();
+
   for (const feature of raw) {
-    if (!feature.sourceFile || !feature.title) continue;
+    if (!feature.sourceFile || !feature.title) {
+      continue;
+    }
+
     byFile.set(feature.sourceFile, {
       sourceFile: feature.sourceFile,
       title: feature.title,
@@ -110,7 +116,7 @@ function canonicalizeTestCase(
   options: CanonicalizeOptions,
   projectRoot: string,
   /** Tags declared by this file's `story.feature(...)`, keyed by source file. */
-  inheritedTags: Map<string, string[]> = new Map()
+  inheritedTags: Map<string, Array<string>> = new Map()
 ): TestCaseResult {
   const story = withKnownDocs(raw.story!);
   const sourceFile = raw.sourceFile ?? "unknown";
@@ -124,6 +130,7 @@ function canonicalizeTestCase(
 
   // Derive step results
   const derivedSteps = deriveStepResults(story.steps ?? [], status, raw.error);
+
   const stepResults = mergeStepResults(
     derivedSteps,
     raw.stepEvents?.map((e) => ({
@@ -148,7 +155,7 @@ function canonicalizeTestCase(
 
   // Normalize tickets (raw JSON may have plain strings)
   if (story.tickets) {
-    story.tickets = normalizeTickets(story.tickets as unknown as (string | NormalizedTicket)[]);
+    story.tickets = normalizeTickets(story.tickets as unknown as Array<string | NormalizedTicket>);
   }
 
   // Build title path
@@ -189,7 +196,7 @@ const KNOWN_DOC_KINDS: Record<DocEntry["kind"], true> = {
  * exhaustively, so an entry from a newer adapter stops here and the rest of
  * the report renders.
  */
-function knownDocs(docs: DocEntry[] | undefined): DocEntry[] | undefined {
+function knownDocs(docs: Array<DocEntry> | undefined): Array<DocEntry> | undefined {
   return docs
     ?.filter((doc) => Object.hasOwn(KNOWN_DOC_KINDS, doc.kind))
     .map((doc) => (doc.children ? { ...doc, children: knownDocs(doc.children) } : doc));
@@ -210,8 +217,9 @@ function withKnownDocs(story: StoryMeta): StoryMeta {
  * - Deduplicates
  * - Sorts alphabetically
  */
-function normalizeTags(story: StoryMeta, inherited?: string[]): string[] {
+function normalizeTags(story: StoryMeta, inherited?: Array<string>): Array<string> {
   const tags = [...(story.tags ?? []), ...(inherited ?? [])];
+
   return [...new Set(tags)].sort();
 }
 
@@ -221,7 +229,7 @@ function normalizeTags(story: StoryMeta, inherited?: string[]): string[] {
  * Raw JSON may contain plain strings (from language packages or older adapters)
  * or objects with {id, url}. This ensures a uniform shape for formatters.
  */
-function normalizeTickets(raw: (string | NormalizedTicket)[]): NormalizedTicket[] {
+function normalizeTickets(raw: Array<string | NormalizedTicket>): Array<NormalizedTicket> {
   return raw.map((t) => (typeof t === "string" ? { id: t } : t));
 }
 
@@ -230,7 +238,7 @@ function normalizeTickets(raw: (string | NormalizedTicket)[]): NormalizedTicket[
  *
  * Prefers story.suitePath if available, falls back to raw.titlePath.
  */
-function buildTitlePath(raw: RawTestCase, story: StoryMeta): string[] {
+function buildTitlePath(raw: RawTestCase, story: StoryMeta): Array<string> {
   if (story.suitePath && story.suitePath.length > 0) {
     return story.suitePath;
   }
@@ -238,6 +246,7 @@ function buildTitlePath(raw: RawTestCase, story: StoryMeta): string[] {
   if (raw.titlePath && raw.titlePath.length > 0) {
     // Exclude the last element (test name) if titlePath includes it
     const withoutTestName = raw.titlePath.slice(0, -1);
+
     return withoutTestName.length > 0 ? withoutTestName : [];
   }
 

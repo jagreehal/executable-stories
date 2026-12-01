@@ -50,7 +50,7 @@ export interface ChangedFile {
   /** How the file changed. */
   changeKind: FileChangeKind;
   /** Added/modified line numbers in the new file (best-effort; enables finer correlation). */
-  changedLines?: number[];
+  changedLines?: Array<number>;
 }
 
 /**
@@ -60,13 +60,13 @@ export interface ChangedFile {
  */
 export interface ReviewContext {
   /** Files changed in the PR/diff. */
-  changedFiles: ChangedFile[];
+  changedFiles: Array<ChangedFile>;
   /** Base ref/sha the diff is against (informational). */
   baseRef?: string;
   /** Head ref/sha (informational). */
   headRef?: string;
   /** Code Diff evidence groups (patch + annotation sidecar), supplied at the CLI/Action layer. */
-  codeDiffs?: CodeDiffInput[];
+  codeDiffs?: Array<CodeDiffInput>;
 }
 
 /** One annotation from the Code Diff sidecar, ordered by concept (not Git file order). */
@@ -87,7 +87,7 @@ export interface CodeDiffAnnotationInput {
   /** Short conceptual label (drives the outline ordering). */
   label?: string;
   /** StoryReport scenario IDs whose execution proves this hunk's effect. */
-  scenarioIds?: string[];
+  scenarioIds?: Array<string>;
 }
 
 /** One Code Diff evidence group fed in at the CLI/Action layer — NEVER by adapters. */
@@ -104,7 +104,7 @@ export interface CodeDiffInput {
   /** Human comparison labels; default from `baseRef`/`headRef`. */
   baseLabel?: string;
   headLabel?: string;
-  annotations: CodeDiffAnnotationInput[];
+  annotations: Array<CodeDiffAnnotationInput>;
 }
 
 /** A scenario cited by an annotation, resolved against the current run. */
@@ -125,7 +125,7 @@ export interface CodeDiffAnnotation {
   label?: string;
   /** anchored / ambiguous / orphaned — ambiguous and orphaned render visibly, never guessed. */
   resolution: AnchorResolution;
-  scenarios: CodeDiffScenarioRef[];
+  scenarios: Array<CodeDiffScenarioRef>;
 }
 
 /** Code Diff evidence on the review result, ready for formatters to render. */
@@ -137,8 +137,8 @@ export interface CodeDiffEvidence {
   baseLabel?: string;
   headLabel?: string;
   /** Parsed files/hunks so renderers never re-parse. */
-  files: FileDiff[];
-  annotations: CodeDiffAnnotation[];
+  files: Array<FileDiff>;
+  annotations: Array<CodeDiffAnnotation>;
 }
 
 /** One reviewable claim = one story/test case, enriched for review. */
@@ -160,11 +160,11 @@ export interface ReviewClaim {
   /** Graded credibility of this claim's proof. */
   strength: EvidenceStrength;
   /** Human-readable reasons the strength was assigned (what corroborated / what was missing). */
-  strengthReasons: string[];
+  strengthReasons: Array<string>;
   /** Intent/approach narrative pulled from a "Why"/intent section or note, if present. */
   intent?: string;
   /** Changed source files this claim plausibly covers (colocated-filename correlation in v1). */
-  coversFiles: string[];
+  coversFiles: Array<string>;
   /** The underlying canonical test case (for formatters needing full detail). */
   testCase: TestCaseResult;
 }
@@ -197,16 +197,16 @@ export interface ReviewResult {
   context: ReviewContext;
   summary: ReviewSummary;
   /** Claims, sorted stakeholder-first then by strength (weakest first, to surface risk). */
-  claims: ReviewClaim[];
+  claims: Array<ReviewClaim>;
   /** Changed source files, sorted uncovered → weak → covered. */
-  changedFiles: ChangedFileReview[];
+  changedFiles: Array<ChangedFileReview>;
   /** Code Diff evidence groups (empty when the context supplied none). */
-  codeDiffs: CodeDiffEvidence[];
+  codeDiffs: Array<CodeDiffEvidence>;
   /**
    * What the suite checked on the baseline run that it no longer checks
    * (removed, disabled, or fewer steps or assertions). Empty without a baseline.
    */
-  ratchet: RatchetViolation[];
+  ratchet: Array<RatchetViolation>;
 }
 
 /**
@@ -245,9 +245,9 @@ export interface ReviewJson {
     pending: number;
   };
   /** Everything wrong with this change, worst first. */
-  findings: ReviewFinding[];
-  changedFiles: ChangedFileReview[];
-  claims: ReviewJsonClaim[];
+  findings: Array<ReviewFinding>;
+  changedFiles: Array<ChangedFileReview>;
+  claims: Array<ReviewJsonClaim>;
   /**
    * Where this review can be read in full — a cloud run page, when one exists.
    * A CI surface links to it instead of, or alongside, the workflow artifact.
@@ -328,7 +328,7 @@ export interface ReviewFinding {
    * The observations behind the finding — CodeRabbit's "how this was verified".
    * A finding a reader cannot check is an assertion, not a review.
    */
-  evidence: string[];
+  evidence: Array<string>;
   /** What to do about it. Also feeds the copy-pasteable agent prompt. */
   remedy: string;
 }

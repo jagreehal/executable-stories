@@ -8,6 +8,7 @@ const meta: Meta<typeof ReportInteractiveIsland> = {
   title: "Interactive/ReportInteractiveIsland",
   component: ReportInteractiveIsland,
 };
+
 export default meta;
 
 type Story = StoryObj<typeof ReportInteractiveIsland>;

@@ -11,6 +11,7 @@
 export function formatDuration(ms: number): string {
   // Under a millisecond, microseconds: an in-process span reads "26 µs", not "0 ms".
   const micros = Math.round(ms * 1000);
+
   if (ms > 0 && micros < 1000) {
     return `${Math.max(1, micros)} µs`;
   }
@@ -32,6 +33,7 @@ export function formatDuration(ms: number): string {
 
   const hours = Math.floor(minutes / 60);
   const remainingMinutes = minutes % 60;
+
   if (hours < 24) {
     return `${hours}h ${remainingMinutes}m`;
   }

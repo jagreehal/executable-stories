@@ -16,6 +16,7 @@ import type {
 } from "executable-stories-core";
 
 export type CustomRenderer = (entry: ReportDocCustom) => ReactNode;
+
 export type CustomRenderers = Record<string, CustomRenderer>;
 
 export interface BuiltinRenderers {

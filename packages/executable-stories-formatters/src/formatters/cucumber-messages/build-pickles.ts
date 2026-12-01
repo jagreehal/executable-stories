@@ -27,10 +27,10 @@ import {
  */
 export function buildPickleEnvelopes(
   uri: string,
-  testCases: TestCaseResult[],
+  testCases: Array<TestCaseResult>,
   salt: string
-): Envelope[] {
-  const envelopes: Envelope[] = [];
+): Array<Envelope> {
+  const envelopes: Array<Envelope> = [];
 
   for (const tc of testCases) {
     const scenarioName = tc.story.scenario;
@@ -41,7 +41,7 @@ export function buildPickleEnvelopes(
     const keywords = tc.story.steps.map((s) => s.keyword as StepKeyword);
     const resolvedTypes = resolvePickleStepTypes(keywords);
 
-    const pickleSteps: PickleStep[] = tc.story.steps.map((step, i) => {
+    const pickleSteps: Array<PickleStep> = tc.story.steps.map((step, i) => {
       const ps: PickleStep = {
         astNodeIds: [
           deterministicId("astStep", salt, uri, scenarioName, String(i)),
@@ -52,12 +52,15 @@ export function buildPickleEnvelopes(
       };
 
       const argument = buildPickleStepArgument(step);
-      if (argument) ps.argument = argument;
+
+      if (argument) {
+        ps.argument = argument;
+      }
 
       return ps;
     });
 
-    const pickleTags: PickleTag[] = tc.tags.map((tag) => ({
+    const pickleTags: Array<PickleTag> = tc.tags.map((tag) => ({
       name: `@${tag}`,
       astNodeId: deterministicId("scenarioTag", salt, uri, scenarioName, tag),
     }));
@@ -83,12 +86,15 @@ export function buildPickleEnvelopes(
  * Priority: first table → PickleTable, else first doc-string-like → PickleDocString.
  */
 function buildPickleStepArgument(step: StoryStep): PickleStepArgument | undefined {
-  if (!step.docs || step.docs.length === 0) return undefined;
+  if (!step.docs || step.docs.length === 0) {
+    return undefined;
+  }
 
   // Table takes priority
   const tableDocs = step.docs.filter(
     (d): d is Extract<DocEntry, { kind: "table" }> => d.kind === "table"
   );
+
   if (tableDocs.length > 0) {
     return { dataTable: buildPickleTable(tableDocs[0]) };
   }
@@ -96,7 +102,10 @@ function buildPickleStepArgument(step: StoryStep): PickleStepArgument | undefine
   // Doc-string-like entries
   for (const doc of step.docs) {
     const ds = docEntryToPickleDocString(doc);
-    if (ds) return { docString: ds };
+
+    if (ds) {
+      return { docString: ds };
+    }
   }
 
   return undefined;
@@ -142,7 +151,7 @@ function docEntryToPickleDocString(doc: DocEntry): PickleDocString | undefined {
 function buildPickleTable(
   table: Extract<DocEntry, { kind: "table" }>
 ): PickleTable {
-  const rows: PickleTableRow[] = [];
+  const rows: Array<PickleTableRow> = [];
 
   // Header row
   rows.push({

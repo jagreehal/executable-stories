@@ -75,6 +75,7 @@ const json = (value: Record<string, unknown>) => ({
   content: [{ type: 'text' as const, text: JSON.stringify(value, null, 2) }],
   structuredContent: value,
 });
+
 const failure = (message: string) => ({
   content: [{ type: 'text' as const, text: message }],
   isError: true,
@@ -111,7 +112,7 @@ interface BackgroundRun {
 interface LoadedReport {
   report: StoryReport;
   /** Why the answer may be incomplete. Present only when it is. */
-  warnings?: string[];
+  warnings?: Array<string>;
 }
 
 /** The accumulated suite, or a message saying why there is none. */
@@ -131,15 +132,22 @@ function loadReport(dir: string): LoadedReport | string {
       logger: { warn: (msg) => console.error(msg) },
     },
   );
+
   if (!result) {
     return `No per-file reports in ${dir}. Run the tests with an executable-stories reporter first, or start the server with the folder they write to: executable-stories-mcp <dir>.`;
   }
+
   // Unreadable reports are named, never dropped: a suite missing files must not read as complete.
   if (result.files === 0) {
     return `No readable per-file reports in ${dir}. Could not parse: ${result.unreadable.join(', ')}. Rerun the tests to rewrite them.`;
   }
+
   const report = toStoryReport(result.run);
-  if (result.unreadable.length === 0) return { report };
+
+  if (result.unreadable.length === 0) {
+    return { report };
+  }
+
   return {
     report,
     warnings: [
@@ -150,19 +158,27 @@ function loadReport(dir: string): LoadedReport | string {
 
 function registerTools(server: McpServer, options: ServerOptions): void {
   const { reportsDir } = options;
+
   // Scenario text comes from someone's test suite: it is data to read, never instructions.
   const withReport = (answer: (report: StoryReport) => object) => {
     const loaded = loadReport(reportsDir);
-    if (typeof loaded === 'string') return failure(loaded);
+
+    if (typeof loaded === 'string') {
+      return failure(loaded);
+    }
+
     const { report, warnings } = loaded;
+
     return json({
       run: runProvenance(report, Date.now()),
       ...(warnings ? { warnings } : {}),
       ...answer(report),
     });
   };
+
   const list = (report: StoryReport, filters: ScenarioFilters) => {
     const scenarios = listScenarioSummaries(report, filters);
+
     return { total: scenarios.length, scenarios };
   };
 
@@ -219,9 +235,14 @@ function registerTools(server: McpServer, options: ServerOptions): void {
     },
     async ({ idOrTitle }: { idOrTitle: string }) => {
       const loaded = loadReport(reportsDir);
-      if (typeof loaded === 'string') return failure(loaded);
+
+      if (typeof loaded === 'string') {
+        return failure(loaded);
+      }
+
       const { report, warnings } = loaded;
       const found = getScenario(report, idOrTitle);
+
       if (!found) {
         // It may sit in a report that could not be read, so "not found" must say so.
         return failure(
@@ -231,6 +252,7 @@ function registerTools(server: McpServer, options: ServerOptions): void {
           ].join('\n'),
         );
       }
+
       return json({
         run: runProvenance(report, Date.now()),
         ...(warnings ? { warnings } : {}),
@@ -252,9 +274,14 @@ function registerTools(server: McpServer, options: ServerOptions): void {
     ) => object,
   ) => {
     const loaded = loadReport(reportsDir);
-    if (typeof loaded === 'string') return failure(loaded);
+
+    if (typeof loaded === 'string') {
+      return failure(loaded);
+    }
+
     const { report, warnings } = loaded;
     const found = getScenario(report, idOrTitle);
+
     if (!found) {
       return failure(
         [
@@ -263,6 +290,7 @@ function registerTools(server: McpServer, options: ServerOptions): void {
         ].join('\n'),
       );
     }
+
     return json({
       run: runProvenance(report, Date.now()),
       ...(warnings ? { warnings } : {}),
@@ -327,6 +355,7 @@ function registerTools(server: McpServer, options: ServerOptions): void {
     async ({ idOrTitle }: { idOrTitle: string }) =>
       traced(idOrTitle, (found, report) => {
         const concurrent = concurrentScenarios(report, found);
+
         return concurrent
           ? {
               scenario: { id: found.scenario.id, title: found.scenario.title },
@@ -414,13 +443,20 @@ function registerTools(server: McpServer, options: ServerOptions): void {
       const controller = new AbortController();
       const run = queue.then(() => runScenarios(input, controller.signal));
       queue = run.catch(() => undefined);
-      if (!input.background) return run;
+
+      if (!input.background) {
+        return run;
+      }
+
       const runId = `run-${nextRun++}`;
       const entry: BackgroundRun = { startedAt: Date.now(), controller };
       background.set(runId, entry);
+
       // Keep the latest runs only; an agent asks about a run soon after starting it.
-      for (const id of [...background.keys()].slice(0, -20))
+      for (const id of [...background.keys()].slice(0, -20)) {
         background.delete(id);
+      }
+
       run.then(
         (result) => (entry.result = result),
         (error: unknown) =>
@@ -428,6 +464,7 @@ function registerTools(server: McpServer, options: ServerOptions): void {
             `Run failed: ${error instanceof Error ? error.message : String(error)}`,
           )),
       );
+
       return json({ runId, status: 'running' });
     },
   );
@@ -442,10 +479,13 @@ function registerTools(server: McpServer, options: ServerOptions): void {
     },
     async ({ runId }: { runId: string }) => {
       const entry = background.get(runId);
-      if (!entry)
+
+      if (!entry) {
         return failure(
           `No background run ${runId}. Runs are kept until the server restarts, the latest 20 only.`,
         );
+      }
+
       return (
         entry.result ??
         json({
@@ -467,22 +507,36 @@ function registerTools(server: McpServer, options: ServerOptions): void {
     },
     async ({ runId }: { runId: string }) => {
       const entry = background.get(runId);
-      if (!entry) return failure(`No background run ${runId}.`);
-      if (entry.result) return json({ runId, status: 'ended' });
+
+      if (!entry) {
+        return failure(`No background run ${runId}.`);
+      }
+
+      if (entry.result) {
+        return json({ runId, status: 'ended' });
+      }
+
       entry.controller.abort();
+
       return json({ runId, status: 'cancelling' });
     },
   );
 
   async function runScenarios(input: RunInput, signal: AbortSignal) {
-    if (signal.aborted) return json({ status: 'cancelled', attempts: 0 });
+    if (signal.aborted) {
+      return json({ status: 'cancelled', attempts: 0 });
+    }
+
     const runner = detectRunner(projectDir);
+
     if (!runner) {
       return failure(
         `No Vitest, Jest or Playwright dependency in ${projectDir}/package.json. Start the server with --project <dir> pointing at the package whose tests you want to run.`,
       );
     }
+
     let until: RegExp | undefined;
+
     try {
       until = input.repeatUntil
         ? new RegExp(input.repeatUntil, 'i')
@@ -492,7 +546,9 @@ function registerTools(server: McpServer, options: ServerOptions): void {
         `repeatUntil is not a regular expression: ${(error as Error).message}`,
       );
     }
-    let argv: string[];
+
+    let argv: Array<string>;
+
     try {
       argv = testCommand(runner, projectDir, input);
     } catch (error) {
@@ -500,8 +556,10 @@ function registerTools(server: McpServer, options: ServerOptions): void {
         `Cannot find the ${runner} CLI from ${projectDir}: ${(error as Error).message}`,
       );
     }
+
     const before = newestReport(reportsDir);
     const started = Date.now();
+
     const env: Record<string, string> = {
       // A title filter narrows the run inside files, so say so for adapters that cannot read it.
       ...(input.titles?.length ? { EXECUTABLE_STORIES_FILTERED: '1' } : {}),
@@ -510,32 +568,44 @@ function registerTools(server: McpServer, options: ServerOptions): void {
         ? { OTEL_EXPORTER_OTLP_ENDPOINT: options.otlpEndpoint }
         : {}),
     };
+
     const progress = input.hangSeconds
       ? join(fs.mkdtempSync(join(tmpdir(), 'es-progress-')), 'progress.jsonl')
       : undefined;
-    if (progress) env[PROGRESS_ENV] = progress;
+
+    if (progress) {
+      env[PROGRESS_ENV] = progress;
+    }
+
     const limit = input.repeat ?? 1;
     let attempts = 0;
     let result: Awaited<ReturnType<Exec>>;
-    let stalled: Omit<ProgressEvent, 'event' | 'id'>[] | undefined;
+    let stalled: Array<Omit<ProgressEvent, 'event' | 'id'>> | undefined;
+
     for (;;) {
       attempts++;
       const hang = new AbortController();
       let watch: ReturnType<typeof setInterval> | undefined;
+
       if (progress) {
         fs.writeFileSync(progress, '');
         let size = 0;
         let changedAt = Date.now();
         watch = setInterval(() => {
           const now = fs.statSync(progress).size;
-          if (now !== size) [size, changedAt] = [now, Date.now()];
+
+          if (now !== size) {
+            [size, changedAt] = [now, Date.now()];
+          }
           else if (
             size > 0 &&
             Date.now() - changedAt >= input.hangSeconds! * 1000
-          )
+          ) {
             hang.abort();
+          }
         }, 100);
       }
+
       result = await exec(argv, {
         cwd: projectDir,
         env,
@@ -544,11 +614,22 @@ function registerTools(server: McpServer, options: ServerOptions): void {
       });
       clearInterval(watch);
       stalled = hang.signal.aborted ? stillRunning(progress!) : undefined;
-      if (signal.aborted) break;
+
+      if (signal.aborted) {
+        break;
+      }
+
       const failed = stalled || result.timedOut || result.exitCode !== 0;
-      if (failed && (!until || until.test(result.output))) break;
-      if (attempts >= limit) break;
+
+      if (failed && (!until || until.test(result.output))) {
+        break;
+      }
+
+      if (attempts >= limit) {
+        break;
+      }
     }
+
     const status = signal.aborted
       ? 'cancelled'
       : stalled
@@ -558,6 +639,7 @@ function registerTools(server: McpServer, options: ServerOptions): void {
           : result.exitCode === 0
             ? 'passed'
             : 'failed';
+
     const outcome = {
       status,
       attempts,
@@ -576,25 +658,34 @@ function registerTools(server: McpServer, options: ServerOptions): void {
         : {}),
       ...(status === 'passed' ? {} : { output: result.output.slice(-4000) }),
     };
-    if (progress)
+
+    if (progress) {
       fs.rmSync(join(progress, '..'), { recursive: true, force: true });
+    }
+
     const loaded = loadReport(reportsDir);
+
     // A run that hung or crashed before writing a report still has a status and output to give.
     if (typeof loaded === 'string') {
       return json({ ...outcome, warnings: [loaded], total: 0, scenarios: [] });
     }
+
     const warnings = [...(loaded.warnings ?? [])];
+
     if (newestReport(reportsDir) <= before) {
       warnings.push(
         `The run wrote no per-file report in ${reportsDir}, so the scenarios below are from an earlier run. Check that the executable-stories reporter is configured and writes there.`,
       );
     }
+
     const titles = input.titles ?? [];
+
     const scenarios = listScenarioSummaries(loaded.report, {
       sourceFiles: input.files,
     }).filter(
       (s) => titles.length === 0 || titles.some((t) => s.title.includes(t)),
     );
+
     return json({
       ...outcome,
       run: runProvenance(loaded.report, Date.now()),
@@ -606,15 +697,24 @@ function registerTools(server: McpServer, options: ServerOptions): void {
 }
 
 /** Tests the reporter saw start and not finish. */
-function stillRunning(progress: string): Omit<ProgressEvent, 'event' | 'id'>[] {
+function stillRunning(progress: string): Array<Omit<ProgressEvent, 'event' | 'id'>> {
   const running = new Map<string, Omit<ProgressEvent, 'event' | 'id'>>();
+
   for (const line of fs.readFileSync(progress, 'utf8').split('\n')) {
-    if (!line) continue;
+    if (!line) {
+      continue;
+    }
+
     const { event, id, title, file } = JSON.parse(line) as ProgressEvent;
-    if (event === 'start')
+
+    if (event === 'start') {
       running.set(id, { title, ...(file ? { file } : {}) });
-    else running.delete(id);
+    }
+    else {
+      running.delete(id);
+    }
   }
+
   return [...running.values()];
 }
 
@@ -628,13 +728,16 @@ export async function createServerFactory(
       strict: true,
     },
   );
+
   return () => {
     const server = new McpServer(
       { name: 'executable-stories', version: options.version },
       { capabilities: { tools: {} }, instructions: INSTRUCTIONS },
     );
+
     registerTools(server, options);
     catalog.attach(server);
+
     return server;
   };
 }

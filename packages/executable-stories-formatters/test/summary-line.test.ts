@@ -44,6 +44,7 @@ describe("unasserted claims", () => {
     const line = summaryLine(counts, ["reports/index.md"], 120, {
       unasserted: 2,
     });
+
     expect(line).toContain("2 scenarios asserted nothing");
   });
 
@@ -51,6 +52,7 @@ describe("unasserted claims", () => {
     const line = summaryLine(counts, ["reports/index.md"], 120, {
       unasserted: 0,
     });
+
     expect(line).not.toContain("asserted nothing");
   });
 

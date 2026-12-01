@@ -6,6 +6,7 @@ const meta: Meta<typeof DocVideo> = {
   title: "Doc/DocVideo",
   component: DocVideo,
 };
+
 export default meta;
 
 type Story = StoryObj<typeof DocVideo>;

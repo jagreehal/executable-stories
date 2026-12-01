@@ -17,7 +17,7 @@ export interface TestHistory {
   testName: string;
   sourceFile: string;
   sourceLine?: number;
-  entries: HistoryEntry[];
+  entries: Array<HistoryEntry>;
 }
 
 export interface HistoryStore {
@@ -28,7 +28,9 @@ export interface HistoryStore {
 }
 
 export type StabilityGrade = "A" | "B" | "C" | "D" | "F";
+
 export type FlakinessLevel = "stable" | "unstable" | "flaky";
+
 export type PerformanceTrend = "improving" | "stable" | "regressing";
 
 export interface TestMetrics {

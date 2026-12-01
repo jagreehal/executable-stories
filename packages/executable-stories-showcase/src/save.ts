@@ -27,7 +27,7 @@ export interface SaveTarget {
   /** Absolute project root; replies show paths relative to it. */
   root: string;
   /** Page origins allowed to save cross-origin. Without it, only same-origin requests may. */
-  origins?: string[];
+  origins?: Array<string>;
 }
 
 /**
@@ -46,9 +46,13 @@ export async function handleSaveRequest(
     return reply(403, { error: 'Save refused: only the app on localhost may write files' });
   }
 
-  if (request.method === 'GET') return reply(200, { dir: display(dir) });
+  if (request.method === 'GET') {
+    return reply(200, { dir: display(dir) });
+  }
 
-  if (request.method !== 'POST') return reply(405, { error: 'Use GET or POST' });
+  if (request.method !== 'POST') {
+    return reply(405, { error: 'Use GET or POST' });
+  }
 
   // A JSON content type also forces a CORS preflight, which only allowed origins pass.
   if (!request.headers.get('content-type')?.startsWith('application/json')) {
@@ -66,11 +70,15 @@ export async function handleSaveRequest(
   // The schema's kebab-case name rule also keeps the file inside `dir`.
   const parsed = ScenarioSchema.safeParse(body.scenario);
 
-  if (!parsed.success) return reply(400, { error: z.prettifyError(parsed.error) });
+  if (!parsed.success) {
+    return reply(400, { error: z.prettifyError(parsed.error) });
+  }
 
   const { name } = parsed.data;
 
-  if (name.includes(',')) return reply(400, { error: "A saved scenario name can't contain a comma" });
+  if (name.includes(',')) {
+    return reply(400, { error: "A saved scenario name can't contain a comma" });
+  }
 
   const file = join(dir, `${name}.json`);
 
@@ -145,25 +153,34 @@ export function startSaveServer(target: SaveTarget): Promise<string> {
 
 /** True for a loopback peer address, as Node reports it in `socket.remoteAddress`. */
 export function isLoopbackAddress(address: string | undefined): boolean {
-  if (!address) return false;
+  if (!address) {
+    return false;
+  }
+
   const ip = address.replace(/^::ffff:/, '');
 
   return ip === '::1' || /^127(\.\d{1,3}){3}$/.test(ip);
 }
 
-function allowedOrigin(headers: Headers, origins: string[] | undefined): boolean {
+function allowedOrigin(headers: Headers, origins: Array<string> | undefined): boolean {
   const host = headers.get('host') ?? '';
 
   // DNS rebinding points an attacker's domain at 127.0.0.1, making its requests "same-origin";
   // the Host header still names that domain, so only loopback hosts may write.
-  if (!isLoopbackHost(host)) return false;
+  if (!isLoopbackHost(host)) {
+    return false;
+  }
 
   const origin = headers.get('origin');
 
   // No Origin: same-origin GET, curl or a test. Browsers always send it on cross-origin requests.
-  if (!origin) return true;
+  if (!origin) {
+    return true;
+  }
 
-  if (origins) return origins.includes(origin);
+  if (origins) {
+    return origins.includes(origin);
+  }
 
   try {
     return new URL(origin).host === host;
@@ -188,7 +205,9 @@ function isLoopbackHost(host: string): boolean {
 function toRequest(req: IncomingMessage): Request {
   const headers = new Headers();
 
-  for (let i = 0; i < req.rawHeaders.length; i += 2) headers.append(req.rawHeaders[i], req.rawHeaders[i + 1]);
+  for (let i = 0; i < req.rawHeaders.length; i += 2) {
+    headers.append(req.rawHeaders[i], req.rawHeaders[i + 1]);
+  }
 
   const method = req.method ?? 'GET';
 
@@ -212,15 +231,20 @@ function toRequest(req: IncomingMessage): Request {
 async function readCapped(request: Request): Promise<string> {
   const reader = request.body?.getReader();
 
-  if (!reader) return '';
+  if (!reader) {
+    return '';
+  }
 
-  const chunks: Uint8Array[] = [];
+  const chunks: Array<Uint8Array> = [];
   let size = 0;
 
   for (;;) {
     const { done, value } = await reader.read();
 
-    if (done) break;
+    if (done) {
+      break;
+    }
+
     size += value.length;
 
     if (size > MAX_BODY) {

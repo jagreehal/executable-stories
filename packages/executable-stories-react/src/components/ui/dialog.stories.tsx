@@ -14,6 +14,7 @@ const meta: Meta<typeof Dialog> = {
   title: "UI/Dialog",
   component: Dialog,
 };
+
 export default meta;
 
 type Story = StoryObj<typeof Dialog>;

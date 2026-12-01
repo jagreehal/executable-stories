@@ -25,8 +25,8 @@ interface MockSpanRecord {
   ended: boolean;
 }
 
-function createMockAutotel(): { api: AutotelApi; spans: MockSpanRecord[] } {
-  const spans: MockSpanRecord[] = [];
+function createMockAutotel(): { api: AutotelApi; spans: Array<MockSpanRecord> } {
+  const spans: Array<MockSpanRecord> = [];
 
   const api: AutotelApi = {
     span(name: string, fn: (span: { end(): void; setStatus(s: { code: number; message?: string }): void; setAttribute(key: string, value: unknown): void }) => void) {
@@ -36,7 +36,9 @@ function createMockAutotel(): { api: AutotelApi; spans: MockSpanRecord[] } {
         status: undefined,
         ended: false,
       };
+
       spans.push(spanRecord);
+
       const spanHandle = {
         end() {
           spanRecord.ended = true;
@@ -48,8 +50,9 @@ function createMockAutotel(): { api: AutotelApi; spans: MockSpanRecord[] } {
           spanRecord.attributes[key] = value;
         },
       };
+
       fn(spanHandle);
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+
       return undefined as any;
     },
     SpanStatusCode: { UNSET: 0, ERROR: 2 },
@@ -67,6 +70,7 @@ test.describe("tryLoadAutotel", () => {
     // autotel may be resolvable via workspace hoisting even if not a direct dependency.
     // We verify the function does not throw and returns a valid shape or null.
     const result = tryLoadAutotel();
+
     if (result !== null) {
       expect(typeof result.span).toBe("function");
       expect(result.SpanStatusCode).toBeDefined();
@@ -191,6 +195,7 @@ test.describe("createTestSpan", () => {
       { testTitle: "test1" },
       { autotel: api },
     );
+
     handle.endSpan("passed");
 
     expect(spans[0].attributes["test.status"]).toBe("passed");
@@ -204,6 +209,7 @@ test.describe("createTestSpan", () => {
       { testTitle: "test1" },
       { autotel: api },
     );
+
     handle.endSpan("passed");
 
     expect(spans[0].status).toEqual({ code: 0 });
@@ -216,6 +222,7 @@ test.describe("createTestSpan", () => {
       { testTitle: "test1" },
       { autotel: api },
     );
+
     handle.endSpan("failed", "Expected 1 to equal 2");
 
     expect(spans[0].status).toEqual({
@@ -238,6 +245,7 @@ test.describe("createTestSpan", () => {
     );
 
     const keys = Object.keys(spans[0].attributes);
+
     for (const key of keys) {
       expect(key).not.toContain("test.case.");
     }
@@ -282,6 +290,7 @@ test.describe("createStepSpan", () => {
       { stepTitle: "Then it fails" },
       { autotel: api },
     );
+
     handle.endSpan("assertion failed");
 
     expect(spans[0].status).toEqual({
@@ -298,6 +307,7 @@ test.describe("createStepSpan", () => {
       { stepTitle: "Given setup" },
       { autotel: api },
     );
+
     handle.endSpan();
 
     expect(spans[0].status).toBeUndefined();
@@ -375,14 +385,17 @@ test.describe("dangling span unwinding", () => {
       { testTitle: "interrupted test" },
       { autotel: api },
     );
+
     const step1 = createStepSpan(
       { stepTitle: "Given setup" },
       { autotel: api },
     );
+
     const step2 = createStepSpan(
       { stepTitle: "When action" },
       { autotel: api },
     );
+
     const step3 = createStepSpan(
       { stepTitle: "Then assertion" },
       { autotel: api },
@@ -396,6 +409,7 @@ test.describe("dangling span unwinding", () => {
 
     // All 4 spans should be ended
     expect(spans).toHaveLength(4);
+
     for (const span of spans) {
       expect(span.ended).toBe(true);
     }

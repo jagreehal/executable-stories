@@ -36,7 +36,7 @@ service Cart {
 }
 `;
 
-function run(spans: Array<Record<string, unknown>>[]): TestRunResult {
+function run(spans: Array<Array<Record<string, unknown>>>): TestRunResult {
   return {
     projectRoot: '/repo',
     runId: 'r',
@@ -115,9 +115,11 @@ describe('apiCoverage', () => {
       ]),
       ops,
     );
+
     const by = Object.fromEntries(
       result.operations.map((op) => [op.label, op.scenarios.map((s) => s.id)]),
     );
+
     expect(by).toEqual({
       'GET /users/{id}': ['s0'],
       'DELETE /users/{id}': [],
@@ -136,7 +138,8 @@ describe('apiCoverage', () => {
 
 describe('runApiCoverage', () => {
   it('needs a spec', () => {
-    const errors: string[] = [];
+    const errors: Array<string> = [];
+
     const code = runApiCoverage(['reports/by-file'], {
       readFile: () => '',
       isDirectory: () => false,
@@ -144,18 +147,21 @@ describe('runApiCoverage', () => {
       log: () => {},
       error: (m) => errors.push(m),
     });
+
     expect(code).toBe(4);
     expect(errors[0]).toMatch(/--openapi or --proto/);
   });
 
   it('prints JSON for a raw run', () => {
-    const out: string[] = [];
+    const out: Array<string> = [];
+
     const files: Record<string, string> = {
       'api.yaml': OPENAPI,
       'run.json': JSON.stringify({
         ...run([[{ 'http.request.method': 'POST', 'http.route': '/orders' }]]),
       }),
     };
+
     const code = runApiCoverage(
       ['run.json', '--openapi', 'api.yaml', '--json'],
       {
@@ -166,6 +172,7 @@ describe('runApiCoverage', () => {
         error: (m) => out.push(m),
       },
     );
+
     expect(code).toBe(0);
     expect(JSON.parse(out[0])).toMatchObject({ total: 4, covered: 1 });
   });

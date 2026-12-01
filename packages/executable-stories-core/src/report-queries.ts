@@ -34,7 +34,7 @@ export interface ScenarioSummaryStep {
   status: TestStatus;
   durationMs: number;
   errorMessage?: string;
-  docKinds: string[];
+  docKinds: Array<string>;
   /**
    * Assertions the framework observed in this step. Absent means the adapter
    * has no counter to read; `0` means it counted none. The difference matters,
@@ -55,12 +55,12 @@ export interface ScenarioSummary {
   feature: string;
   sourceFile: string;
   sourceLine?: number;
-  tags: string[];
+  tags: Array<string>;
   tickets: Array<{ id: string; url?: string }>;
-  covers: string[];
+  covers: Array<string>;
   durationMs: number;
-  steps: ScenarioSummaryStep[];
-  docKinds: string[];
+  steps: Array<ScenarioSummaryStep>;
+  docKinds: Array<string>;
   error?: { message: string; stack?: string };
   /**
    * Whether the scenario's claim was actually checked — the same verdict
@@ -76,10 +76,10 @@ export interface ScenarioSummary {
 
 /** Filters applied with AND across kinds, OR within a kind. */
 export interface ScenarioFilters {
-  statuses?: TestStatus[];
-  tags?: string[];
+  statuses?: Array<TestStatus>;
+  tags?: Array<string>;
   /** Matched as a substring of the feature's source file path. */
-  sourceFiles?: string[];
+  sourceFiles?: Array<string>;
 }
 
 export interface FeatureSummaryItem {
@@ -109,8 +109,9 @@ export interface SlowScenario {
  * Scenarios with no measured time (pending, skipped before they ran) rank
  * nothing and are left out.
  */
-export function slowestScenarios(report: StoryReport, limit: number): SlowScenario[] {
-  const all: SlowScenario[] = [];
+export function slowestScenarios(report: StoryReport, limit: number): Array<SlowScenario> {
+  const all: Array<SlowScenario> = [];
+
   for (const feature of report.features) {
     for (const scenario of feature.scenarios) {
       if (scenario.durationMs > 0) {
@@ -123,6 +124,7 @@ export function slowestScenarios(report: StoryReport, limit: number): SlowScenar
       }
     }
   }
+
   return all.sort((a, b) => b.durationMs - a.durationMs).slice(0, limit);
 }
 
@@ -172,15 +174,18 @@ export function matchesScenarioFilters(
   if (filters.statuses?.length && !filters.statuses.includes(scenario.status)) {
     return false;
   }
+
   if (filters.tags?.length && !filters.tags.some((tag) => scenario.tags.includes(tag))) {
     return false;
   }
+
   if (
     filters.sourceFiles?.length &&
     !filters.sourceFiles.some((needle) => scenario.sourceFile.includes(needle))
   ) {
     return false;
   }
+
   return true;
 }
 
@@ -188,7 +193,7 @@ export function matchesScenarioFilters(
 export function listScenarioSummaries(
   report: StoryReport,
   filters: ScenarioFilters = {},
-): ScenarioSummary[] {
+): Array<ScenarioSummary> {
   return report.features
     .flatMap((feature) =>
       feature.scenarios.map((scenario) => toScenarioSummary(feature, scenario)),
@@ -220,12 +225,16 @@ function findBy(
 ): ScenarioLookup | undefined {
   for (const feature of report.features) {
     const scenario = feature.scenarios.find(match);
-    if (scenario) return { feature, scenario };
+
+    if (scenario) {
+      return { feature, scenario };
+    }
   }
+
   return undefined;
 }
 
-export function getFeatureSummary(report: StoryReport): FeatureSummaryItem[] {
+export function getFeatureSummary(report: StoryReport): Array<FeatureSummaryItem> {
   return report.features.map((feature) => ({
     id: feature.id,
     title: feature.title,
@@ -259,6 +268,7 @@ export interface RunProvenance {
 
 export function runProvenance(report: StoryReport, nowMs: number): RunProvenance {
   const sha = report.ci?.commitSha ?? report.gitSha;
+
   return {
     runId: report.runId,
     startedAtMs: report.startedAtMs,
@@ -289,9 +299,10 @@ type DocKind = ReportDocEntry["kind"];
 export function docsOf<K extends DocKind>(
   scenario: Pick<ReportScenario, "docEntries" | "steps">,
   kind: K,
-): Extract<ReportDocEntry, { kind: K }>[] {
-  const walk = (entries: ReportDocEntry[]): ReportDocEntry[] =>
+): Array<Extract<ReportDocEntry, { kind: K }>> {
+  const walk = (entries: Array<ReportDocEntry>): Array<ReportDocEntry> =>
     entries.flatMap((e) => [e, ...("children" in e && e.children ? walk(e.children) : [])]);
+
   return walk([...scenario.docEntries, ...scenario.steps.flatMap((s) => s.docEntries)]).filter(
     (e): e is Extract<ReportDocEntry, { kind: K }> => e.kind === kind,
   );

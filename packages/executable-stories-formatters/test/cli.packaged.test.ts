@@ -17,7 +17,10 @@ function ensurePackagedCliBuilt(): void {
   // If turbo has already built dist, trust it — do NOT rebuild. Calling
   // pnpm build here triggers tsup with clean: true, which wipes the dist
   // and races with parallel test/lint/type-check tasks across the monorepo.
-  if (fs.existsSync(packagedCliPath)) return;
+  if (fs.existsSync(packagedCliPath)) {
+    return;
+  }
+
   execFileSync("pnpm", ["build"], {
     cwd: packageDir,
     stdio: "pipe",
@@ -159,6 +162,7 @@ describe("packaged CLI", () => {
 
         tmpDir = fs.mkdtempSync(join(os.tmpdir(), "es-max-skipped-"));
         const sourceFile = "src/billing.story.test.ts";
+
         const run = {
           schemaVersion: 1,
           projectRoot: tmpDir,
@@ -185,6 +189,7 @@ describe("packaged CLI", () => {
             },
           ],
         };
+
         const runPath = join(tmpDir, "run.json");
         fs.writeFileSync(runPath, JSON.stringify(run), "utf8");
 
@@ -237,6 +242,7 @@ describe("packaged CLI", () => {
         const wrongScenario = "Feature C ships";
         const omittedId = generateTestCaseId(sourceFile, omittedScenario);
         const wrongId = generateTestCaseId(sourceFile, wrongScenario);
+
         const devRun = {
           schemaVersion: 1,
           projectRoot: tmpDir,
@@ -259,11 +265,13 @@ describe("packaged CLI", () => {
             },
           ],
         };
+
         const rcRun = {
           ...devRun,
           finishedAtMs: 1706745620000,
           testCases: [devRun.testCases[0]],
         };
+
         const devPath = join(tmpDir, "dev.json");
         const rcPath = join(tmpDir, "rc.json");
         const wrongPolicyPath = join(tmpDir, "wrong-policy.json");
@@ -289,6 +297,7 @@ describe("packaged CLI", () => {
           ],
           { cwd: packageDir, encoding: "utf8" },
         );
+
         expect(wrong.status).toBe(6);
 
         const correct = spawnSync(
@@ -307,6 +316,7 @@ describe("packaged CLI", () => {
           ],
           { cwd: packageDir, encoding: "utf8" },
         );
+
         expect(correct.status).toBe(0);
       },
       60_000,
@@ -442,11 +452,13 @@ describe("packaged CLI", () => {
           projectRoot: tmpDir,
           testCases: [{ title: "scenario A", status: "pass" }],
         };
+
         const current = {
           schemaVersion: 1,
           projectRoot: tmpDir,
           testCases: [{ title: "scenario A", status: "fail" }],
         };
+
         const baselinePath = join(tmpDir, "baseline.json");
         const currentPath = join(tmpDir, "current.json");
         fs.writeFileSync(baselinePath, JSON.stringify(baseline), "utf8");
@@ -485,6 +497,7 @@ describe("packaged CLI", () => {
           projectRoot: tmpDir,
           testCases: [{ title: "scenario A", status: "pass" }],
         };
+
         const current = {
           schemaVersion: 1,
           projectRoot: tmpDir,
@@ -493,6 +506,7 @@ describe("packaged CLI", () => {
             { title: "scenario B", status: "fail" },
           ],
         };
+
         const baselinePath = join(tmpDir, "baseline.json");
         const currentPath = join(tmpDir, "current.json");
         fs.writeFileSync(baselinePath, JSON.stringify(baseline), "utf8");
@@ -531,11 +545,13 @@ describe("packaged CLI", () => {
           projectRoot: tmpDir,
           testCases: [{ title: "scenario A", status: "pass" }],
         };
+
         const current = {
           schemaVersion: 1,
           projectRoot: tmpDir,
           testCases: [{ title: "scenario A", status: "fail" }],
         };
+
         const baselinePath = join(tmpDir, "baseline.json");
         const currentPath = join(tmpDir, "current.json");
         fs.writeFileSync(baselinePath, JSON.stringify(baseline), "utf8");
@@ -574,11 +590,13 @@ describe("packaged CLI", () => {
           projectRoot: tmpDir,
           testCases: [{ title: "scenario A", status: "pass" }],
         };
+
         const current = {
           schemaVersion: 1,
           projectRoot: tmpDir,
           testCases: [{ title: "scenario A", status: "pass" }],
         };
+
         const baselinePath = join(tmpDir, "baseline.json");
         const currentPath = join(tmpDir, "current.json");
         fs.writeFileSync(baselinePath, JSON.stringify(baseline), "utf8");
@@ -616,6 +634,7 @@ describe("packaged CLI", () => {
           projectRoot: tmpDir,
           testCases: [{ title: "scenario A", status: "pass" }],
         };
+
         const current = {
           schemaVersion: 1,
           projectRoot: tmpDir,
@@ -624,6 +643,7 @@ describe("packaged CLI", () => {
             { title: "scenario B", status: "fail" }, // added failing
           ],
         };
+
         const baselinePath = join(tmpDir, "baseline.json");
         const currentPath = join(tmpDir, "current.json");
         fs.writeFileSync(baselinePath, JSON.stringify(baseline), "utf8");
@@ -670,6 +690,7 @@ describe("large state snapshot notice", () => {
       ensurePackagedCliBuilt();
 
       tmpDir = fs.mkdtempSync(join(os.tmpdir(), "es-state-notice-"));
+
       const rawRun = {
         schemaVersion: 1,
         projectRoot: tmpDir,
@@ -693,6 +714,7 @@ describe("large state snapshot notice", () => {
           },
         ],
       };
+
       const runPath = join(tmpDir, "raw-run.json");
       fs.writeFileSync(runPath, JSON.stringify(rawRun), "utf8");
 

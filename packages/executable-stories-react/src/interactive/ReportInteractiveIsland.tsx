@@ -44,6 +44,7 @@ export function ReportInteractiveIsland({
     () => buildIslandRenderers({ syntaxHighlighting, mermaid }),
     [syntaxHighlighting, mermaid],
   );
+
   return (
     <ReportInteractive
       report={report}

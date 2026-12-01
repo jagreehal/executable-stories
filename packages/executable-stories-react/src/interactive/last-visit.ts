@@ -20,19 +20,21 @@ export interface VisitSnapshot {
 export interface VisitDelta {
   /** When the reader was last here. */
   sinceMs: number;
-  newlyFailing: ScenarioRef[];
-  newlyPassing: ScenarioRef[];
+  newlyFailing: Array<ScenarioRef>;
+  newlyPassing: Array<ScenarioRef>;
   /** Scenarios that did not exist (for this reader) at the last visit. */
-  added: ScenarioRef[];
+  added: Array<ScenarioRef>;
 }
 
 export function snapshotOf(report: StoryReport, atMs: number): VisitSnapshot {
   const statuses: Record<string, ScenarioRunStatus> = {};
+
   for (const feature of report.features) {
     for (const scenario of feature.scenarios) {
       statuses[scenario.id] = scenario.status;
     }
   }
+
   return { runId: report.runId, atMs, statuses };
 }
 
@@ -41,17 +43,23 @@ export function snapshotOf(report: StoryReport, atMs: number): VisitSnapshot {
  * reader already saw, or a new run that changed nothing they had seen.
  */
 export function diffSinceVisit(previous: VisitSnapshot | null, report: StoryReport): VisitDelta | null {
-  if (!previous) return null;
-  if (previous.runId === report.runId) return null;
+  if (!previous) {
+    return null;
+  }
 
-  const newlyFailing: ScenarioRef[] = [];
-  const newlyPassing: ScenarioRef[] = [];
-  const added: ScenarioRef[] = [];
+  if (previous.runId === report.runId) {
+    return null;
+  }
+
+  const newlyFailing: Array<ScenarioRef> = [];
+  const newlyPassing: Array<ScenarioRef> = [];
+  const added: Array<ScenarioRef> = [];
 
   for (const feature of report.features) {
     for (const scenario of feature.scenarios) {
       const ref: ScenarioRef = { id: scenario.id, title: scenario.title };
       const before = previous.statuses[scenario.id];
+
       if (before === undefined) {
         added.push(ref);
       } else if (before !== "failed" && scenario.status === "failed") {
@@ -62,6 +70,9 @@ export function diffSinceVisit(previous: VisitSnapshot | null, report: StoryRepo
     }
   }
 
-  if (newlyFailing.length === 0 && newlyPassing.length === 0 && added.length === 0) return null;
+  if (newlyFailing.length === 0 && newlyPassing.length === 0 && added.length === 0) {
+    return null;
+  }
+
   return { sinceMs: previous.atMs, newlyFailing, newlyPassing, added };
 }

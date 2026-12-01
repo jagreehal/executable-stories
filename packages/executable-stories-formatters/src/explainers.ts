@@ -43,14 +43,14 @@ export interface ExplainerDocResult {
   status: "fresh" | "stale" | "invalid";
   check?: ExplainerCheck;
   explainer?: ExplainerRef;
-  errors: string[];
+  errors: Array<string>;
 }
 
 export interface ExplainersReport {
   dir: string;
   runId: string;
   summary: { total: number; fresh: number; stale: number; invalid: number };
-  explainers: ExplainerDocResult[];
+  explainers: Array<ExplainerDocResult>;
 }
 
 /**
@@ -63,7 +63,11 @@ export function extractFrontmatter(
   markdown: string,
 ): { value?: unknown; raw: string; error?: string } | undefined {
   const match = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(markdown);
-  if (!match) return undefined;
+
+  if (!match) {
+    return undefined;
+  }
+
   try {
     return { value: parseYaml(match[1]), raw: match[1] };
   } catch (err) {
@@ -77,9 +81,13 @@ export function extractFrontmatter(
  */
 export function parseExplainerDoc(
   markdown: string,
-): { explainer?: ExplainerRef; errors: string[] } | undefined {
+): { explainer?: ExplainerRef; errors: Array<string> } | undefined {
   const frontmatter = extractFrontmatter(markdown);
-  if (!frontmatter) return undefined;
+
+  if (!frontmatter) {
+    return undefined;
+  }
+
   if (frontmatter.error !== undefined) {
     // Unparseable YAML: if the raw block mentions an explainer key, this IS a
     // broken explainer and must be reported; otherwise it's someone else's
@@ -87,19 +95,30 @@ export function parseExplainerDoc(
     if (/^explainer\s*:/m.test(frontmatter.raw)) {
       return { errors: [`frontmatter: YAML parse failed: ${frontmatter.error}`] };
     }
+
     return undefined;
   }
-  if (typeof frontmatter.value !== "object" || frontmatter.value === null) return undefined;
+
+  if (typeof frontmatter.value !== "object" || frontmatter.value === null) {
+    return undefined;
+  }
+
   const block = (frontmatter.value as Record<string, unknown>).explainer;
-  if (block === undefined || block === null) return undefined;
+
+  if (block === undefined || block === null) {
+    return undefined;
+  }
 
   if (!validateExplainer(block)) {
     const errors = (validateExplainer.errors ?? []).map(
       (err) => `explainer${err.instancePath || ""}: ${err.message ?? "invalid"}`,
     );
+
     return { errors };
   }
+
   const explainer = explainerRefFromFrontmatter(block);
+
   if (!explainer) {
     // Unreachable while the schema and the coercion agree (a sync test pins
     // the hash regex); reaching it means they drifted.
@@ -107,6 +126,7 @@ export function parseExplainerDoc(
       errors: ["explainer: internal — the schema accepted a block the core coercion rejected"],
     };
   }
+
   return { explainer, errors: [] };
 }
 
@@ -117,16 +137,22 @@ export function buildExplainersReport(
 ): ExplainersReport {
   const report = toStoryReport(args.run);
   const scenarios = report.features.flatMap((feature) => feature.scenarios);
-  const explainers: ExplainerDocResult[] = [];
+  const explainers: Array<ExplainerDocResult> = [];
 
   for (const file of collectMarkdownFiles(args.dir).sort()) {
     const parsed = parseExplainerDoc(fs.readFileSync(file, "utf8"));
-    if (!parsed) continue; // plain doc, not an explainer
+
+    if (!parsed) {
+      continue; // plain doc, not an explainer
+    }
+
     const rel = path.relative(args.dir, file);
+
     if (!parsed.explainer) {
       explainers.push({ file: rel, status: "invalid", errors: parsed.errors });
       continue;
     }
+
     const check = checkExplainerRef(parsed.explainer, scenarios);
     explainers.push({
       file: rel,
@@ -159,36 +185,52 @@ export function renderExplainersReport(
   report: ExplainersReport,
   format: "text" | "json",
 ): string {
-  if (format === "json") return JSON.stringify(report, null, 2);
+  if (format === "json") {
+    return JSON.stringify(report, null, 2);
+  }
 
-  const lines: string[] = [];
+  const lines: Array<string> = [];
   const { summary } = report;
   lines.push(
     `Explainers: ${summary.total} checked — ${summary.fresh} fresh, ${summary.stale} stale, ${summary.invalid} invalid`,
   );
+
   for (const doc of report.explainers) {
     if (doc.status === "fresh") {
       lines.push(`  ✓ ${doc.file}`);
       continue;
     }
+
     if (doc.status === "invalid") {
       lines.push(`  ✗ ${doc.file} (invalid frontmatter)`);
-      for (const err of doc.errors) lines.push(`      ${err}`);
+
+      for (const err of doc.errors) {
+        lines.push(`      ${err}`);
+      }
+
       continue;
     }
+
     lines.push(`  ✗ ${doc.file} (stale)`);
+
     for (const s of doc.check?.scenarios ?? []) {
-      if (s.status === "ok") continue;
+      if (s.status === "ok") {
+        continue;
+      }
+
       const label = s.ref.title ?? s.ref.id;
+
       switch (s.status) {
         case "changed": {
           // A title-only match means the id moved too — say so, or the reader
           // fixes the hash and misses the stale id in their frontmatter.
           const idMoved =
             s.matchedId && s.matchedId !== s.ref.id ? `, id ${s.ref.id} → ${s.matchedId}` : "";
+
           lines.push(`      changed: "${label}" (hash ${s.ref.hash} → ${s.currentHash}${idMoved})`);
           break;
         }
+
         case "renamed":
           lines.push(`      renamed: "${label}" (id ${s.ref.id} → ${s.matchedId})`);
           break;
@@ -198,5 +240,6 @@ export function renderExplainersReport(
       }
     }
   }
+
   return lines.join("\n");
 }

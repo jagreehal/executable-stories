@@ -14,6 +14,7 @@ const meta: Meta<typeof Report> = {
     renderers: { mermaid: (entry) => <MermaidDiagram entry={entry} /> },
   },
 };
+
 export default meta;
 
 type Story = StoryObj<typeof Report>;

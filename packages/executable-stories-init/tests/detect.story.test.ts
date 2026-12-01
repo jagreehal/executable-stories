@@ -8,9 +8,11 @@ describe('detectRepo', () => {
     story.init(task);
 
     story.given('a repo with package.json but no test framework');
+
     const fx = await makeFixture({
       'package.json': JSON.stringify({ name: 'demo' }),
     });
+
     const { dir, cleanup } = fx;
 
     story.when('we run detectRepo');
@@ -30,6 +32,7 @@ describe('detectRepo', () => {
     story.init(task);
 
     story.given('a repo with pnpm packageManager, vitest devDep, tsconfig.json, and vitest.config.ts');
+
     const fx = await makeFixture({
       'package.json': JSON.stringify({
         name: 'my-app',
@@ -39,6 +42,7 @@ describe('detectRepo', () => {
       'tsconfig.json': '{}',
       'vitest.config.ts': 'export default {}',
     });
+
     const { dir, cleanup } = fx;
 
     story.when('we run detectRepo');
@@ -58,12 +62,14 @@ describe('detectRepo', () => {
     story.init(task);
 
     story.given('a pnpm monorepo with pnpm-workspace.yaml and two workspace packages under apps/*');
+
     const fx = await makeFixture({
       'package.json': JSON.stringify({ name: 'root', packageManager: 'pnpm@10.0.0' }),
       'pnpm-workspace.yaml': 'packages:\n  - "apps/*"\n',
       'apps/a/package.json': JSON.stringify({ name: 'a' }),
       'apps/b/package.json': JSON.stringify({ name: 'b' }),
     });
+
     const { dir, cleanup } = fx;
 
     story.when('we run detectRepo');
@@ -81,6 +87,7 @@ describe('detectRepo', () => {
     story.init(task);
 
     story.given('a repo with jest and cypress dependencies plus existing config files');
+
     const fx = await makeFixture({
       'package.json': JSON.stringify({
         name: 'test-app',
@@ -92,6 +99,7 @@ describe('detectRepo', () => {
       'jest.config.mjs': 'export default {}',
       'cypress.config.ts': 'export default {}',
     });
+
     const { dir, cleanup } = fx;
 
     story.when('we run detectRepo');

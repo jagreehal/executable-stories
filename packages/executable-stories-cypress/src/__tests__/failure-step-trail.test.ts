@@ -11,19 +11,20 @@ import * as path from "node:path";
 import { baseDir } from "../store";
 
 const currentTest = { title: "test", titlePath: ["Suite", "test"] };
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+
 (globalThis as any).Cypress = { currentTest, spec: { relative: "cypress/e2e/trail.cy.ts" } };
 
 /** A command queue: `cy.then` queues, `run(n)` runs the first n queued commands. */
 const queue: Array<() => void> = [];
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+
 (globalThis as any).cy = { then: (fn: () => void) => queue.push(fn) };
+
 const run = (n = queue.length) => queue.splice(0, n).forEach((fn) => fn());
 
 const { story, stepTrail, getAndClearMeta } = await import("../story-api");
 const { STEP_TRAIL_MARKER } = await import("../step-trail");
 
-const trail = (...lines: string[]) => STEP_TRAIL_MARKER + lines.join("\n");
+const trail = (...lines: Array<string>) => STEP_TRAIL_MARKER + lines.join("\n");
 
 afterEach(() => {
   queue.length = 0;
@@ -108,6 +109,7 @@ describe("store", () => {
     titlePath: ["Suite", "test"],
     meta: { scenario: "test", steps: [] },
   };
+
   const override = process.env.EXECUTABLE_STORIES_CYPRESS_STORE;
 
   afterEach(() => {
@@ -120,6 +122,7 @@ describe("store", () => {
     const store = await import("../store");
     store.recordMeta(entry);
     const pluginDir = path.join(baseDir(), String(process.ppid));
+
     try {
       expect(fs.readdirSync(pluginDir).some((f) => /^es-[0-9a-f]{16}\.json$/.test(f))).toBe(true);
       // Getters read memory only, and a load replaces memory with the directory it reads.
@@ -140,6 +143,7 @@ describe("clearStore", () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "es-cypress-clear-"));
     const override = process.env.EXECUTABLE_STORIES_CYPRESS_STORE;
     process.env.EXECUTABLE_STORIES_CYPRESS_STORE = dir;
+
     try {
       fs.writeFileSync(path.join(dir, "raw-run.json"), "{}");
       vi.resetModules();
@@ -157,14 +161,17 @@ describe("store directory", () => {
   it("refuses a store directory that is a symlink", async () => {
     const target = fs.mkdtempSync(path.join(os.tmpdir(), "es-cypress-target-"));
     const link = path.join(os.tmpdir(), `es-cypress-link-${process.pid}`);
+
     try {
       fs.unlinkSync(link);
     } catch {
       // No link left from an earlier run.
     }
+
     fs.symlinkSync(target, link);
     const override = process.env.EXECUTABLE_STORIES_CYPRESS_STORE;
     process.env.EXECUTABLE_STORIES_CYPRESS_STORE = link;
+
     try {
       vi.resetModules();
       const store = await import("../store");
@@ -220,6 +227,7 @@ describe("reading the store", () => {
 describe("finding a Module API run", { timeout: 30_000 }, () => {
   const override = process.env.EXECUTABLE_STORIES_CYPRESS_STORE;
   const spec = "cypress/e2e/login.cy.ts";
+
   /**
    * Record a story as the plugin of the run whose server is `server`, and return
    * the run's id. The store directory variable stands in for that plugin's parent
@@ -228,19 +236,23 @@ describe("finding a Module API run", { timeout: 30_000 }, () => {
   const recordAs = async (server: number, projectRoot: string, scenario: string) => {
     fs.mkdirSync(baseDir(), { recursive: true, mode: 0o700 });
     process.env.EXECUTABLE_STORIES_CYPRESS_STORE = path.join(baseDir(), String(server));
+
     try {
       vi.resetModules();
       const store = await import("../store");
       const plugin = await import("../plugin");
       const config = plugin.registerExecutableStoriesPlugin(() => {}, { env: {} as Record<string, unknown> });
       store.recordMeta({ specRelative: spec, titlePath: ["t"], meta: { scenario, steps: [] }, projectRoot });
+
       return config?.env?.executableStoriesRun as string;
     } finally {
       delete process.env.EXECUTABLE_STORIES_CYPRESS_STORE;
     }
   };
+
   const runA = 920_000 + (process.pid % 1000);
   const runB = runA + 1;
+
   const resultFor = (env: Record<string, unknown> = {}) => ({
     runs: [{ spec: { relative: spec }, tests: [{ title: ["t"], state: "passed" }] }],
     config: { projectRoot: "/work/app", env },
@@ -248,7 +260,10 @@ describe("finding a Module API run", { timeout: 30_000 }, () => {
 
   afterEach(() => {
     process.env.EXECUTABLE_STORIES_CYPRESS_STORE = override;
-    for (const server of [runA, runB]) fs.rmSync(path.join(baseDir(), String(server)), { recursive: true, force: true });
+
+    for (const server of [runA, runB]) {
+      fs.rmSync(path.join(baseDir(), String(server)), { recursive: true, force: true });
+    }
   });
 
   it("reads exactly the run the result names, when another run of the same specs overlapped", async () => {
@@ -310,8 +325,8 @@ describe("reporter", () => {
     });
 
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "es-cypress-trail-"));
-    const suite = { title: "", suites: [] as unknown[], tests: [] as unknown[] };
-    const child = { title: "Suite", suites: [], tests: [] as unknown[], parent: suite };
+    const suite = { title: "", suites: [] as Array<unknown>, tests: [] as Array<unknown> };
+    const child = { title: "Suite", suites: [], tests: [] as Array<unknown>, parent: suite };
     suite.suites.push(child);
     const err = { message: "expected 1 to equal 2" };
     child.tests.push({ title: "it fails", state: "failed", err, parent: child, fn: () => {} });

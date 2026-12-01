@@ -15,6 +15,7 @@ const TRACE_ID = "99998888777766665555444433332222";
 // an active Vitest span exactly as the auto-attach case does.
 vi.mock("executable-stories-core/utils/otel-detect", async (importOriginal) => {
   const actual = (await importOriginal()) as Record<string, unknown>;
+
   return {
     ...actual,
     tryGetActiveOtelContext: () => ({ traceId: TRACE_ID, spanId: "root" }),
@@ -39,7 +40,7 @@ describe("hand-attached spans beat collected ones", () => {
   let collector: ReturnType<typeof storySpanCollector>;
 
   afterAll(() => {
-    const spans = underTest?.meta.otelSpans as { name: string }[] | undefined;
+    const spans = underTest?.meta.otelSpans as Array<{ name: string }> | undefined;
     expect(spans?.map((s) => s.name)).toEqual(["hand.picked"]);
 
     // And the collected ones are still sitting in the collector, which is what

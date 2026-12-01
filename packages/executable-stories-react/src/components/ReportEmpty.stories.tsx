@@ -6,6 +6,7 @@ const meta: Meta<typeof ReportEmpty> = {
   title: "Report/Empty",
   component: ReportEmpty,
 };
+
 export default meta;
 
 type Story = StoryObj<typeof ReportEmpty>;

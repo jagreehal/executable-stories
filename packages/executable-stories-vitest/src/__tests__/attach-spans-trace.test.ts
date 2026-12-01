@@ -8,6 +8,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 // No active OTel context at init() — this is the whole point of this path.
 vi.mock("executable-stories-formatters", async (importOriginal) => {
   const actual = (await importOriginal()) as Record<string, unknown>;
+
   return {
     ...actual,
     tryGetActiveOtelContext: () => undefined,
@@ -40,16 +41,19 @@ describe("attachSpans trace bridge", () => {
     });
 
     const meta = getStoryMeta(task);
+
     const otel = (meta.meta as Record<string, unknown>)?.otel as {
       traceId: string;
       spanId: string;
     };
+
     expect(otel.traceId).toBe(TRACE_ID);
     expect(otel.spanId).toBe("aaaa");
 
     const link = meta.docs?.find(
       (d: DocEntry) => d.kind === "link" && d.label === "View Trace",
     );
+
     expect(link).toBeDefined();
     expect((link as Extract<DocEntry, { kind: "link" }>).url).toBe(
       `http://localhost:4848/#trace=${TRACE_ID}`,
@@ -67,6 +71,6 @@ describe("attachSpans trace bridge", () => {
     expect(
       meta.docs?.some((d: DocEntry) => d.kind === "link"),
     ).toBeFalsy();
-    expect((task.meta as { otelSpans?: unknown[] }).otelSpans).toHaveLength(1);
+    expect((task.meta as { otelSpans?: Array<unknown> }).otelSpans).toHaveLength(1);
   });
 });

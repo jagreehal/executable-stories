@@ -75,8 +75,9 @@ export function failedScenario(overrides: Partial<ReportScenario> = {}): ReportS
   };
 }
 
-export function summaryOf(scenarios: ReportScenario[]): ReportSummary {
+export function summaryOf(scenarios: Array<ReportScenario>): ReportSummary {
   const count = (s: string) => scenarios.filter((sc) => sc.status === s).length;
+
   return {
     total: scenarios.length,
     passed: count("passed"),
@@ -89,6 +90,7 @@ export function summaryOf(scenarios: ReportScenario[]): ReportSummary {
 
 export function featureFixture(overrides: Partial<ReportFeature> = {}): ReportFeature {
   const scenarios = [passedScenario(), failedScenario(), skippedScenario()];
+
   return {
     id: id("feature"),
     title: "Checkout",
@@ -102,6 +104,7 @@ export function featureFixture(overrides: Partial<ReportFeature> = {}): ReportFe
 export function reportFixture(overrides: Partial<StoryReport> = {}): StoryReport {
   const features = [featureFixture()];
   const all = features.flatMap((f) => f.scenarios);
+
   return {
     schemaVersion: "1.0",
     runId: "run-fixture",
@@ -142,6 +145,7 @@ export function singleScenarioReport(overrides: Partial<StoryReport> = {}): Stor
       },
     ] as ReportScenario["docEntries"],
   });
+
   const feature: ReportFeature = {
     id: id("feature"),
     title: "Payout Widget: payee self-serve profile",
@@ -149,7 +153,9 @@ export function singleScenarioReport(overrides: Partial<StoryReport> = {}): Stor
     summary: summaryOf([scenario]),
     scenarios: [scenario],
   };
+
   const finishedAtMs = Date.now();
+
   return {
     schemaVersion: "1.0",
     runId: "run-widget",

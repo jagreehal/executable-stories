@@ -11,7 +11,7 @@ import type { CIInfo } from "executable-stories-core/types/ci";
 interface SlackBlock {
   type?: string;
   text?: { text?: string };
-  elements?: { text?: string }[];
+  elements?: Array<{ text?: string }>;
 }
 
 
@@ -73,6 +73,7 @@ describe("sendSlackNotification", () => {
 
   it("sends red emoji header when tests fail", async () => {
     const mockFetch = createMockFetch();
+
     const summary = createSummary({
       passed: 7,
       failed: 3,
@@ -98,6 +99,7 @@ describe("sendSlackNotification", () => {
     const failedBlock = body.blocks.find(
       (b: SlackBlock) => b.type === "section" && b.text?.text?.includes("test 1"),
     );
+
     expect(failedBlock).toBeDefined();
     expect(failedBlock.text.text).toContain("test 1");
     expect(failedBlock.text.text).toContain("assertion error");
@@ -106,6 +108,7 @@ describe("sendSlackNotification", () => {
   it("truncates error text to 500 chars", async () => {
     const mockFetch = createMockFetch();
     const longError = "x".repeat(600);
+
     const summary = createSummary({
       failed: 1,
       failedTests: [{ name: "test 1", error: longError }],
@@ -117,9 +120,11 @@ describe("sendSlackNotification", () => {
     );
 
     const body = JSON.parse(mockFetch.mock.calls[0][1].body);
+
     const failedBlock = body.blocks.find(
       (b: SlackBlock) => b.type === "section" && b.text?.text?.includes("test 1"),
     );
+
     // The error text inside code fences should be truncated to 500 chars (497 + "...")
     const errorInBlock = failedBlock.text.text;
     // Extract content between ``` markers
@@ -130,6 +135,7 @@ describe("sendSlackNotification", () => {
 
   it("strips ANSI codes from errors", async () => {
     const mockFetch = createMockFetch();
+
     const summary = createSummary({
       failed: 1,
       failedTests: [
@@ -150,10 +156,12 @@ describe("sendSlackNotification", () => {
 
   it("produces valid JSON payload under 25KB", async () => {
     const mockFetch = createMockFetch();
+
     const failedTests = Array.from({ length: 10 }, (_, i) => ({
       name: `test ${i + 1}`,
       error: "x".repeat(500),
     }));
+
     const summary = createSummary({
       total: 100,
       passed: 90,
@@ -212,10 +220,12 @@ describe("sendSlackNotification", () => {
 
   it("caps failed tests list by maxFailedTests", async () => {
     const mockFetch = createMockFetch();
+
     const failedTests = Array.from({ length: 10 }, (_, i) => ({
       name: `test ${i + 1}`,
       error: `error ${i + 1}`,
     }));
+
     const summary = createSummary({ failed: 10, failedTests });
 
     await sendSlackNotification(
@@ -224,9 +234,11 @@ describe("sendSlackNotification", () => {
     );
 
     const body = JSON.parse(mockFetch.mock.calls[0][1].body);
+
     const failedBlock = body.blocks.find(
       (b: SlackBlock) => b.type === "section" && b.text?.text?.includes("test 1"),
     );
+
     const text = failedBlock.text.text;
 
     // Should show first 3 tests
@@ -241,20 +253,24 @@ describe("sendSlackNotification", () => {
 
   it("returns ok: true on successful send", async () => {
     const mockFetch = createMockFetch(200);
+
     const result = await sendSlackNotification(
       { summary: createSummary(), webhookUrl: "https://hooks.slack.com/services/test" },
       { fetch: mockFetch, logger: createMockLogger() },
     );
+
     expect(result.ok).toBe(true);
   });
 
   it("returns ok: false and logs warning on HTTP error", async () => {
     const mockFetch = createMockFetch(400, "invalid_payload");
     const logger = createMockLogger();
+
     const result = await sendSlackNotification(
       { summary: createSummary(), webhookUrl: "https://hooks.slack.com/services/test" },
       { fetch: mockFetch, logger },
     );
+
     expect(result.ok).toBe(false);
     expect(result.error).toContain("Slack notifier failed");
     expect(result.error).toContain("400");
@@ -264,10 +280,12 @@ describe("sendSlackNotification", () => {
   it("returns ok: false on network error without throwing", async () => {
     const mockFetch = vi.fn().mockRejectedValue(new Error("ECONNREFUSED"));
     const logger = createMockLogger();
+
     const result = await sendSlackNotification(
       { summary: createSummary(), webhookUrl: "https://hooks.slack.com/services/test" },
       { fetch: mockFetch, logger },
     );
+
     expect(result.ok).toBe(false);
     expect(result.error).toContain("ECONNREFUSED");
     expect(logger.warn).toHaveBeenCalled();

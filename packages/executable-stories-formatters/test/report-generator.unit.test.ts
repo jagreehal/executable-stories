@@ -32,7 +32,11 @@ function writtenContent(deps: GenerateDeps, filePath: string): string {
   const call = (deps.writeFile as ReturnType<typeof vi.fn>).mock.calls.find(
     (c) => c[0] === filePath
   );
-  if (!call) throw new Error(`writeFile was not called with ${filePath}`);
+
+  if (!call) {
+    throw new Error(`writeFile was not called with ${filePath}`);
+  }
+
   return call[1] as string;
 }
 
@@ -49,6 +53,7 @@ describe("ReportGenerator", () => {
     it("writes aggregated file when mode is aggregated", async () => {
       // Arrange
       const deps = createMockDeps();
+
       const generator = new ReportGenerator(
         {
           formats: ["markdown"],
@@ -77,6 +82,7 @@ describe("ReportGenerator", () => {
     it("writes colocated mirrored files when mode is colocated mirrored", async () => {
       // Arrange
       const deps = createMockDeps();
+
       const generator = new ReportGenerator(
         {
           formats: ["markdown"],
@@ -93,6 +99,7 @@ describe("ReportGenerator", () => {
           stubs.rawTestCase({ sourceFile: "src/dashboard/stats.test.ts" }),
         ],
       });
+
       const run = canonicalizeRun(rawRun);
 
       // Act
@@ -108,6 +115,7 @@ describe("ReportGenerator", () => {
     it("indexes a colocated rule's reports even when the global mode is aggregated", async () => {
       // Arrange — global aggregated, but a rule colocates the integration suite.
       const deps = createMockDeps();
+
       const generator = new ReportGenerator(
         {
           formats: ["html"],
@@ -149,6 +157,7 @@ describe("ReportGenerator", () => {
     it("keeps an aggregated rule's report out of the colocated index", async () => {
       // Arrange — global colocated, but a rule aggregates the legacy suite.
       const deps = createMockDeps();
+
       const generator = new ReportGenerator(
         {
           formats: ["html"],
@@ -190,6 +199,7 @@ describe("ReportGenerator", () => {
       // aggregate HTML writes to reports/index.html. A colocated rule would put
       // its front door on the same path.
       const deps = createMockDeps();
+
       const generator = new ReportGenerator(
         {
           formats: ["html"],
@@ -222,6 +232,7 @@ describe("ReportGenerator", () => {
       const indexWrites = (deps.writeFile as ReturnType<typeof vi.fn>).mock.calls.filter(
         (c) => c[0] === "reports/index.html"
       );
+
       expect(indexWrites).toHaveLength(1);
       expect(deps.logger.warn).toHaveBeenCalledWith(
         expect.stringContaining("a report already occupies")
@@ -232,6 +243,7 @@ describe("ReportGenerator", () => {
     it("writes colocated adjacent files when mode is colocated adjacent", async () => {
       // Arrange
       const deps = createMockDeps();
+
       const generator = new ReportGenerator(
         {
           formats: ["markdown"],
@@ -247,6 +259,7 @@ describe("ReportGenerator", () => {
           stubs.rawTestCase({ sourceFile: "src/auth/login.test.ts" }),
         ],
       });
+
       const run = canonicalizeRun(rawRun);
 
       // Act
@@ -260,6 +273,7 @@ describe("ReportGenerator", () => {
 
     it("filters test cases by include glob", async () => {
       const deps = createMockDeps();
+
       const generator = new ReportGenerator(
         {
           formats: ["markdown"],
@@ -278,6 +292,7 @@ describe("ReportGenerator", () => {
           stubs.rawTestCase({ sourceFile: "src/auth/logout.test.ts" }),
         ],
       });
+
       const run = canonicalizeRun(rawRun);
 
       await generator.generate(run);
@@ -285,9 +300,11 @@ describe("ReportGenerator", () => {
       expect(deps.logger.warn).toHaveBeenCalledWith(
         expect.stringContaining("Filtered 1 test case(s) by include/exclude globs (2 included)")
       );
+
       const markdownCall = (deps.writeFile as ReturnType<typeof vi.fn>).mock.calls.find(
         (c: [string, string]) => c[0].endsWith(".md")
       );
+
       expect(markdownCall).toBeDefined();
       expect(markdownCall![1]).toContain("login");
       expect(markdownCall![1]).toContain("logout");
@@ -296,6 +313,7 @@ describe("ReportGenerator", () => {
 
     it("filters test cases by exclude glob", async () => {
       const deps = createMockDeps();
+
       const generator = new ReportGenerator(
         {
           formats: ["markdown"],
@@ -313,6 +331,7 @@ describe("ReportGenerator", () => {
           stubs.rawTestCase({ sourceFile: "src/utils/helper.test.ts" }),
         ],
       });
+
       const run = canonicalizeRun(rawRun);
 
       await generator.generate(run);
@@ -320,9 +339,11 @@ describe("ReportGenerator", () => {
       expect(deps.logger.warn).toHaveBeenCalledWith(
         expect.stringContaining("Filtered 1 test case(s) by include/exclude globs (1 included)")
       );
+
       const markdownCall = (deps.writeFile as ReturnType<typeof vi.fn>).mock.calls.find(
         (c: [string, string]) => c[0].endsWith(".md")
       );
+
       expect(markdownCall![1]).toContain("login");
       expect(markdownCall![1]).not.toContain("helper");
     });
@@ -330,6 +351,7 @@ describe("ReportGenerator", () => {
     it("generates multiple formats", async () => {
       // Arrange
       const deps = createMockDeps();
+
       const generator = new ReportGenerator(
         {
           formats: ["markdown", "html", "junit"],
@@ -355,6 +377,7 @@ describe("ReportGenerator", () => {
     it("uses correct file extensions for each format", async () => {
       // Arrange
       const deps = createMockDeps();
+
       const generator = new ReportGenerator(
         {
           formats: ["markdown", "html", "junit", "cucumber-json"],
@@ -380,6 +403,7 @@ describe("ReportGenerator", () => {
     it("warns when colocated mode but test case missing sourceFile", async () => {
       // Arrange
       const deps = createMockDeps();
+
       const generator = new ReportGenerator(
         {
           formats: ["markdown"],
@@ -395,6 +419,7 @@ describe("ReportGenerator", () => {
           stubs.rawTestCase({ sourceFile: undefined }), // Missing sourceFile
         ],
       });
+
       const run = canonicalizeRun(rawRun);
 
       // Act
@@ -409,6 +434,7 @@ describe("ReportGenerator", () => {
     it("falls back to aggregated when sourceFile is missing in colocated mode", async () => {
       // Arrange
       const deps = createMockDeps();
+
       const generator = new ReportGenerator(
         {
           formats: ["markdown"],
@@ -424,6 +450,7 @@ describe("ReportGenerator", () => {
           stubs.rawTestCase({ sourceFile: undefined }),
         ],
       });
+
       const run = canonicalizeRun(rawRun);
 
       // Act
@@ -438,6 +465,7 @@ describe("ReportGenerator", () => {
 
     it("appends run timestamp to output filename when outputNameTimestamp is true", async () => {
       const deps = createMockDeps();
+
       const generator = new ReportGenerator(
         {
           formats: ["markdown"],
@@ -455,6 +483,7 @@ describe("ReportGenerator", () => {
         finishedAtMs: 1739123456100,
         testCases: [stubs.rawTestCase()],
       });
+
       const run = canonicalizeRun(rawRun);
 
       const result = await generator.generate(run);
@@ -469,6 +498,7 @@ describe("ReportGenerator", () => {
 
     it("uses timestamped path for empty aggregated run when outputNameTimestamp is true", async () => {
       const deps = createMockDeps();
+
       const generator = new ReportGenerator(
         {
           formats: ["markdown"],
@@ -485,6 +515,7 @@ describe("ReportGenerator", () => {
         finishedAtMs: 1739123456100,
         testCases: [],
       });
+
       const run = canonicalizeRun(rawRun);
 
       const result = await generator.generate(run);
@@ -495,6 +526,7 @@ describe("ReportGenerator", () => {
 
     it("appends same timestamp to colocated filenames when outputNameTimestamp is true", async () => {
       const deps = createMockDeps();
+
       const generator = new ReportGenerator(
         {
           formats: ["markdown"],
@@ -514,6 +546,7 @@ describe("ReportGenerator", () => {
           stubs.rawTestCase({ sourceFile: "src/dashboard/stats.test.ts" }),
         ],
       });
+
       const run = canonicalizeRun(rawRun);
 
       const result = await generator.generate(run);
@@ -526,6 +559,7 @@ describe("ReportGenerator", () => {
 
     it("sorts test cases by id when sortTestCases is id (deterministic output)", async () => {
       const deps = createMockDeps();
+
       const generator = new ReportGenerator(
         {
           formats: ["markdown"],
@@ -549,19 +583,24 @@ describe("ReportGenerator", () => {
           }),
         ],
       });
+
       const run = canonicalizeRun(rawRun);
 
       await generator.generate(run);
+
       const firstCall = (deps.writeFile as ReturnType<typeof vi.fn>).mock.calls.find(
         (c: [string, string]) => c[0].endsWith(".md")
       )!;
+
       const content1 = firstCall[1];
 
       vi.mocked(deps.writeFile).mockClear();
       await generator.generate(run);
+
       const secondCall = (deps.writeFile as ReturnType<typeof vi.fn>).mock.calls.find(
         (c: [string, string]) => c[0].endsWith(".md")
       )!;
+
       const content2 = secondCall[1];
 
       expect(content1).toBe(content2);
@@ -569,6 +608,7 @@ describe("ReportGenerator", () => {
 
     it("sorts test cases by source (file, line) when sortTestCases is source", async () => {
       const deps = createMockDeps();
+
       const generator = new ReportGenerator(
         {
           formats: ["markdown"],
@@ -594,6 +634,7 @@ describe("ReportGenerator", () => {
           }),
         ],
       });
+
       const run = canonicalizeRun(rawRun);
 
       await generator.generate(run);
@@ -601,6 +642,7 @@ describe("ReportGenerator", () => {
       const markdownCall = (deps.writeFile as ReturnType<typeof vi.fn>).mock.calls.find(
         (c: [string, string]) => c[0].endsWith(".md")
       )!;
+
       const content = markdownCall[1];
       const firstPos = content.indexOf("First in file");
       const secondPos = content.indexOf("Second in file");
@@ -646,6 +688,7 @@ describe("ReportGenerator", () => {
     it("uses first matching rule", async () => {
       // Arrange
       const deps = createMockDeps();
+
       const generator = new ReportGenerator(
         {
           formats: ["markdown"],
@@ -667,6 +710,7 @@ describe("ReportGenerator", () => {
           stubs.rawTestCase({ sourceFile: "src/Button.stories.test.ts" }),
         ],
       });
+
       const run = canonicalizeRun(rawRun);
 
       // Act
@@ -681,6 +725,7 @@ describe("ReportGenerator", () => {
     it("matches glob patterns correctly", async () => {
       // Arrange
       const deps = createMockDeps();
+
       const generator = new ReportGenerator(
         {
           formats: ["markdown"],
@@ -702,6 +747,7 @@ describe("ReportGenerator", () => {
           stubs.rawTestCase({ sourceFile: "src/utils/helper.test.ts" }),
         ],
       });
+
       const run = canonicalizeRun(rawRun);
 
       // Act
@@ -716,6 +762,7 @@ describe("ReportGenerator", () => {
     it("warns when rule sets both adjacent style and outputDir", async () => {
       // Arrange
       const deps = createMockDeps();
+
       const generator = new ReportGenerator(
         {
           formats: ["markdown"],
@@ -739,6 +786,7 @@ describe("ReportGenerator", () => {
       const rawRun = stubs.rawRun({
         testCases: [stubs.rawTestCase({ sourceFile: "src/test.test.ts" })],
       });
+
       const run = canonicalizeRun(rawRun);
 
       // Act
@@ -755,6 +803,7 @@ describe("ReportGenerator", () => {
     it("normalizes Windows paths to posix", async () => {
       // Arrange
       const deps = createMockDeps();
+
       const generator = new ReportGenerator(
         {
           formats: ["markdown"],
@@ -771,6 +820,7 @@ describe("ReportGenerator", () => {
           stubs.rawTestCase({ sourceFile: "src\\auth\\login.test.ts" }),
         ],
       });
+
       const run = canonicalizeRun(rawRun);
 
       // Act
@@ -786,6 +836,7 @@ describe("ReportGenerator", () => {
     it("strips test extensions when generating colocated names", async () => {
       // Arrange
       const deps = createMockDeps();
+
       const generator = new ReportGenerator(
         {
           formats: ["markdown"],
@@ -840,7 +891,7 @@ describe("ReportGenerator", () => {
 describe("createReportGenerator factory", () => {
   it("creates a generator with injected dependencies", async () => {
     // This test verifies the factory function works
-    // eslint-disable-next-line no-restricted-syntax -- loads the built entry the way a consumer would, which is what this test is about
+    // oxlint-disable-next-line stories/no-dynamic-import -- loads the built entry the way a consumer would, which is what this test is about
     const { createReportGenerator, canonicalizeRun } = await import("../src/index.js");
 
     const mockWriteFile = vi.fn().mockResolvedValue(undefined);
@@ -866,6 +917,7 @@ describe("createReportGenerator factory", () => {
   describe("tag filtering", () => {
     it("filters test cases by includeTags", async () => {
       const deps = createMockDeps();
+
       const generator = new ReportGenerator(
         {
           formats: ["markdown"],
@@ -889,6 +941,7 @@ describe("createReportGenerator factory", () => {
           }),
         ],
       });
+
       const run = canonicalizeRun(rawRun);
 
       await generator.generate(run);
@@ -896,15 +949,18 @@ describe("createReportGenerator factory", () => {
       expect(deps.logger.warn).toHaveBeenCalledWith(
         expect.stringContaining("Filtered 1 test case(s) by include/exclude tags (1 included)")
       );
+
       const markdownCall = (deps.writeFile as ReturnType<typeof vi.fn>).mock.calls.find(
         (c: [string, string]) => c[0].endsWith(".md")
       );
+
       expect(markdownCall![1]).toContain("Login test");
       expect(markdownCall![1]).not.toContain("Stats test");
     });
 
     it("filters test cases by excludeTags", async () => {
       const deps = createMockDeps();
+
       const generator = new ReportGenerator(
         {
           formats: ["markdown"],
@@ -928,6 +984,7 @@ describe("createReportGenerator factory", () => {
           }),
         ],
       });
+
       const run = canonicalizeRun(rawRun);
 
       await generator.generate(run);
@@ -935,15 +992,18 @@ describe("createReportGenerator factory", () => {
       expect(deps.logger.warn).toHaveBeenCalledWith(
         expect.stringContaining("Filtered 1 test case(s) by include/exclude tags (1 included)")
       );
+
       const markdownCall = (deps.writeFile as ReturnType<typeof vi.fn>).mock.calls.find(
         (c: [string, string]) => c[0].endsWith(".md")
       );
+
       expect(markdownCall![1]).toContain("Login test");
       expect(markdownCall![1]).not.toContain("Draft test");
     });
 
     it("excludeTags wins over includeTags", async () => {
       const deps = createMockDeps();
+
       const generator = new ReportGenerator(
         {
           formats: ["markdown"],
@@ -968,6 +1028,7 @@ describe("createReportGenerator factory", () => {
           }),
         ],
       });
+
       const run = canonicalizeRun(rawRun);
 
       await generator.generate(run);
@@ -975,12 +1036,14 @@ describe("createReportGenerator factory", () => {
       const markdownCall = (deps.writeFile as ReturnType<typeof vi.fn>).mock.calls.find(
         (c: [string, string]) => c[0].endsWith(".md")
       );
+
       expect(markdownCall![1]).toContain("Stable smoke");
       expect(markdownCall![1]).not.toContain("Flaky smoke");
     });
 
     it("does not filter when tags are empty", async () => {
       const deps = createMockDeps();
+
       const generator = new ReportGenerator(
         {
           formats: ["markdown"],
@@ -999,15 +1062,18 @@ describe("createReportGenerator factory", () => {
           stubs.rawTestCase({ sourceFile: "src/b.test.ts" }),
         ],
       });
+
       const run = canonicalizeRun(rawRun);
 
       await generator.generate(run);
 
       // No warning about tag filtering
       const warnCalls = (deps.logger.warn as ReturnType<typeof vi.fn>).mock.calls;
+
       const tagFilterWarns = warnCalls.filter(
         (c: [string]) => c[0].includes("include/exclude tags")
       );
+
       expect(tagFilterWarns).toHaveLength(0);
     });
   });
@@ -1067,6 +1133,7 @@ describe("ReportGenerator history embedding", () => {
   it("omits the history script when no store is configured", async () => {
     const deps = createMockDeps();
     const run = canonicalizeRun(stubs.rawRun());
+
     const generator = new ReportGenerator(
       { formats: ["html"], outputDir: "reports", outputName: "index" },
       deps

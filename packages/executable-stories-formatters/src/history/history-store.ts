@@ -24,15 +24,18 @@ function emptyStore(): HistoryStore {
 
 export function loadHistory(args: LoadHistoryArgs, deps: LoadHistoryDeps): HistoryStore {
   const content = deps.readFile(args.filePath);
+
   if (content === undefined) {
     return emptyStore();
   }
 
   let parsed: unknown;
+
   try {
     parsed = JSON.parse(content);
   } catch {
     deps.logger.warn(`Failed to parse history file: ${args.filePath}`);
+
     return emptyStore();
   }
 
@@ -44,14 +47,17 @@ export function loadHistory(args: LoadHistoryArgs, deps: LoadHistoryDeps): Histo
     deps.logger.warn(
       `Unknown history version in ${args.filePath}, expected version 1`,
     );
+
     return emptyStore();
   }
 
   const obj = parsed as Record<string, unknown>;
+
   if (typeof obj.tests !== "object" || obj.tests === null || Array.isArray(obj.tests)) {
     deps.logger.warn(
       `Malformed history store in ${args.filePath}: tests must be a non-null object`,
     );
+
     return emptyStore();
   }
 
@@ -105,13 +111,16 @@ export function updateHistory(args: UpdateHistoryArgs): HistoryStore {
     };
 
     const existing = newTests[tc.id];
+
     if (existing) {
       const updatedEntries = [...existing.entries, entry];
+
       // Trim per-test entries to maxRuns (keep latest)
       const trimmed =
         updatedEntries.length > maxRuns
           ? updatedEntries.slice(updatedEntries.length - maxRuns)
           : updatedEntries;
+
       newTests[tc.id] = {
         ...existing,
         testName: tc.story.scenario,

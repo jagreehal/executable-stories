@@ -57,6 +57,7 @@ describe("summarizeStateChanges", () => {
       { path: "coupon", kind: "added", after: "SAVE10" },
       { path: "giftWrap", kind: "removed", before: true },
     ]);
+
     expect(lines).toEqual(['items[0].qty: 1 → 2', '+ coupon: "SAVE10"', "− giftWrap"]);
   });
 

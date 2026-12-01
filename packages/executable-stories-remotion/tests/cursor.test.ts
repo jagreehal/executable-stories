@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { cursorAt, touchAt } from '../src/cursor.js';
 
 const size = { width: 1280, height: 720 };
+
 const clicks = [
   { t: 1000, x: 100, y: 50 },
   { t: 1300, x: 140, y: 60 },
@@ -104,6 +105,7 @@ describe('touchAt rapid taps', () => {
       { t: 1000, x: 10, y: 10, kind: 'click' as const, touch: true },
       { t: 1100, x: 100, y: 100, kind: 'click' as const, touch: true },
     ];
+
     expect(touchAt(taps, 1000)).toMatchObject({ x: 10, y: 10, press: 1 });
     expect(touchAt(taps, 1050)).toMatchObject({ x: 10, y: 10 });
     expect(touchAt(taps, 1100)).toMatchObject({ x: 100, y: 100, press: 1 });
@@ -116,6 +118,7 @@ describe('touchAt rapid taps', () => {
       { t: 1000, x: 10, y: 10, kind: 'click' as const, touch: true },
       { t: 1200, x: 300, y: 400, kind: 'click' as const, touch: true },
     ];
+
     expect(touchAt(taps, 1050)).toMatchObject({ x: 10, y: 10 });
     expect(touchAt(taps, 1200)).toMatchObject({ x: 300, y: 400, press: 1 });
     expect(touchAt(taps, 1400)).toMatchObject({ x: 300, y: 400 });

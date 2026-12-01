@@ -43,6 +43,7 @@ describe("Markdown Formatter", () => {
     story.init(task);
 
     story.given("a scenario with note, code, and table docs on a step");
+
     const raw = createRawRun({
       testCases: [
         createTestCase({
@@ -74,6 +75,7 @@ describe("Markdown Formatter", () => {
         }),
       ],
     });
+
     const run = canonicalizeRun(raw);
 
     story.when("formatted as markdown");

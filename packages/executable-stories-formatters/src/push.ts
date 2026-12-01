@@ -22,6 +22,7 @@ import type { ReviewJson } from "./types/review";
 const EXIT_SUCCESS = 0;
 const EXIT_PUSH_FAILED = 1;
 const EXIT_USAGE = 4;
+
 /** Same code `check` uses for "your tests said no": the gate blocked. */
 const EXIT_GATE_BLOCKED = 5;
 
@@ -79,12 +80,12 @@ Exit codes: 0 pushed, 1 push rejected/failed, 4 usage error, 5 gate blocked.`;
 export interface PushDeps {
   readFile: (filePath: string) => string;
   /** Entry names in a directory, or undefined when the path is not one. */
-  listDir: (dirPath: string) => string[] | undefined;
+  listDir: (dirPath: string) => Array<string> | undefined;
   appendFile: (filePath: string, text: string) => void;
   writeFile: (filePath: string, text: string) => void;
   fetchFn: typeof fetch;
   /** Run a git command, returning trimmed stdout or undefined on failure. */
-  git: (args: string[]) => string | undefined;
+  git: (args: Array<string>) => string | undefined;
   env: Record<string, string | undefined>;
   log: (message: string) => void;
   error: (message: string) => void;
@@ -124,7 +125,7 @@ function foreignQuery(input: {
   repo: string;
   branch: string | undefined;
   gitSha: string | undefined;
-  changedFiles: string[];
+  changedFiles: Array<string>;
   baseSha: string | undefined;
   prNumber: number | undefined;
   prUrl: string | undefined;
@@ -133,15 +134,43 @@ function foreignQuery(input: {
   description: string | undefined;
 }): string {
   const query = new URLSearchParams({ repo: input.repo });
-  if (input.branch) query.set("branch", input.branch);
-  if (input.gitSha) query.set("sha", input.gitSha);
-  if (input.changedFiles.length > 0) query.set("changedFiles", input.changedFiles.join(","));
-  if (input.baseSha) query.set("baseSha", input.baseSha);
-  if (input.prNumber) query.set("prNumber", String(input.prNumber));
-  if (input.prUrl) query.set("prUrl", input.prUrl);
-  if (input.title) query.set("title", input.title);
-  if (input.environment) query.set("environment", input.environment);
-  if (input.description) query.set("description", input.description);
+
+  if (input.branch) {
+    query.set("branch", input.branch);
+  }
+
+  if (input.gitSha) {
+    query.set("sha", input.gitSha);
+  }
+
+  if (input.changedFiles.length > 0) {
+    query.set("changedFiles", input.changedFiles.join(","));
+  }
+
+  if (input.baseSha) {
+    query.set("baseSha", input.baseSha);
+  }
+
+  if (input.prNumber) {
+    query.set("prNumber", String(input.prNumber));
+  }
+
+  if (input.prUrl) {
+    query.set("prUrl", input.prUrl);
+  }
+
+  if (input.title) {
+    query.set("title", input.title);
+  }
+
+  if (input.environment) {
+    query.set("environment", input.environment);
+  }
+
+  if (input.description) {
+    query.set("description", input.description);
+  }
+
   return query.toString();
 }
 
@@ -153,13 +182,17 @@ function foreignQuery(input: {
  */
 function readInput(inputPath: string, deps: PushDeps): string {
   const entries = deps.listDir(inputPath);
-  if (!entries) return deps.readFile(inputPath);
+
+  if (!entries) {
+    return deps.readFile(inputPath);
+  }
 
   const results = entries
     .filter((name) => name.endsWith("-result.json"))
     .sort()
     .map((name) => {
       const file = path.join(inputPath, name);
+
       try {
         return JSON.parse(deps.readFile(file)) as unknown;
       } catch (err) {
@@ -168,12 +201,14 @@ function readInput(inputPath: string, deps: PushDeps): string {
         throw new Error(`${file} is not valid JSON`, { cause: err });
       }
     });
+
   if (results.length === 0) {
     // The caller prefixes the path, so this says what is wrong, not where.
     throw new Error(
       "no *-result.json files in it. Point push at an allure-results directory or at a run file.",
     );
   }
+
   return JSON.stringify(results);
 }
 
@@ -191,19 +226,26 @@ const CHANGED_FILES_QUERY_BUDGET = 4000;
  */
 const URL_BUDGET = 8000;
 
-function capForQuery(files: string[], deps: PushDeps): string[] {
-  const kept: string[] = [];
+function capForQuery(files: Array<string>, deps: PushDeps): Array<string> {
+  const kept: Array<string> = [];
   let used = 0;
+
   for (const file of files) {
     used += encodeURIComponent(file).length + 1;
-    if (used > CHANGED_FILES_QUERY_BUDGET) break;
+
+    if (used > CHANGED_FILES_QUERY_BUDGET) {
+      break;
+    }
+
     kept.push(file);
   }
+
   if (kept.length < files.length) {
     deps.error(
       `Warning: sending ${kept.length} of ${files.length} changed files; the rest would overflow the request URL.`,
     );
   }
+
   return kept;
 }
 
@@ -215,28 +257,47 @@ export type PushFormat = "story" | "junit" | "playwright" | "allure";
  */
 export function detectFormat(filePath: string, contents: string): PushFormat {
   const head = contents.trimStart();
-  if (head.startsWith("<")) return "junit";
-  if (filePath.toLowerCase().endsWith(".xml")) return "junit";
+
+  if (head.startsWith("<")) {
+    return "junit";
+  }
+
+  if (filePath.toLowerCase().endsWith(".xml")) {
+    return "junit";
+  }
+
   // An allure-results directory arrives as an array of result objects.
-  if (head.startsWith("[")) return "allure";
+  if (head.startsWith("[")) {
+    return "allure";
+  }
+
   try {
     const parsed: unknown = JSON.parse(head);
+
     if (typeof parsed === "object" && parsed !== null) {
       const node = parsed as Record<string, unknown>;
+
       // A StoryReport declares itself; Playwright's reporter has "suites" and
       // "config" and never a schemaVersion.
-      if (node.schemaVersion !== undefined) return "story";
-      if (Array.isArray(node.suites)) return "playwright";
+      if (node.schemaVersion !== undefined) {
+        return "story";
+      }
+
+      if (Array.isArray(node.suites)) {
+        return "playwright";
+      }
     }
   } catch {
     // Not JSON and not XML: let the story pipeline produce the real error.
   }
+
   return "story";
 }
 
 /** git@host:org/name.git or https://host/org/name(.git) -> "org/name". */
 export function repoSlugFromRemote(remoteUrl: string): string | undefined {
   const match = /(?:[:/])([^/:]+\/[^/:]+?)(?:\.git)?\/?$/.exec(remoteUrl.trim());
+
   return match?.[1];
 }
 
@@ -268,6 +329,7 @@ interface GithubEvent {
  */
 function githubContext(deps: PushDeps): GithubContext {
   const env = deps.env;
+
   const context: GithubContext = {
     repo: env.GITHUB_REPOSITORY,
     // GITHUB_HEAD_REF is the source branch on a pull_request event, where
@@ -277,6 +339,7 @@ function githubContext(deps: PushDeps): GithubContext {
   };
 
   let event: GithubEvent;
+
   try {
     event = JSON.parse(deps.readFile(env.GITHUB_EVENT_PATH ?? "")) as GithubEvent;
   } catch {
@@ -288,14 +351,17 @@ function githubContext(deps: PushDeps): GithubContext {
 
   // An all-zero `before` is a first push to a branch: there is no base.
   const baseSha = event.pull_request?.base?.sha ?? event.before;
+
   if (baseSha && !/^0+$/.test(baseSha)) {
     // git returns undefined only when the command failed, so an empty string
     // from `cat-file -e` means the object is present.
     if (deps.git(["cat-file", "-e", baseSha]) === undefined) {
       deps.git(["fetch", "--depth=1", "origin", baseSha]);
     }
+
     context.baseSha = baseSha;
   }
+
   return context;
 }
 
@@ -305,8 +371,11 @@ function githubContext(deps: PushDeps): GithubContext {
  */
 function summaryWriter(deps: PushDeps): (markdown: string) => void {
   const summaryPath = deps.env.GITHUB_STEP_SUMMARY;
+
   return (markdown) => {
-    if (summaryPath) deps.appendFile(summaryPath, `${markdown}\n`);
+    if (summaryPath) {
+      deps.appendFile(summaryPath, `${markdown}\n`);
+    }
   };
 }
 
@@ -330,9 +399,14 @@ const NO_COUNTS: RunCounts = { total: 0, passed: 0, failed: 0, skipped: 0, pendi
  */
 function runCounts(report: unknown): RunCounts {
   const summary = (report as { summary?: Record<string, unknown> } | undefined)?.summary;
-  if (!summary) return NO_COUNTS;
+
+  if (!summary) {
+    return NO_COUNTS;
+  }
+
   const read = (key: string) =>
     typeof summary[key] === "number" ? (summary[key] as number) : 0;
+
   return {
     total: read("total"),
     passed: read("passed"),
@@ -348,12 +422,13 @@ function cell(text: string): string {
 }
 
 export async function runPush(
-  rawArgs: string[],
+  rawArgs: Array<string>,
   depsOverride: Partial<PushDeps> = {},
 ): Promise<number> {
   const deps = { ...defaultDeps(), ...depsOverride };
 
   let parsed;
+
   try {
     parsed = parseArgs({
       args: rawArgs,
@@ -378,40 +453,49 @@ export async function runPush(
   } catch (err) {
     deps.error(err instanceof Error ? err.message : String(err));
     deps.error(HELP);
+
     return EXIT_USAGE;
   }
 
   if (parsed.values.help) {
     deps.log(HELP);
+
     return EXIT_SUCCESS;
   }
 
   const inputPath = parsed.positionals[0];
+
   if (!inputPath) {
     deps.error(
       "push needs a run file: executable-stories push <run.json|results.xml|allure-results/>",
     );
     deps.error(HELP);
+
     return EXIT_USAGE;
   }
 
   const key = parsed.values.key ?? deps.env.EXECUTABLE_STORIES_API_KEY;
+
   if (!key) {
     deps.error(
       "push needs an API key: pass --key or set EXECUTABLE_STORIES_API_KEY. Create one in your cloud instance's settings (Ingest key).",
     );
+
     return EXIT_USAGE;
   }
 
   let raw: string;
+
   try {
     raw = readInput(inputPath, deps);
   } catch (err) {
     deps.error(`Could not read ${inputPath}: ${err instanceof Error ? err.message : String(err)}`);
+
     return EXIT_USAGE;
   }
 
   const requested = parsed.values.format;
+
   if (
     requested !== undefined &&
     requested !== "auto" &&
@@ -421,8 +505,10 @@ export async function runPush(
     requested !== "allure"
   ) {
     deps.error(`Unknown --format "${requested}". Use auto, story, junit, playwright or allure.`);
+
     return EXIT_USAGE;
   }
+
   const format: PushFormat =
     requested === undefined || requested === "auto"
       ? detectFormat(inputPath, raw)
@@ -432,14 +518,18 @@ export async function runPush(
   // conversion rules live in one place rather than drifting between the
   // server and every version of this CLI in the wild.
   let report: unknown;
+
   if (format === "story") {
     let data: Record<string, unknown>;
+
     try {
       data = JSON.parse(raw) as Record<string, unknown>;
     } catch (err) {
       deps.error(`${inputPath} is not JSON: ${err instanceof Error ? err.message : String(err)}`);
+
       return EXIT_USAGE;
     }
+
     if (isStoryReport(data)) {
       report = data;
     } else {
@@ -449,6 +539,7 @@ export async function runPush(
         deps.error(
           `${inputPath} is neither a StoryReport v1 nor a convertible raw run: ${err instanceof Error ? err.message : String(err)}`,
         );
+
         return EXIT_USAGE;
       }
     }
@@ -462,14 +553,18 @@ export async function runPush(
     parsed.values.repo ??
     github.repo ??
     repoSlugFromRemote(deps.git(["config", "--get", "remote.origin.url"]) ?? "");
+
   if (!repo) {
     deps.error("Could not infer the repository slug from git. Pass --repo <org/name>.");
+
     return EXIT_USAGE;
   }
 
   const branch =
     parsed.values.branch ?? github.branch ?? deps.git(["rev-parse", "--abbrev-ref", "HEAD"]);
+
   const gitSha = parsed.values["git-sha"] ?? github.gitSha ?? deps.git(["rev-parse", "HEAD"]);
+
   const baseUrl =
     parsed.values.url ?? deps.env.EXECUTABLE_STORIES_URL ?? "https://app.executablestories.com";
 
@@ -477,9 +572,11 @@ export async function runPush(
   // --base wins; under Actions the event payload supplies one for free.
   const base = parsed.values.base;
   const baseSha = base ? deps.git(["rev-parse", base]) : github.baseSha;
+
   const changedFiles = baseSha
     ? (deps.git(["diff", "--name-only", `${baseSha}...HEAD`])?.split("\n").filter(Boolean) ?? [])
     : [];
+
   if (base && changedFiles.length === 0) {
     deps.error(`Warning: no changed files found against ${base}; pushing without change metadata.`);
   }
@@ -490,20 +587,24 @@ export async function runPush(
   // dance; anything else is the text itself.
   let description: string | undefined;
   const descriptionArg = parsed.values.description;
+
   if (descriptionArg !== undefined) {
     if (descriptionArg.startsWith("@")) {
       const file = descriptionArg.slice(1);
+
       try {
         description = deps.readFile(file);
       } catch (err) {
         deps.error(
           `Could not read --description file ${file}: ${err instanceof Error ? err.message : String(err)}`,
         );
+
         return EXIT_USAGE;
       }
     } else {
       description = descriptionArg;
     }
+
     description = description.trim() || undefined;
   }
 
@@ -530,10 +631,12 @@ export async function runPush(
           })}`,
           baseUrl,
         );
+
   if (foreignUrl && foreignUrl.href.length > URL_BUDGET) {
     deps.error(
       `A ${format} push carries its metadata in the URL, and this one encodes to ${foreignUrl.href.length} characters (limit ${URL_BUDGET}). Shorten --description, or convert the run to a StoryReport first (executable-stories format … --format story-report-json).`,
     );
+
     return EXIT_USAGE;
   }
 
@@ -555,6 +658,7 @@ export async function runPush(
   });
 
   let response: Response;
+
   try {
     response =
       format === "story"
@@ -590,6 +694,7 @@ export async function runPush(
           });
   } catch (err) {
     deps.error(`Could not reach ${baseUrl}: ${err instanceof Error ? err.message : String(err)}`);
+
     // --force covers the wire, not the verdict: a CI job that fails because
     // the reporting endpoint blinked teaches people to stop reporting. The
     // gate still runs — a release blocked against this sha was blocked before
@@ -601,22 +706,26 @@ export async function runPush(
   // streams. Reading it outside the try would throw past --force and past the
   // gate, turning a wire problem into an unhandled rejection.
   let body: string;
+
   try {
     body = await response.text();
   } catch (err) {
     deps.error(
       `Could not read the response from ${baseUrl}: ${err instanceof Error ? err.message : String(err)}`,
     );
+
     return forced ? await gateIfRequested(gateArgs(), deps) : EXIT_PUSH_FAILED;
   }
 
   if (!response.ok) {
     const retryAfter = response.headers.get("Retry-After");
     deps.error(`Push rejected: HTTP ${response.status}${retryAfter ? ` (retry after ${retryAfter}s)` : ""}: ${body.slice(0, 500)}`);
+
     return forced ? await gateIfRequested(gateArgs(), deps) : EXIT_PUSH_FAILED;
   }
 
   let result: PushResponse = {};
+
   try {
     result = JSON.parse(body) as PushResponse;
   } catch {
@@ -638,7 +747,11 @@ export async function runPush(
 
   const runId = String(result.runId ?? "");
   deps.log(runId ? `Pushed run ${runId} (${repo}${branch ? `@${branch}` : ""})` : "Pushed run.");
-  if (result.url) deps.log(result.url);
+
+  if (result.url) {
+    deps.log(result.url);
+  }
+
   summary(
     result.url
       ? `### Executable Stories\n\n[View this run](${result.url})`
@@ -655,13 +768,17 @@ export async function runPush(
   // is the whole point of sending a base commit: otherwise the answer dies on
   // the wire and the CI log says nothing useful.
   const recommendations = result.recommendations ?? [];
+
   if (recommendations.length > 0) {
     deps.log(`\nRecommended scope for this change (${recommendations.length}):`);
+
     for (const item of recommendations) {
       deps.log(`  [${item.confidence}] ${item.title} — ${item.reason}`);
     }
+
     summary(`\n**Recommended scope for this change (${recommendations.length})**\n`);
     summary("| Confidence | Case | Why |\n| --- | --- | --- |");
+
     for (const item of recommendations) {
       summary(`| ${cell(item.confidence)} | ${cell(item.title)} | ${cell(item.reason)} |`);
     }
@@ -673,13 +790,13 @@ export async function runPush(
 interface PushResponse {
   runId?: string;
   url?: string;
-  recommendations?: { title: string; confidence: string; reason: string }[];
+  recommendations?: Array<{ title: string; confidence: string; reason: string }>;
 }
 
 interface GateResponse {
   status?: "clear" | "blocked" | "no-release";
-  blocking?: string[];
-  warnings?: string[];
+  blocking?: Array<string>;
+  warnings?: Array<string>;
   release?: { name?: string };
 }
 
@@ -704,14 +821,20 @@ async function gateIfRequested(
   },
   deps: PushDeps,
 ): Promise<number> {
-  if (!args.wanted) return EXIT_SUCCESS;
+  if (!args.wanted) {
+    return EXIT_SUCCESS;
+  }
+
   if (!args.gitSha) {
     // A missing sha is the caller's mistake, not the network's, so --force
     // does not cover it.
     deps.error("--gate needs a commit sha: pass --git-sha or run inside a git repository.");
+
     return EXIT_USAGE;
   }
+
   const code = await runGate({ ...args, gitSha: args.gitSha }, deps);
+
   return args.forced && code !== EXIT_GATE_BLOCKED ? EXIT_SUCCESS : code;
 }
 
@@ -739,6 +862,7 @@ function gateReviewJson(
   const where = context.gitSha
     ? `${context.repo}@${context.gitSha.slice(0, 12)}`
     : context.repo;
+
   const evidence = [`organisation release policy, evaluated for ${where}`];
 
   const findings = gate === undefined ? [] : [
@@ -798,6 +922,7 @@ function gateReviewJson(
     ...(context.runUrl ? { reportUrl: context.runUrl } : {}),
     ...(gateStatus ? { gate: gateStatus } : {}),
   };
+
   return `${JSON.stringify(review, null, 2)}\n`;
 }
 
@@ -813,7 +938,10 @@ function writeReviewJson(
   },
   deps: PushDeps,
 ): void {
-  if (!target) return;
+  if (!target) {
+    return;
+  }
+
   try {
     deps.writeFile(target, gateReviewJson(gate, context));
   } catch (err) {
@@ -847,68 +975,90 @@ async function runGate(
   deps: PushDeps,
 ): Promise<number> {
   const summary = summaryWriter(deps);
+
   // Written on every verdict this function reaches, so a CI surface never has
   // to distinguish "the gate said nothing" from "the gate was never asked".
   const writeGateJson = (gate: GateResponse) =>
     writeReviewJson(reviewJson, gate, { repo, gitSha, runUrl, counts }, deps);
+
   const query = `repo=${encodeURIComponent(repo)}&sha=${encodeURIComponent(gitSha)}`;
   let response: Response;
+
   try {
     response = await deps.fetchFn(new URL(`/api/v1/releases/gate?${query}`, baseUrl), {
       headers: { Authorization: `Bearer ${key}` },
     });
   } catch (err) {
     deps.error(`Could not reach the gate: ${err instanceof Error ? err.message : String(err)}`);
+
     return EXIT_PUSH_FAILED;
   }
 
   // Same reset-mid-body case as the push: the gate's caller maps this to 0
   // under --force and to a failure without it, which is what a wire error is.
   let body: string;
+
   try {
     body = await response.text();
   } catch (err) {
     deps.error(`Could not read the gate response: ${err instanceof Error ? err.message : String(err)}`);
+
     return EXIT_PUSH_FAILED;
   }
 
   if (!response.ok) {
     deps.error(`Gate check failed: HTTP ${response.status}: ${body.slice(0, 500)}`);
+
     return EXIT_PUSH_FAILED;
   }
 
   let gate: GateResponse;
+
   try {
     gate = JSON.parse(body) as GateResponse;
   } catch {
     deps.error(`Gate returned a non-JSON body: ${body.slice(0, 200)}`);
+
     return EXIT_PUSH_FAILED;
   }
 
-  for (const warning of gate.warnings ?? []) deps.log(`  warning: ${warning}`);
+  for (const warning of gate.warnings ?? []) {
+    deps.log(`  warning: ${warning}`);
+  }
 
   const commit = `${repo}@${gitSha.slice(0, 12)}`;
+
   if (gate.status === "no-release") {
     deps.log(`\nNo release recorded for ${commit} — nothing to gate on.`);
     summary("\n**Release gate: no release recorded for this commit**");
     writeGateJson(gate);
+
     return EXIT_SUCCESS;
   }
+
   if (gate.status === "blocked") {
     deps.error(`\nRelease gate: BLOCKED for ${commit}`);
     summary("\n**Release gate: blocked**\n");
+
     for (const reason of gate.blocking ?? []) {
       deps.error(`  - ${reason}`);
       summary(`- ${reason}`);
+
       // An annotation puts the reason on the PR's Files/Checks view, where a
       // reviewer sees it without opening the job log.
-      if (onActions) deps.error(`::error::Release gate: ${reason}`);
+      if (onActions) {
+        deps.error(`::error::Release gate: ${reason}`);
+      }
     }
+
     writeGateJson(gate);
+
     return EXIT_GATE_BLOCKED;
   }
+
   deps.log(`\nRelease gate: clear for ${commit}`);
   summary("\n**Release gate: clear**");
   writeGateJson(gate);
+
   return EXIT_SUCCESS;
 }

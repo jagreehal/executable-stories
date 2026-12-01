@@ -22,7 +22,7 @@ export interface CodeDiffSidecarAnnotation {
   /** Explanatory prose (plain text — rendered verbatim). */
   text: string;
   label?: string;
-  scenarioIds?: string[];
+  scenarioIds?: Array<string>;
 }
 
 /** The sidecar document (JSON). The patch itself is supplied separately. */
@@ -33,7 +33,7 @@ export interface CodeDiffSidecar {
   baseLabel?: string;
   headLabel?: string;
   /** Ordered by concept, not Git file order. */
-  annotations: CodeDiffSidecarAnnotation[];
+  annotations: Array<CodeDiffSidecarAnnotation>;
 }
 
 /** Locate the changed lines containing `match` in the file's hunks. */
@@ -49,6 +49,7 @@ function locateMatches(
       }
     });
   });
+
   return out;
 }
 
@@ -56,7 +57,11 @@ function locateMatches(
 function runStart(file: FileDiff, hunkIndex: number, lineIndex: number): number {
   const lines = file.hunks[hunkIndex].lines;
   let start = lineIndex;
-  while (start > 0 && lines[start - 1].kind !== "context") start--;
+
+  while (start > 0 && lines[start - 1].kind !== "context") {
+    start--;
+  }
+
   return start;
 }
 
@@ -69,10 +74,10 @@ function runStart(file: FileDiff, hunkIndex: number, lineIndex: number): number 
 export function assembleCodeDiff(args: {
   sidecar: CodeDiffSidecar;
   patch: string;
-}): { input: CodeDiffInput; warnings: string[] } {
+}): { input: CodeDiffInput; warnings: Array<string> } {
   const { sidecar, patch } = args;
   const files = parseUnifiedDiff(patch);
-  const warnings: string[] = [];
+  const warnings: Array<string> = [];
 
   if (sidecar.patchUrl !== undefined && !sidecar.patchUrl.startsWith("https://")) {
     warnings.push(
@@ -80,25 +85,29 @@ export function assembleCodeDiff(args: {
     );
   }
 
-  const annotations: CodeDiffAnnotationInput[] = sidecar.annotations.map(
+  const annotations: Array<CodeDiffAnnotationInput> = sidecar.annotations.map(
     (entry) => {
       const base = {
         text: entry.text,
         label: entry.label,
         scenarioIds: entry.scenarioIds,
       };
+
       const file = files.find(
         (f) => f.newPath === entry.file || f.oldPath === entry.file
       );
+
       const matches = file ? locateMatches(file, entry.match) : [];
 
       if (file && matches.length === 1) {
         const { hunkIndex, lineIndex } = matches[0];
+
         const anchor = createAnchor({
           file,
           hunkIndex,
           lineIndex: runStart(file, hunkIndex, lineIndex),
         });
+
         return { ...base, anchor };
       }
 
@@ -109,6 +118,7 @@ export function assembleCodeDiff(args: {
             ? `annotation "${entry.label ?? entry.match}": no changed line in "${entry.file}" contains "${entry.match}"`
             : `annotation "${entry.label ?? entry.match}": "${entry.match}" matches ${matches.length} changed lines in "${entry.file}" — make it unique`
       );
+
       return {
         ...base,
         unresolved: (file && matches.length > 1 ? "ambiguous" : "orphaned") as

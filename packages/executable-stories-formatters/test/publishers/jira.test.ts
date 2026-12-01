@@ -31,8 +31,9 @@ function mockFetch(
       body: unknown;
     };
   }>,
-): { fetch: FetchFn; requests: CapturedRequest[] } {
-  const requests: CapturedRequest[] = [];
+): { fetch: FetchFn; requests: Array<CapturedRequest> } {
+  const requests: Array<CapturedRequest> = [];
+
   const fetch: FetchFn = async (url, init) => {
     const req: CapturedRequest = {
       url,
@@ -40,8 +41,10 @@ function mockFetch(
       headers: init.headers,
       body: init.body,
     };
+
     requests.push(req);
     const handler = handlers.find((h) => h.match(req));
+
     if (!handler) {
       return {
         ok: false,
@@ -51,7 +54,9 @@ function mockFetch(
         json: async () => ({}),
       };
     }
+
     const bodyStr = JSON.stringify(handler.response.body);
+
     return {
       ok: handler.response.ok,
       status: handler.response.status,
@@ -60,6 +65,7 @@ function mockFetch(
       json: async () => handler.response.body,
     };
   };
+
   return { fetch, requests };
 }
 
@@ -274,6 +280,7 @@ describe("publishJiraIssue", () => {
       const expected = `Basic ${Buffer.from(
         "jag@example.com:jira-token",
       ).toString("base64")}`;
+
       expect(requests[0].headers.Authorization).toBe(expected);
       expect(requests[0].headers["Content-Type"]).toBe("application/json");
     });

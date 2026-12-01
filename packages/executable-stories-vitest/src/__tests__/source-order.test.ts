@@ -71,7 +71,7 @@ describe("sourceOrder relative ordering", () => {
   /**
    * Test that sourceOrder values are monotonically increasing within a file.
    */
-  const collectedOrders: number[] = [];
+  const collectedOrders: Array<number> = [];
 
   it("collect order A", ({ task }) => {
     story.init(task);

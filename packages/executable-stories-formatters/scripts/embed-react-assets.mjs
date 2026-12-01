@@ -25,6 +25,7 @@ const css = readFileSync(
   require.resolve("executable-stories-react/tailwind.css"),
   "utf8",
 );
+
 const island = readFileSync(
   require.resolve("executable-stories-react/report-island.js"),
   "utf8",
@@ -39,16 +40,19 @@ export const reactIslandScript = ${JSON.stringify(island)};
 `;
 
 mkdirSync(dirname(outFile), { recursive: true });
+
 writeFileSync(outFile, contents, "utf8");
 
 // The --sound WAVs, for the same reason: the bun binary has no assets folder beside it.
 const soundsDir = join(here, "..", "assets", "sounds");
+
 const sounds = Object.fromEntries(
   readdirSync(soundsDir)
     .filter((f) => f.endsWith(".wav"))
     .sort()
     .map((f) => [f, readFileSync(join(soundsDir, f)).toString("base64")]),
 );
+
 writeFileSync(
   join(dirname(outFile), "sounds.ts"),
   `/* eslint-disable */

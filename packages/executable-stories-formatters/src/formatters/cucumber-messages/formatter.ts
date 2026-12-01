@@ -45,8 +45,8 @@ export class CucumberMessagesFormatter {
   /**
    * Format a TestRunResult into an array of Envelope objects.
    */
-  format(run: TestRunResult): Envelope[] {
-    const envelopes: Envelope[] = [];
+  format(run: TestRunResult): Array<Envelope> {
+    const envelopes: Array<Envelope> = [];
     const salt = this.options.idSalt;
 
     // 1. Meta envelope
@@ -56,7 +56,7 @@ export class CucumberMessagesFormatter {
     const grouped = this.groupBySourceFile(run.testCases);
 
     // 2. Source + GherkinDocument + Pickle envelopes (definition phase)
-    const allPickleEnvelopes: Envelope[] = [];
+    const allPickleEnvelopes: Array<Envelope> = [];
 
     for (const [uri, testCases] of grouped) {
       const synthesized = synthesizeFeature(uri, testCases);
@@ -64,6 +64,7 @@ export class CucumberMessagesFormatter {
       if (this.options.includeSynthetics) {
         const { sourceEnvelope, gherkinDocumentEnvelope } =
           buildGherkinDocumentEnvelopes(uri, testCases, synthesized, salt);
+
         envelopes.push(sourceEnvelope);
         envelopes.push(gherkinDocumentEnvelope);
       }
@@ -86,6 +87,7 @@ export class CucumberMessagesFormatter {
           tc,
           salt
         );
+
         envelopes.push(...executionEnvelopes);
       }
     }
@@ -101,6 +103,7 @@ export class CucumberMessagesFormatter {
    */
   formatToString(run: TestRunResult): string {
     const envelopes = this.format(run);
+
     return envelopes.map((e) => JSON.stringify(e)).join("\n") + "\n";
   }
 
@@ -134,18 +137,21 @@ export class CucumberMessagesFormatter {
    * Group test cases by source file, preserving order.
    */
   private groupBySourceFile(
-    testCases: TestCaseResult[]
-  ): Map<string, TestCaseResult[]> {
-    const grouped = new Map<string, TestCaseResult[]>();
+    testCases: Array<TestCaseResult>
+  ): Map<string, Array<TestCaseResult>> {
+    const grouped = new Map<string, Array<TestCaseResult>>();
+
     for (const tc of testCases) {
       const uri = tc.sourceFile;
       const existing = grouped.get(uri);
+
       if (existing) {
         existing.push(tc);
       } else {
         grouped.set(uri, [tc]);
       }
     }
+
     return grouped;
   }
 }

@@ -27,12 +27,16 @@ const STEP_GLYPH_COLOR: Record<string, string> = {
 };
 
 export function ReportSteps({ scenario }: ReportStepsProps) {
-  if (scenario.steps.length === 0) return null;
+  if (scenario.steps.length === 0) {
+    return null;
+  }
+
   const unasserted = new Set(
     assertionState(scenario.steps) === 'unasserted'
       ? assertiveSteps(scenario.steps).map((step) => step.id)
       : [],
   );
+
   return (
     <ol data-slot="steps" className="flex flex-col">
       {scenario.steps.map((step) => (
@@ -57,6 +61,7 @@ export function ReportStepItem({
   // indented with a muted keyword, matching the report's `.step.continuation`.
   const kw = step.keyword.toLowerCase();
   const continuation = kw === 'and' || kw === 'but';
+
   return (
     <li
       id={step.id}

@@ -30,5 +30,6 @@ export function ReportRoot({
     }),
     [report, customRenderers, renderers],
   );
+
   return <ReportContext.Provider value={value}>{children}</ReportContext.Provider>;
 }

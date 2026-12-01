@@ -6,6 +6,7 @@ const meta: Meta<typeof Button> = {
   title: "UI/Button",
   component: Button,
 };
+
 export default meta;
 
 type Story = StoryObj<typeof Button>;
@@ -26,6 +27,7 @@ export const Variants: Story = {
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
+
     for (const variant of variants) {
       await expect(canvas.getByRole("button", { name: variant })).toBeVisible();
     }
@@ -45,6 +47,7 @@ export const Sizes: Story = {
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
+
     for (const size of sizes) {
       await expect(canvas.getByRole("button", { name: `Size ${size}` })).toBeVisible();
     }

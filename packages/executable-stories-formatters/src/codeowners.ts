@@ -12,18 +12,28 @@
 
 export interface CodeownersRule {
   pattern: string;
-  owners: string[];
+  owners: Array<string>;
 }
 
-export function parseCodeowners(text: string): CodeownersRule[] {
-  const rules: CodeownersRule[] = [];
+export function parseCodeowners(text: string): Array<CodeownersRule> {
+  const rules: Array<CodeownersRule> = [];
+
   for (const raw of text.split("\n")) {
     const line = raw.split("#")[0]!.trim();
-    if (line === "") continue;
+
+    if (line === "") {
+      continue;
+    }
+
     const [pattern, ...owners] = line.split(/\s+/);
-    if (!pattern || owners.length === 0) continue;
+
+    if (!pattern || owners.length === 0) {
+      continue;
+    }
+
     rules.push({ pattern, owners });
   }
+
   return rules;
 }
 
@@ -44,15 +54,20 @@ function toRegExp(pattern: string): RegExp {
 
   // A directory pattern owns everything under it; a file pattern owns itself.
   const tail = body.endsWith("/") ? ".*" : "(/.*)?";
+
   return new RegExp(`^${floating ? "(.*/)?" : ""}${globbed}${tail}$`);
 }
 
 /** Owners of a path — last matching rule wins, as git resolves CODEOWNERS. */
-export function ownersFor(rules: readonly CodeownersRule[], path: string): string[] {
+export function ownersFor(rules: ReadonlyArray<CodeownersRule>, path: string): Array<string> {
   const clean = path.replace(/^\.\//, "").replace(/^\//, "");
-  let owners: string[] = [];
+  let owners: Array<string> = [];
+
   for (const rule of rules) {
-    if (toRegExp(rule.pattern).test(clean)) owners = rule.owners;
+    if (toRegExp(rule.pattern).test(clean)) {
+      owners = rule.owners;
+    }
   }
+
   return owners;
 }

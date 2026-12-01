@@ -107,7 +107,7 @@ interface StoryContext {
   meta: StoryMeta;
   currentStep: StoryStep | null;
   stepCounter: number;
-  attachments: ScopedAttachment[];
+  attachments: Array<ScopedAttachment>;
   activeTimers: Map<number, TimerEntry>;
   timerCounter: number;
   fixtures?: Record<string, unknown>;
@@ -144,7 +144,10 @@ function readAssertionCount(): number | undefined {
         getState?: () => { assertionCalls?: number };
       }
     ).getState?.();
-    if (typeof state?.assertionCalls === 'number') return state.assertionCalls;
+
+    if (typeof state?.assertionCalls === 'number') {
+      return state.assertionCalls;
+    }
 
     // 1.62 removed it. Every assertion is still recorded as a step with
     // category 'expect', so the running total is the number of those.
@@ -156,11 +159,19 @@ function readAssertionCount(): number | undefined {
         _stepMap?: Map<unknown, { category?: string }>;
       }
     )._stepMap;
-    if (!stepMap) return undefined;
-    let assertions = 0;
-    for (const step of stepMap.values()) {
-      if (step.category === 'expect') assertions += 1;
+
+    if (!stepMap) {
+      return undefined;
     }
+
+    let assertions = 0;
+
+    for (const step of stepMap.values()) {
+      if (step.category === 'expect') {
+        assertions += 1;
+      }
+    }
+
     return assertions;
   } catch {
     return undefined;
@@ -169,9 +180,16 @@ function readAssertionCount(): number | undefined {
 
 /** Record how many assertions ran between `before` and now. */
 function recordAssertions(step: StoryStep, before: number | undefined): void {
-  if (before === undefined) return;
+  if (before === undefined) {
+    return;
+  }
+
   const after = readAssertionCount();
-  if (after === undefined || after < before) return;
+
+  if (after === undefined || after < before) {
+    return;
+  }
+
   step.assertions = after - before;
 }
 
@@ -184,12 +202,20 @@ function recordAssertions(step: StoryStep, before: number | undefined): void {
  */
 function flushPendingAssertions(): void {
   const ctx = activeContext;
-  if (!ctx) return;
+
+  if (!ctx) {
+    return;
+  }
+
   const step = ctx.pendingStep;
   const before = ctx.pendingFrom;
   ctx.pendingStep = null;
   ctx.pendingFrom = undefined;
-  if (!step) return;
+
+  if (!step) {
+    return;
+  }
+
   recordAssertions(step, before);
   syncAnnotationToTest();
 }
@@ -213,13 +239,18 @@ try {
  */
 function claimErrors(ctx: StoryContext, step: StoryStep | undefined): void {
   const count = activeTestInfo?.errors.length ?? ctx.errorsSeen;
-  if (count > ctx.errorsSeen && step) ctx.failedSteps.add(step);
+
+  if (count > ctx.errorsSeen && step) {
+    ctx.failedSteps.add(step);
+  }
+
   ctx.errorsSeen = count;
 }
 
 /** The last step, when it is a marker: the code after it is checking its claim. */
 function lastMarker(ctx: StoryContext): StoryStep | undefined {
   const last = ctx.meta.steps[ctx.meta.steps.length - 1];
+
   return last && !last.wrapped ? last : undefined;
 }
 
@@ -260,6 +291,7 @@ function getContext(): StoryContext {
       "story.init(testInfo) must be called first. Use: test('name', async ({ page }, testInfo) => { story.init(testInfo); ... });",
     );
   }
+
   return activeContext;
 }
 
@@ -268,28 +300,35 @@ function getContext(): StoryContext {
 // ============================================================================
 
 function normalizeTickets(
-  ticket: TicketInput | TicketInput[] | undefined,
-): NormalizedTicket[] | undefined {
-  if (!ticket) return undefined;
+  ticket: TicketInput | Array<TicketInput> | undefined,
+): Array<NormalizedTicket> | undefined {
+  if (!ticket) {
+    return undefined;
+  }
+
   const arr = Array.isArray(ticket) ? ticket : [ticket];
+
   return arr.map((t) => (typeof t === 'string' ? { id: t } : t));
 }
 
-function convertStoryDocsToEntries(docs: StoryDocs): DocEntry[] {
-  const entries: DocEntry[] = [];
+function convertStoryDocsToEntries(docs: StoryDocs): Array<DocEntry> {
+  const entries: Array<DocEntry> = [];
 
   if (docs.note) {
     entries.push({ kind: 'note', text: docs.note, phase: 'runtime' });
   }
+
   if (docs.tag) {
     const names = Array.isArray(docs.tag) ? docs.tag : [docs.tag];
     entries.push({ kind: 'tag', names, phase: 'runtime' });
   }
+
   if (docs.kv) {
     for (const [label, value] of Object.entries(docs.kv)) {
       entries.push({ kind: 'kv', label, value, phase: 'runtime' });
     }
   }
+
   if (docs.code) {
     entries.push({
       kind: 'code',
@@ -299,6 +338,7 @@ function convertStoryDocsToEntries(docs: StoryDocs): DocEntry[] {
       phase: 'runtime',
     });
   }
+
   if (docs.json) {
     entries.push({
       kind: 'code',
@@ -308,6 +348,7 @@ function convertStoryDocsToEntries(docs: StoryDocs): DocEntry[] {
       phase: 'runtime',
     });
   }
+
   if (docs.state) {
     warnIfStateLarge(docs.state.label, docs.state.value);
     entries.push({
@@ -317,6 +358,7 @@ function convertStoryDocsToEntries(docs: StoryDocs): DocEntry[] {
       phase: 'runtime',
     });
   }
+
   if (docs.table) {
     entries.push({
       kind: 'table',
@@ -326,6 +368,7 @@ function convertStoryDocsToEntries(docs: StoryDocs): DocEntry[] {
       phase: 'runtime',
     });
   }
+
   if (docs.link) {
     entries.push({
       kind: 'link',
@@ -334,6 +377,7 @@ function convertStoryDocsToEntries(docs: StoryDocs): DocEntry[] {
       phase: 'runtime',
     });
   }
+
   if (docs.section) {
     entries.push({
       kind: 'section',
@@ -342,6 +386,7 @@ function convertStoryDocsToEntries(docs: StoryDocs): DocEntry[] {
       phase: 'runtime',
     });
   }
+
   if (docs.mermaid) {
     entries.push({
       kind: 'mermaid',
@@ -350,6 +395,7 @@ function convertStoryDocsToEntries(docs: StoryDocs): DocEntry[] {
       phase: 'runtime',
     });
   }
+
   if (docs.screenshot) {
     if (docs.screenshot.page) {
       throw new Error(
@@ -359,11 +405,13 @@ function convertStoryDocsToEntries(docs: StoryDocs): DocEntry[] {
           'story.screenshot({ page, alt }) as its own statement instead.',
       );
     }
+
     if (!docs.screenshot.path) {
       throw new Error(
         'story docs screenshot requires a `path` (or use story.screenshot({ page }) instead).',
       );
     }
+
     entries.push({
       kind: 'screenshot',
       // Inline file bytes as a `data:` URI here too — this is the same
@@ -375,6 +423,7 @@ function convertStoryDocsToEntries(docs: StoryDocs): DocEntry[] {
       phase: 'runtime',
     });
   }
+
   if (docs.video) {
     entries.push({
       kind: 'video',
@@ -384,9 +433,11 @@ function convertStoryDocsToEntries(docs: StoryDocs): DocEntry[] {
       phase: 'runtime',
     });
   }
+
   if (docs.html) {
     entries.push(buildHtmlEntry(docs.html));
   }
+
   if (docs.custom) {
     entries.push({
       kind: 'custom',
@@ -418,6 +469,7 @@ function convertStoryDocsToEntries(docs: StoryDocs): DocEntry[] {
  */
 function buildHtmlEntry(options: HtmlOptions): DocEntry {
   let { path: htmlPath, content } = options;
+
   // Only inline when `path` is the lone source: that keeps an invalid
   // multi-source call (e.g. path + content) reaching the canonical validator
   // instead of being silently "fixed" by overwriting content from disk. Listing
@@ -438,6 +490,7 @@ function buildHtmlEntry(options: HtmlOptions): DocEntry {
       // keep the path — the formatter retries at format time
     }
   }
+
   return buildHtmlDocEntry({ ...options, path: htmlPath, content });
 }
 
@@ -464,19 +517,30 @@ const SCREENSHOT_MIME_BY_EXT: Record<string, string> = {
  * from the line that caused it — so warn immediately, at the call site.
  */
 function inlineScreenshotIfPossible(filePath: string): string {
-  if (/^(?:https?:|data:)/i.test(filePath)) return filePath;
+  if (/^(?:https?:|data:)/i.test(filePath)) {
+    return filePath;
+  }
+
   const ext = path.extname(filePath).slice(1).toLowerCase();
   const mime = SCREENSHOT_MIME_BY_EXT[ext];
-  if (!mime) return filePath;
+
+  if (!mime) {
+    return filePath;
+  }
+
   try {
     if (!fs.existsSync(filePath)) {
       warnScreenshotUnavailable(filePath);
+
       return filePath;
     }
+
     const buf = fs.readFileSync(filePath);
+
     return `data:${mime};base64,${buf.toString('base64')}`;
   } catch (err) {
     warnScreenshotUnavailable(filePath, err);
+
     return filePath;
   }
 }
@@ -484,6 +548,7 @@ function inlineScreenshotIfPossible(filePath: string): string {
 function warnScreenshotUnavailable(filePath: string, cause?: unknown): void {
   const causeMessage =
     cause instanceof Error ? cause.message : cause ? String(cause) : undefined;
+
   console.warn(
     `[executable-stories-playwright] story.screenshot(): could not read "${filePath}" — ` +
       'the report will show a "Screenshot unavailable" placeholder instead of the image. ' +
@@ -507,9 +572,18 @@ function warnScreenshotUnavailable(filePath: string, cause?: unknown): void {
  * `page.close()`).
  */
 function warnIfAbsoluteVideoPathMissing(filePath: string): void {
-  if (/^(?:https?:|data:)/i.test(filePath)) return;
-  if (!path.isAbsolute(filePath)) return;
-  if (fs.existsSync(filePath)) return;
+  if (/^(?:https?:|data:)/i.test(filePath)) {
+    return;
+  }
+
+  if (!path.isAbsolute(filePath)) {
+    return;
+  }
+
+  if (fs.existsSync(filePath)) {
+    return;
+  }
+
   console.warn(
     `[executable-stories-playwright] story.video(): "${filePath}" does not exist yet. ` +
       'Video bytes are never inlined, so this exact path must resolve to a real file by the time the ' +
@@ -524,6 +598,7 @@ function warnIfAbsoluteVideoPathMissing(filePath: string): void {
 function warnIfStateLarge(label: string | undefined, value: unknown): void {
   try {
     const len = JSON.stringify(value)?.length ?? 0;
+
     if (len > 100_000) {
       console.warn(
         `[executable-stories] state "${label ?? ''}" is ${Math.round(len / 1024)}KB — consider capturing a projection`,
@@ -534,19 +609,26 @@ function warnIfStateLarge(label: string | undefined, value: unknown): void {
   }
 }
 
-function attachDoc(entry: DocEntry, children?: DocEntry[]): DocEntry {
+function attachDoc(entry: DocEntry, children?: Array<DocEntry>): DocEntry {
   const ctx = getContext();
+
   if (children && children.length > 0) {
     entry.children = children;
     const childSet = new Set<DocEntry>(children);
-    const filterDocs = (docs: DocEntry[]) =>
+
+    const filterDocs = (docs: Array<DocEntry>) =>
       docs.filter((d) => !childSet.has(d));
+
     // Remove children from ALL containers (story-level + every step)
     ctx.meta.docs = filterDocs(ctx.meta.docs ?? []);
+
     for (const step of ctx.meta.steps) {
-      if (step.docs) step.docs = filterDocs(step.docs);
+      if (step.docs) {
+        step.docs = filterDocs(step.docs);
+      }
     }
   }
+
   if (ctx.currentStep) {
     ctx.currentStep.docs ??= [];
     ctx.currentStep.docs.push(entry);
@@ -554,7 +636,9 @@ function attachDoc(entry: DocEntry, children?: DocEntry[]): DocEntry {
     ctx.meta.docs ??= [];
     ctx.meta.docs.push(entry);
   }
+
   syncAnnotationToTest();
+
   return entry;
 }
 
@@ -567,12 +651,15 @@ function attachDoc(entry: DocEntry, children?: DocEntry[]): DocEntry {
  * Playwright's titlePath includes: [projectName, ...describeTitles, testTitle]
  * We want just the describe titles (excluding project and test name).
  */
-function extractSuitePath(testInfo: TestInfo): string[] | undefined {
+function extractSuitePath(testInfo: TestInfo): Array<string> | undefined {
   const titlePath = testInfo.titlePath;
+
   if (titlePath.length <= 2) {
     return undefined;
   }
+
   const suitePath = titlePath.slice(1, -1);
+
   return suitePath.length > 0 ? suitePath : undefined;
 }
 
@@ -582,7 +669,7 @@ function extractSuitePath(testInfo: TestInfo): string[] | undefined {
 
 function createStepMarker(keyword: StepKeyword) {
   function stepMarker(text: string, docs?: StoryDocs): void;
-  function stepMarker(text: string, children: DocEntry[]): void;
+  function stepMarker(text: string, children: Array<DocEntry>): void;
   function stepMarker<T>(
     text: string,
     body: (fixtures: PlaywrightFixtures, step?: TestStepInfo) => T,
@@ -590,7 +677,7 @@ function createStepMarker(keyword: StepKeyword) {
   function stepMarker<T>(
     text: string,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    docsOrBody?: StoryDocs | DocEntry[] | ((...args: any[]) => T),
+    docsOrBody?: StoryDocs | Array<DocEntry> | ((...args: Array<any>) => T),
   ): T | void {
     const ctx = getContext();
     const isCallback = typeof docsOrBody === 'function';
@@ -602,7 +689,8 @@ function createStepMarker(keyword: StepKeyword) {
         ? 'And'
         : keyword;
 
-    let stepDocs: DocEntry[] = [];
+    let stepDocs: Array<DocEntry> = [];
+
     if (!isCallback && !isChildrenArray && docsOrBody) {
       stepDocs = convertStoryDocsToEntries(docsOrBody as StoryDocs);
     }
@@ -622,37 +710,47 @@ function createStepMarker(keyword: StepKeyword) {
 
     ctx.meta.steps.push(step);
     ctx.currentStep = step;
+
     if (!isCallback) {
       ctx.pendingStep = step;
       ctx.pendingFrom = readAssertionCount();
     }
+
     syncAnnotationToTest();
 
     // Handle DocEntry[] children: attach as step docs and deduplicate from story-level
     if (isChildrenArray) {
-      const children = docsOrBody as DocEntry[];
+      const children = docsOrBody as Array<DocEntry>;
+
       if (children.length > 0) {
         const childSet = new Set<DocEntry>(children);
         // Deduplicate from story-level docs
         ctx.meta.docs = (ctx.meta.docs ?? []).filter((d) => !childSet.has(d));
+
         // Deduplicate from step docs of earlier steps
         for (const prevStep of ctx.meta.steps) {
           if (prevStep !== step && prevStep.docs) {
             prevStep.docs = prevStep.docs.filter((d) => !childSet.has(d));
           }
         }
+
         step.docs = [...(step.docs ?? []), ...children];
       }
+
       syncAnnotationToTest();
+
       return;
     }
 
-    if (!isCallback) return;
+    if (!isCallback) {
+      return;
+    }
 
     const body = docsOrBody as (
       fixtures?: PlaywrightFixtures,
       stepInfo?: TestStepInfo,
     ) => T;
+
     const label = `${step.keyword}: ${text}`;
     const start = performance.now();
     const assertionsBefore = readAssertionCount();
@@ -667,6 +765,7 @@ function createStepMarker(keyword: StepKeyword) {
       (isAsyncFunction(body) || body.length >= 2)
     ) {
       const fixtures = ctx.fixtures as Record<string, unknown>;
+
       const result = runStep(
         label,
         body as unknown as (
@@ -676,12 +775,14 @@ function createStepMarker(keyword: StepKeyword) {
         ) => Promise<any>,
         fixtures,
       );
+
       return result.then(
         (val: T) => {
           step.durationMs = performance.now() - start;
           claimErrors(ctx, step);
           recordAssertions(step, assertionsBefore);
           syncAnnotationToTest();
+
           return val;
         },
         (err: unknown) => {
@@ -700,6 +801,7 @@ function createStepMarker(keyword: StepKeyword) {
         ctx.fixtures !== undefined
           ? body(ctx.fixtures as PlaywrightFixtures)
           : body();
+
       if (result instanceof Promise) {
         return result.then(
           (val) => {
@@ -707,6 +809,7 @@ function createStepMarker(keyword: StepKeyword) {
             claimErrors(ctx, step);
             recordAssertions(step, assertionsBefore);
             syncAnnotationToTest();
+
             return val;
           },
           (err) => {
@@ -718,9 +821,11 @@ function createStepMarker(keyword: StepKeyword) {
           },
         ) as T;
       }
+
       step.durationMs = performance.now() - start;
       claimErrors(ctx, step);
       syncAnnotationToTest();
+
       return result;
     } catch (err) {
       step.durationMs = performance.now() - start;
@@ -729,6 +834,7 @@ function createStepMarker(keyword: StepKeyword) {
       throw err;
     }
   }
+
   return stepMarker;
 }
 
@@ -787,7 +893,9 @@ function init(
   // OTel bridge: detect active span, flow data bidirectionally
   const traceUrlTemplate =
     options?.traceUrlTemplate ?? process.env.OTEL_TRACE_URL_TEMPLATE;
+
   const otelCtx = tryGetActiveOtelContext();
+
   if (otelCtx) {
     // OTel -> Story: capture traceId + docs from the active span.
     applyTraceToMeta(meta, otelCtx.traceId, otelCtx.spanId, traceUrlTemplate);
@@ -799,17 +907,23 @@ function init(
         (typeof __filename !== 'undefined'
           ? `file://${__filename}`
           : undefined);
+
       const req = createRequire(reqUrl!);
       const api = req('@opentelemetry/api');
       const span = api.trace?.getActiveSpan?.();
+
       if (span) {
         span.setAttribute('story.scenario', testInfo.title);
-        if (options?.tags?.length)
+
+        if (options?.tags?.length) {
           span.setAttribute('story.tags', options.tags);
+        }
+
         if (options?.ticket) {
           const tickets = Array.isArray(options.ticket)
             ? options.ticket
             : [options.ticket];
+
           span.setAttribute(
             'story.tickets',
             tickets.map((t) => (typeof t === 'string' ? t : t.id)),
@@ -833,6 +947,7 @@ function init(
   const declaredFeature =
     declaredFeatures.get(fileKey(testInfo.file)) ??
     declaredFeatures.get(UNRESOLVED_FILE);
+
   if (declaredFeature) {
     testInfo.annotations.push({
       type: 'story-feature',
@@ -863,7 +978,10 @@ function init(
   activeTestInfo = testInfo;
 
   const page = (fixtures as { page?: Page } | undefined)?.page;
-  if (options?.featureVideo && page) recordAttention(page, meta, testInfo);
+
+  if (options?.featureVideo && page) {
+    recordAttention(page, meta, testInfo);
+  }
 }
 
 /**
@@ -876,7 +994,11 @@ function init(
 function recordAttention(page: Page, meta: StoryMeta, testInfo: TestInfo): void {
   const recording: NonNullable<StoryMeta['recording']> = { attention: [] };
   const viewport = page.viewportSize();
-  if (viewport) recording.viewport = viewport;
+
+  if (viewport) {
+    recording.viewport = viewport;
+  }
+
   meta.recording = recording;
   syncAnnotationToTest();
 
@@ -885,11 +1007,21 @@ function recordAttention(page: Page, meta: StoryMeta, testInfo: TestInfo): void 
   const pages: NonNullable<typeof recording.pages> = [];
   recording.pages = pages;
   page.on('framenavigated', (frame) => {
-    if (frame !== page.mainFrame()) return;
+    if (frame !== page.mainFrame()) {
+      return;
+    }
+
     const url = frame.url();
-    if (url === 'about:blank' || pages.at(-1)?.url === url) return;
+
+    if (url === 'about:blank' || pages.at(-1)?.url === url) {
+      return;
+    }
+
     pages.push({ at: Date.now(), url });
-    if (activeTestInfo === testInfo) syncAnnotationToTest();
+
+    if (activeTestInfo === testInfo) {
+      syncAnnotationToTest();
+    }
   });
 
   // Recording starts when the page is created, and the blank page it opens on
@@ -899,7 +1031,10 @@ function recordAttention(page: Page, meta: StoryMeta, testInfo: TestInfo): void 
       .evaluate(() => performance.timeOrigin)
       .then((origin) => {
         recording.startedAtMs = origin;
-        if (activeTestInfo === testInfo) syncAnnotationToTest();
+
+        if (activeTestInfo === testInfo) {
+          syncAnnotationToTest();
+        }
       })
       .catch(() => {});
   }
@@ -913,7 +1048,11 @@ function recordAttention(page: Page, meta: StoryMeta, testInfo: TestInfo): void 
         // The page's size now: a test can resize it, and the video fits each size differently.
         const size = page.viewportSize();
         const point = await pagePoint(frame, x, y).catch(() => undefined);
-        if (!point) return;
+
+        if (!point) {
+          return;
+        }
+
         recording.attention.push({
           at,
           ...point,
@@ -924,7 +1063,10 @@ function recordAttention(page: Page, meta: StoryMeta, testInfo: TestInfo): void 
         });
         // Mapping an iframe's point takes a round trip, so points can arrive out of order.
         recording.attention.sort((a, b) => a.at - b.at);
-        if (activeTestInfo === testInfo) syncAnnotationToTest();
+
+        if (activeTestInfo === testInfo) {
+          syncAnnotationToTest();
+        }
       },
     )
     .catch(() => {});
@@ -934,15 +1076,22 @@ function recordAttention(page: Page, meta: StoryMeta, testInfo: TestInfo): void 
   page
     .exposeBinding('__executableStoriesKey', (_source, key: 'key' | 'space' | 'enter', count?: number) => {
       keys.push({ at: Date.now(), key, ...(count && count > 1 ? { count } : {}) });
-      if (activeTestInfo === testInfo) syncAnnotationToTest();
+
+      if (activeTestInfo === testInfo) {
+        syncAnnotationToTest();
+      }
     })
     .catch(() => {});
+
   // Runs in every frame; each reports in its own coordinates and Node maps them to the page.
   const install = () => {
     // Runs in the page; typed by hand because this package has no DOM lib.
     type Rect = { left: number; top: number; width: number; height: number };
+
     type El = { getBoundingClientRect?(): Rect; contains?(other: El): boolean; control?: El | null; tagName?: string };
+
     type Pointer = { clientX: number; clientY: number; target: El | null; pointerType?: string };
+
     const page = globalThis as unknown as {
       addEventListener(type: string, fn: (e: Pointer) => void, capture: boolean): void;
       __executableStoriesAttention?: (kind: string, x: number, y: number, cover?: number, touch?: boolean) => void;
@@ -955,13 +1104,22 @@ function recordAttention(page: Page, meta: StoryMeta, testInfo: TestInfo): void 
       document: { activeElement: unknown };
       requestAnimationFrame(fn: () => void): number;
     };
+
     // Share of the page an element covers. Inside an iframe its viewport is not the page's, so none.
     const cover = (el: El | null) => {
       const r = el?.getBoundingClientRect?.();
-      if (!r || page.top !== page) return undefined;
+
+      if (!r || page.top !== page) {
+        return undefined;
+      }
+
       return Math.min(1, (r.width * r.height) / (page.innerWidth * page.innerHeight));
     };
-    if (page.__executableStoriesAttentionOn) return;
+
+    if (page.__executableStoriesAttentionOn) {
+      return;
+    }
+
     page.__executableStoriesAttentionOn = true;
     // A click focuses what it lands on (or a label's field); that is the click's point, not a second one.
     let pressed: El | null = null;
@@ -980,39 +1138,63 @@ function recordAttention(page: Page, meta: StoryMeta, testInfo: TestInfo): void 
     // A real key press (press, pressSequentially) sends keydown; fill() inserts its text with an
     // input event and no keydown, so an insert with no key just before it is a fill.
     let keyAt = -Infinity;
+
     type Typed = { key?: string; repeat?: boolean; inputType?: string; data?: string | null; timeStamp: number; target?: { value?: unknown } | null };
+
     const on = page.addEventListener as unknown as (type: string, fn: (e: Typed) => void, capture: boolean) => void;
     on('keydown', (e) => {
       keyAt = e.timeStamp;
-      if (e.repeat || !e.key || ['Shift', 'Control', 'Alt', 'Meta', 'CapsLock'].includes(e.key)) return;
+
+      if (e.repeat || !e.key || ['Shift', 'Control', 'Alt', 'Meta', 'CapsLock'].includes(e.key)) {
+        return;
+      }
+
       page.__executableStoriesKey?.(e.key === 'Enter' ? 'enter' : e.key === ' ' ? 'space' : 'key');
     }, true);
     on('input', (e) => {
-      if (e.timeStamp - keyAt < 50 || !e.inputType?.startsWith('insert')) return;
+      if (e.timeStamp - keyAt < 50 || !e.inputType?.startsWith('insert')) {
+        return;
+      }
+
       // Chromium's insertText (what fill() uses) can leave `data` empty; the field then holds the text.
       const value = e.target?.value;
       const count = e.data?.length || (typeof value === 'string' ? value.length : 0);
-      if (count > 0) page.__executableStoriesKey?.('key', count);
+
+      if (count > 0) {
+        page.__executableStoriesKey?.('key', count);
+      }
     }, true);
     page.addEventListener(
       'focusin',
       (e) => {
         const target = e.target;
         const byClick = !!pressed && (target === pressed || !!target?.contains?.(pressed) || pressed.control === target);
+
         // An iframe takes focus when something inside it does; that frame reports where.
-        if (byClick || target?.tagName === 'IFRAME') return;
+        if (byClick || target?.tagName === 'IFRAME') {
+          return;
+        }
+
         // A popup (Radix menus, popovers) takes focus before it's positioned, parked off-screen until
         // it measures itself: read the box a couple of frames later, and never point off-screen.
         page.requestAnimationFrame(() => page.requestAnimationFrame(() => {
           const r = target?.getBoundingClientRect?.();
-          if (!r || page.document.activeElement !== target) return;
-          if (r.top + r.height < 0 || r.left + r.width < 0 || r.top > page.innerHeight || r.left > page.innerWidth) return;
+
+          if (!r || page.document.activeElement !== target) {
+            return;
+          }
+
+          if (r.top + r.height < 0 || r.left + r.width < 0 || r.top > page.innerHeight || r.left > page.innerWidth) {
+            return;
+          }
+
           page.__executableStoriesAttention?.('focus', r.left + r.width / 2, r.top + r.height / 2, cover(target));
         }));
       },
       true,
     );
   };
+
   // Also into the frames already loaded, for a navigation that beat the registration.
   page
     .addInitScript(install)
@@ -1028,16 +1210,22 @@ function recordAttention(page: Page, meta: StoryMeta, testInfo: TestInfo): void 
  * to its bounding box.
  */
 async function pagePoint(frame: Frame, x: number, y: number): Promise<{ x: number; y: number }> {
-  if (!frame.parentFrame()) return { x, y };
+  if (!frame.parentFrame()) {
+    return { x, y };
+  }
+
   const element = await frame.frameElement();
+
   const [box, layout] = await Promise.all([
     element.boundingBox(),
     element.evaluate((node) => {
       // In the page; typed by hand because this package has no DOM lib.
       const el = node as unknown as { clientLeft: number; clientTop: number; offsetWidth: number; offsetHeight: number };
+
       const style = (globalThis as unknown as {
         getComputedStyle(n: unknown): { paddingLeft: string; paddingTop: string };
       }).getComputedStyle(node);
+
       return {
         left: el.clientLeft + parseFloat(style.paddingLeft),
         top: el.clientTop + parseFloat(style.paddingTop),
@@ -1046,9 +1234,14 @@ async function pagePoint(frame: Frame, x: number, y: number): Promise<{ x: numbe
       };
     }),
   ]);
-  if (!box || !layout.width || !layout.height) throw new Error('The iframe is not visible');
+
+  if (!box || !layout.width || !layout.height) {
+    throw new Error('The iframe is not visible');
+  }
+
   const scaleX = box.width / layout.width;
   const scaleY = box.height / layout.height;
+
   return { x: box.x + (layout.left + x) * scaleX, y: box.y + (layout.top + y) * scaleY };
 }
 
@@ -1057,17 +1250,24 @@ async function pagePoint(frame: Frame, x: number, y: number): Promise<{ x: numbe
  * Called after each step/doc so the reporter sees the full story in onTestEnd.
  */
 function syncAnnotationToTest(): void {
-  if (!activeTestInfo || !activeContext) return;
+  if (!activeTestInfo || !activeContext) {
+    return;
+  }
+
   const ctx = activeContext;
+
   const annotation = activeTestInfo.annotations.find(
     (a) => a.type === 'story-meta',
   );
+
   if (annotation) {
     annotation.description = JSON.stringify(ctx.meta);
   }
+
   // The reporter builds the failure's step checklist from this, so it works in
   // every spec file a worker runs, not only where this module's hook registered.
   const trail = activeTestInfo.annotations.find((a) => a.type === TRAIL_ANNOTATION);
+
   if (trail) {
     const failed = [...ctx.failedSteps, ...(ctx.thrownStep ? [ctx.thrownStep] : [])].flatMap((s) => (s.id ? [s.id] : []));
     trail.description = JSON.stringify({ failed, errorsSeen: ctx.errorsSeen } satisfies TrailState);
@@ -1089,7 +1289,10 @@ function applyTraceToMeta(
 ): void {
   const existing = (meta.meta as { otel?: { traceId?: string } } | undefined)
     ?.otel;
-  if (existing?.traceId) return;
+
+  if (existing?.traceId) {
+    return;
+  }
 
   meta.meta = { ...meta.meta, otel: { traceId, spanId } };
   meta.docs = meta.docs ?? [];
@@ -1100,6 +1303,7 @@ function applyTraceToMeta(
     phase: 'runtime',
   });
   const url = resolveTraceUrl(template, traceId);
+
   if (url) {
     meta.docs.push({
       kind: 'link',
@@ -1127,14 +1331,16 @@ function fn<T>(
   keyword: StepKeyword,
   text: string,
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  body: (...args: any[]) => T,
+  body: (...args: Array<any>) => T,
 ): T {
   const ctx = getContext();
+
   const resolvedKeyword: StepKeyword =
     (keyword === 'Given' || keyword === 'When' || keyword === 'Then') &&
     ctx.meta.steps.some((s) => s.keyword === keyword)
       ? 'And'
       : keyword;
+
   const step: StoryStep = {
     id: `step-${ctx.stepCounter++}`,
     startedAtMs: Date.now(),
@@ -1143,23 +1349,27 @@ function fn<T>(
     docs: [],
     wrapped: true,
   };
+
   startStep(ctx);
   ctx.meta.steps.push(step);
   ctx.currentStep = step;
   syncAnnotationToTest();
 
   const start = performance.now();
+
   try {
     const result =
       ctx.fixtures !== undefined
         ? body(ctx.fixtures as PlaywrightFixtures)
         : body();
+
     if (result instanceof Promise) {
       return result.then(
         (val) => {
           step.durationMs = performance.now() - start;
           claimErrors(ctx, step);
           syncAnnotationToTest();
+
           return val;
         },
         (err) => {
@@ -1170,9 +1380,11 @@ function fn<T>(
         },
       ) as T;
     }
+
     step.durationMs = performance.now() - start;
     claimErrors(ctx, step);
     syncAnnotationToTest();
+
     return result;
   } catch (err) {
     step.durationMs = performance.now() - start;
@@ -1212,8 +1424,15 @@ function playwrightAttach(options: AttachmentOptions): void {
       name: options.name,
       contentType: options.mediaType,
     };
-    if (options.path) attachOptions.path = options.path;
-    if (options.body) attachOptions.body = options.body;
+
+    if (options.path) {
+      attachOptions.path = options.path;
+    }
+
+    if (options.body) {
+      attachOptions.body = options.body;
+    }
+
     activeTestInfo.attach(options.name, attachOptions);
   }
 }
@@ -1240,6 +1459,7 @@ const HIGHLIGHT_ATTR = 'data-executable-stories-highlight';
  */
 async function capture(page: Page, options: ScreenshotOptions): Promise<Buffer> {
   const highlight = options.highlight === undefined ? [] : [options.highlight].flat();
+
   const mark = (on: boolean) =>
     Promise.all(
       highlight.map((locator) =>
@@ -1251,6 +1471,7 @@ async function capture(page: Page, options: ScreenshotOptions): Promise<Buffer> 
     );
 
   await mark(true);
+
   try {
     return await page.screenshot({
       path: options.path,
@@ -1278,20 +1499,31 @@ const UNHIDDEN_ATTR = 'data-executable-stories-unhidden';
 async function screenText(page: Page): Promise<string> {
   await page.locator('[aria-hidden="true"], [inert]').evaluateAll((els, attr) => {
     for (const el of els) {
-      if (!el.textContent?.trim()) continue;
+      if (!el.textContent?.trim()) {
+        continue;
+      }
+
       el.setAttribute(attr, JSON.stringify({ ariaHidden: el.getAttribute('aria-hidden'), inert: el.hasAttribute('inert') }));
       el.removeAttribute('aria-hidden');
       el.removeAttribute('inert');
     }
   }, UNHIDDEN_ATTR);
+
   try {
     return await page.locator('body').ariaSnapshot();
   } finally {
     await page.locator(`[${UNHIDDEN_ATTR}]`).evaluateAll((els, attr) => {
       for (const el of els) {
         const was = JSON.parse(el.getAttribute(attr)!) as { ariaHidden: string | null; inert: boolean };
-        if (was.ariaHidden !== null) el.setAttribute('aria-hidden', was.ariaHidden);
-        if (was.inert) el.setAttribute('inert', '');
+
+        if (was.ariaHidden !== null) {
+          el.setAttribute('aria-hidden', was.ariaHidden);
+        }
+
+        if (was.inert) {
+          el.setAttribute('inert', '');
+        }
+
         el.removeAttribute(attr);
       }
     }, UNHIDDEN_ATTR);
@@ -1300,6 +1532,7 @@ async function screenText(page: Page): Promise<string> {
 
 /** Speaking pace a viewer reads a caption at; `executable-stories video` warns at the same pace. */
 const WORDS_PER_MINUTE = 170;
+
 /** The least an `'auto'` hold stays, so a short step's screen is still seen. */
 const MIN_AUTO_HOLD_MS = 1000;
 
@@ -1308,36 +1541,50 @@ const MIN_AUTO_HOLD_MS = 1000;
  * ("When ..." at 170 words a minute), and at least a second.
  */
 function holdMs(hold: number | 'auto'): number {
-  if (hold !== 'auto') return hold;
+  if (hold !== 'auto') {
+    return hold;
+  }
+
   const step = activeContext?.meta.steps.at(-1);
-  if (!step) return MIN_AUTO_HOLD_MS;
+
+  if (!step) {
+    return MIN_AUTO_HOLD_MS;
+  }
+
   const words = `${step.keyword} ${step.text}`.trim().split(/\s+/).length;
   const needMs = (words / WORDS_PER_MINUTE) * 60_000;
   const shownMs = Date.now() - (step.startedAtMs ?? Date.now());
+
   return Math.max(MIN_AUTO_HOLD_MS, Math.round(needMs - shownMs));
 }
 
 function screenshotImpl(
   options: ScreenshotOptions & { page: Page },
-  children?: DocEntry[],
+  children?: Array<DocEntry>,
 ): Promise<DocEntry>;
 function screenshotImpl(
   options: ScreenshotOptions & { path: string; page?: undefined },
-  children?: DocEntry[],
+  children?: Array<DocEntry>,
 ): DocEntry;
 function screenshotImpl(
   options: ScreenshotOptions,
-  children?: DocEntry[],
+  children?: Array<DocEntry>,
 ): DocEntry | Promise<DocEntry> {
   if (options.page) {
     const page = options.page;
+
     return capture(page, options)
       .then(async (buffer) => {
         // Read before the hold, so the text matches the picture.
         const aria = options.aria ? await screenText(page) : undefined;
+
         // Hold the screen in the video, and only there: a run that isn't recording stays fast.
-        if (options.hold && page.video()) await page.waitForTimeout(holdMs(options.hold));
+        if (options.hold && page.video()) {
+          await page.waitForTimeout(holdMs(options.hold));
+        }
+
         const dataUri = `data:image/png;base64,${buffer.toString('base64')}`;
+
         return attachDoc(
           {
             kind: 'screenshot',
@@ -1350,16 +1597,19 @@ function screenshotImpl(
         );
       });
   }
+
   if (!options.path) {
     throw new Error(
       'story.screenshot() requires either `path` (an existing file) or `page` (to capture one).',
     );
   }
+
   // Inline file bytes as a `data:` URI so the screenshot survives Playwright's
   // per-test outputDir cleanup (passing tests have their `test-results/<test>/`
   // directory deleted before the formatter runs). Falls back to the original
   // path for remote URLs or unreadable files.
   const resolvedPath = inlineScreenshotIfPossible(options.path);
+
   return attachDoc(
     {
       kind: 'screenshot',
@@ -1399,16 +1649,17 @@ export const story = {
   verify: createStepMarker('Then'),
 
   // Standalone doc methods
-  note(text: string, children?: DocEntry[]): DocEntry {
+  note(text: string, children?: Array<DocEntry>): DocEntry {
     return attachDoc({ kind: 'note', text, phase: 'runtime' }, children);
   },
 
-  tag(name: string | string[], children?: DocEntry[]): DocEntry {
+  tag(name: string | Array<string>, children?: Array<DocEntry>): DocEntry {
     const names = Array.isArray(name) ? name : [name];
+
     return attachDoc({ kind: 'tag', names, phase: 'runtime' }, children);
   },
 
-  kv(options: KvOptions, children?: DocEntry[]): DocEntry {
+  kv(options: KvOptions, children?: Array<DocEntry>): DocEntry {
     return attachDoc(
       {
         kind: 'kv',
@@ -1420,8 +1671,9 @@ export const story = {
     );
   },
 
-  json(options: JsonOptions, children?: DocEntry[]): DocEntry {
+  json(options: JsonOptions, children?: Array<DocEntry>): DocEntry {
     const content = JSON.stringify(options.value, null, 2);
+
     return attachDoc(
       {
         kind: 'code',
@@ -1447,8 +1699,9 @@ export const story = {
    * await story.screenshot({ page, alt: 'Payment form' });
    * story.state({ label: 'order', value: { id: 1042, status: 'paid', total: '£25' } });
    */
-  state(options: StateOptions, children?: DocEntry[]): DocEntry {
+  state(options: StateOptions, children?: Array<DocEntry>): DocEntry {
     warnIfStateLarge(options.label, options.value);
+
     return attachDoc(
       {
         kind: 'state',
@@ -1460,7 +1713,7 @@ export const story = {
     );
   },
 
-  code(options: CodeOptions, children?: DocEntry[]): DocEntry {
+  code(options: CodeOptions, children?: Array<DocEntry>): DocEntry {
     return attachDoc(
       {
         kind: 'code',
@@ -1473,7 +1726,7 @@ export const story = {
     );
   },
 
-  table(options: TableOptions, children?: DocEntry[]): DocEntry {
+  table(options: TableOptions, children?: Array<DocEntry>): DocEntry {
     return attachDoc(
       {
         kind: 'table',
@@ -1486,7 +1739,7 @@ export const story = {
     );
   },
 
-  link(options: LinkOptions, children?: DocEntry[]): DocEntry {
+  link(options: LinkOptions, children?: Array<DocEntry>): DocEntry {
     return attachDoc(
       {
         kind: 'link',
@@ -1498,7 +1751,7 @@ export const story = {
     );
   },
 
-  section(options: SectionOptions, children?: DocEntry[]): DocEntry {
+  section(options: SectionOptions, children?: Array<DocEntry>): DocEntry {
     return attachDoc(
       {
         kind: 'section',
@@ -1510,7 +1763,7 @@ export const story = {
     );
   },
 
-  mermaid(options: MermaidOptions, children?: DocEntry[]): DocEntry {
+  mermaid(options: MermaidOptions, children?: Array<DocEntry>): DocEntry {
     return attachDoc(
       {
         kind: 'mermaid',
@@ -1539,13 +1792,14 @@ export const story = {
     await (await chooser).setFiles(files);
   },
 
-  video(options: VideoOptions, children?: DocEntry[]): DocEntry {
+  video(options: VideoOptions, children?: Array<DocEntry>): DocEntry {
     // Unlike screenshots, video bytes are never inlined as a data URI — they're
     // too large. The path is kept as-is so the formatter's asset bundler copies
     // the file into the report/docs site. Pass a path relative to the output, or
     // use `featureVideo: true` on story.init() to auto-promote the Playwright
     // recording instead.
     warnIfAbsoluteVideoPathMissing(options.path);
+
     return attachDoc(
       {
         kind: 'video',
@@ -1568,11 +1822,11 @@ export const story = {
    * @example story.html({ url: 'https://dash.example.com/run/42', height: 600 })
    * @example story.html({ content: chartHtml, title: 'Latency chart' })
    */
-  html(options: HtmlOptions, children?: DocEntry[]): DocEntry {
+  html(options: HtmlOptions, children?: Array<DocEntry>): DocEntry {
     return attachDoc(buildHtmlEntry(options), children);
   },
 
-  custom(options: CustomOptions, children?: DocEntry[]): DocEntry {
+  custom(options: CustomOptions, children?: Array<DocEntry>): DocEntry {
     return attachDoc(
       {
         kind: 'custom',
@@ -1599,13 +1853,13 @@ export const story = {
    *   story.console({ page, label: 'Submit console output' });
    * });
    */
-  console(options: ConsoleOptions, children?: DocEntry[]): DocEntry {
+  console(options: ConsoleOptions, children?: Array<DocEntry>): DocEntry {
     const p = options.page as {
       consoleMessages?: () => Array<{ type(): string; text(): string }>;
-      pageErrors?: () => Error[];
+      pageErrors?: () => Array<Error>;
     };
 
-    const lines: string[] = [];
+    const lines: Array<string> = [];
 
     if (typeof p?.consoleMessages === 'function') {
       for (const msg of p.consoleMessages()) {
@@ -1640,28 +1894,37 @@ export const story = {
    */
   observePageErrors(
     options: ObservePageErrorsOptions,
-    children?: DocEntry[],
+    children?: Array<DocEntry>,
   ): DocEntry {
     const p = options.page as {
       consoleMessages?: () => Array<{ type(): string; text(): string }>;
-      pageErrors?: () => Error[];
+      pageErrors?: () => Array<Error>;
     };
+
     const ignore = options.ignore ?? [];
-    const lines: string[] = [];
+    const lines: Array<string> = [];
 
     if (typeof p?.pageErrors === 'function') {
       for (const err of p.pageErrors()) {
         const msg = err?.message ?? String(err);
-        if (!ignore.some((rx) => rx.test(msg)))
+
+        if (!ignore.some((rx) => rx.test(msg))) {
           lines.push(`[pageerror] ${msg}`);
+        }
       }
     }
+
     if (typeof p?.consoleMessages === 'function') {
       for (const msg of p.consoleMessages()) {
-        if (msg.type() !== 'error') continue;
+        if (msg.type() !== 'error') {
+          continue;
+        }
+
         const text = msg.text();
-        if (!ignore.some((rx) => rx.test(text)))
+
+        if (!ignore.some((rx) => rx.test(text))) {
           lines.push(`[console.error] ${text}`);
+        }
       }
     }
 
@@ -1686,11 +1949,16 @@ export const story = {
     spans: ReadonlyArray<Record<string, unknown>>,
     options?: { traceId?: string; spanId?: string },
   ): void {
-    if (!activeTestInfo) return;
+    if (!activeTestInfo) {
+      return;
+    }
+
     const existing = activeTestInfo.annotations.find(
       (a) => a.type === 'story-otel-spans',
     );
+
     const description = JSON.stringify(spans);
+
     if (existing) {
       existing.description = description;
     } else {
@@ -1699,6 +1967,7 @@ export const story = {
         description,
       });
     }
+
     // Capture-then-attach: wire the trace badge + "View Trace" link when the
     // trace was created after init() (so the init-time bridge couldn't see it).
     if (options?.traceId && activeContext) {
@@ -1716,9 +1985,11 @@ export const story = {
   startTimer(): number {
     const ctx = getContext();
     const token = ctx.timerCounter++;
+
     const stepIndex = ctx.currentStep
       ? ctx.meta.steps.indexOf(ctx.currentStep)
       : undefined;
+
     ctx.activeTimers.set(token, {
       start: performance.now(),
       stepIndex:
@@ -1727,21 +1998,27 @@ export const story = {
       consumed: false,
     });
     syncAnnotationToTest();
+
     return token;
   },
 
   endTimer(token: number): void {
     const ctx = getContext();
     const entry = ctx.activeTimers.get(token);
-    if (!entry || entry.consumed) return;
+
+    if (!entry || entry.consumed) {
+      return;
+    }
 
     entry.consumed = true;
     const durationMs = performance.now() - entry.start;
 
     let step: StoryStep | undefined;
+
     if (entry.stepId) {
       step = ctx.meta.steps.find((s) => s.id === entry.stepId);
     }
+
     if (!step && entry.stepIndex !== undefined) {
       step = ctx.meta.steps[entry.stepIndex];
     }
@@ -1749,6 +2026,7 @@ export const story = {
     if (step) {
       step.durationMs = durationMs;
     }
+
     syncAnnotationToTest();
   },
 
@@ -1781,6 +2059,7 @@ const declaredFeatures = new Map<string, FeatureInput>();
  */
 function fileKey(raw: string): string {
   let file = raw;
+
   if (file.startsWith('file://')) {
     try {
       file = fileURLToPath(file);
@@ -1788,7 +2067,9 @@ function fileKey(raw: string): string {
       // Not a URL we can decode; fall through with the raw text.
     }
   }
+
   const resolved = path.resolve(file);
+
   return process.platform === 'win32' ? resolved.toLowerCase() : resolved;
 }
 
@@ -1800,7 +2081,10 @@ function fileKey(raw: string): string {
  */
 function callerFile(): string | undefined {
   const stack = new Error().stack;
-  if (!stack) return undefined;
+
+  if (!stack) {
+    return undefined;
+  }
 
   const files = stack
     .split('\n')
@@ -1809,7 +2093,9 @@ function callerFile(): string | undefined {
       const match =
         /\(((?:file:\/\/)?[^()]+?):\d+:\d+\)/.exec(line) ??
         /at ((?:file:\/\/)?[^()\s]+?):\d+:\d+/.exec(line);
+
       const file = match?.[1];
+
       // node: builtins are not files and must not be normalized into one.
       return file && !file.startsWith('node:') ? fileKey(file) : undefined;
     });
@@ -1820,6 +2106,7 @@ function callerFile(): string | undefined {
   // living inside this package (its own tests) or any user path that happens
   // to contain it.
   const self = files[0];
+
   return files.find((file) => file !== undefined && file !== self);
 }
 

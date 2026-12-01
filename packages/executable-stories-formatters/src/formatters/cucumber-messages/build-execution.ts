@@ -39,6 +39,7 @@ export function buildTestRunStarted(run: TestRunResult): Envelope {
  */
 export function buildTestRunFinished(run: TestRunResult): Envelope {
   const allPassed = run.testCases.every((tc) => tc.status === "passed");
+
   return {
     testRunFinished: {
       timestamp: msToTimestamp(run.finishedAtMs),
@@ -59,15 +60,15 @@ export function buildTestCaseExecutionEnvelopes(
   uri: string,
   tc: TestCaseResult,
   salt: string
-): Envelope[] {
-  const envelopes: Envelope[] = [];
+): Array<Envelope> {
+  const envelopes: Array<Envelope> = [];
   const scenarioName = tc.story.scenario;
 
   const pickleId = deterministicId("pickle", salt, uri, scenarioName);
   const testCaseId = deterministicId("testCase", salt, uri, scenarioName);
 
   // Build test steps (shared across all attempts — the TestCase is the same)
-  const testSteps: TestStep[] = tc.story.steps.map((_step, i) => ({
+  const testSteps: Array<TestStep> = tc.story.steps.map((_step, i) => ({
     id: deterministicId("testStep", salt, uri, scenarioName, String(i)),
     pickleStepId: deterministicId(
       "pickleStep",
@@ -85,6 +86,7 @@ export function buildTestCaseExecutionEnvelopes(
     pickleId,
     testSteps,
   };
+
   envelopes.push({ testCase });
 
   // If there are explicit attempts, emit each one
@@ -108,6 +110,7 @@ export function buildTestCaseExecutionEnvelopes(
         // Only emit attachments and doc screenshots on the final attempt
         emitAttachments: isLastAttempt,
       });
+
       envelopes.push(...attemptEnvelopes);
     }
   } else {
@@ -126,6 +129,7 @@ export function buildTestCaseExecutionEnvelopes(
       willBeRetried: false,
       emitAttachments: true,
     });
+
     envelopes.push(...attemptEnvelopes);
   }
 
@@ -134,7 +138,7 @@ export function buildTestCaseExecutionEnvelopes(
 
 interface AttemptParams {
   testCaseId: string;
-  testSteps: TestStep[];
+  testSteps: Array<TestStep>;
   tc: TestCaseResult;
   uri: string;
   scenarioName: string;
@@ -151,14 +155,15 @@ interface AttemptParams {
  * Build envelopes for a single attempt:
  * TestCaseStarted, [TestStepStarted, TestStepFinished, Attachment*]*, TestCaseFinished
  */
-function buildAttemptEnvelopes(params: AttemptParams): Envelope[] {
+function buildAttemptEnvelopes(params: AttemptParams): Array<Envelope> {
   const {
     testCaseId, testSteps, tc, uri, scenarioName, salt,
     attemptNumber, attemptStatus, attemptDurationMs, attemptErrorMessage,
     willBeRetried, emitAttachments,
   } = params;
 
-  const envelopes: Envelope[] = [];
+  const envelopes: Array<Envelope> = [];
+
   const testCaseStartedId = deterministicId(
     "testCaseStarted",
     salt,
@@ -213,6 +218,7 @@ function buildAttemptEnvelopes(params: AttemptParams): Envelope[] {
       stepDurationMs = stepResult?.durationMs ?? 0;
       // Include stack trace from test case if this is the failed step
       stepErrorMessage = stepResult?.errorMessage;
+
       if (stepStatus === "failed" && tc.errorStack && stepErrorMessage) {
         stepErrorMessage = stepErrorMessage + "\n" + tc.errorStack;
       } else if (stepStatus === "failed" && tc.errorStack && !stepErrorMessage) {
@@ -247,6 +253,7 @@ function buildAttemptEnvelopes(params: AttemptParams): Envelope[] {
     // Per-step doc screenshots (only on final attempt)
     if (emitAttachments) {
       const docAttachments = extractDocAttachments(storyStep);
+
       for (const att of docAttachments) {
         envelopes.push({
           attachment: {
@@ -298,7 +305,9 @@ function buildAttemptEnvelopes(params: AttemptParams): Envelope[] {
 function extractDocAttachments(
   step: StoryStep
 ): Array<{ body: string; mediaType: string; contentEncoding: AttachmentContentEncoding }> {
-  if (!step.docs) return [];
+  if (!step.docs) {
+    return [];
+  }
 
   const attachments: Array<{
     body: string;
@@ -307,10 +316,13 @@ function extractDocAttachments(
   }> = [];
 
   for (const doc of step.docs) {
-    if (doc.kind !== "screenshot") continue;
+    if (doc.kind !== "screenshot") {
+      continue;
+    }
 
     // Parse data URI: data:image/png;base64,ABC123...
     const match = doc.path.match(/^data:([^;]+);base64,(.+)$/);
+
     if (match) {
       attachments.push({
         body: match[2],
@@ -335,11 +347,27 @@ function extractDocAttachments(
  */
 function guessMediaType(path: string): string {
   const lower = path.toLowerCase();
-  if (lower.endsWith(".png")) return "image/png";
-  if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) return "image/jpeg";
-  if (lower.endsWith(".gif")) return "image/gif";
-  if (lower.endsWith(".webp")) return "image/webp";
-  if (lower.endsWith(".svg")) return "image/svg+xml";
+
+  if (lower.endsWith(".png")) {
+    return "image/png";
+  }
+
+  if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) {
+    return "image/jpeg";
+  }
+
+  if (lower.endsWith(".gif")) {
+    return "image/gif";
+  }
+
+  if (lower.endsWith(".webp")) {
+    return "image/webp";
+  }
+
+  if (lower.endsWith(".svg")) {
+    return "image/svg+xml";
+  }
+
   return "image/png"; // Default assumption for screenshots
 }
 
@@ -349,10 +377,15 @@ function guessMediaType(path: string): string {
  * Returns -1 if there are no attachments.
  */
 function findTestCaseAttachmentStepIndex(tc: TestCaseResult): number {
-  if (tc.attachments.length === 0) return -1;
+  if (tc.attachments.length === 0) {
+    return -1;
+  }
 
   const failedIndex = tc.stepResults.findIndex((sr) => sr.status === "failed");
-  if (failedIndex >= 0) return failedIndex;
+
+  if (failedIndex >= 0) {
+    return failedIndex;
+  }
 
   return tc.stepResults.length - 1;
 }

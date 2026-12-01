@@ -14,19 +14,25 @@ const packageDir = resolve(testDir, '..');
 const packagedCliPath = resolve(packageDir, 'dist/cli.js');
 
 function ensurePackagedCliBuilt(): void {
-  if (fs.existsSync(packagedCliPath)) return;
+  if (fs.existsSync(packagedCliPath)) {
+    return;
+  }
+
   execFileSync('pnpm', ['build'], { cwd: packageDir, stdio: 'pipe' });
 }
 
-const made: string[] = [];
+const made: Array<string> = [];
+
 afterEach(() => {
-  for (const dir of made.splice(0))
+  for (const dir of made.splice(0)) {
     fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 function tmp(): string {
   const dir = fs.mkdtempSync(join(os.tmpdir(), 'es-cli-attach-'));
   made.push(dir);
+
   return dir;
 }
 
@@ -63,7 +69,7 @@ const rawRun = {
   ],
 };
 
-function format(dir: string, outputDir: string, extra: string[]) {
+function format(dir: string, outputDir: string, extra: Array<string>) {
   return spawnSync(
     'node',
     [

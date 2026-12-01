@@ -17,8 +17,10 @@ export interface AudioCue {
 
 const CLICKS = ["click-1.wav", "click-2.wav"];
 const KEYS = Array.from({ length: 8 }, (_, i) => `key-${i + 1}.wav`);
+
 /** A person types a key about every 70ms. */
 const TYPING_GAP_MS = 70;
+
 /** A fill of any length sounds like a short burst, not a whole paragraph typed. */
 const FILL_KEYS_MAX = 12;
 
@@ -31,23 +33,29 @@ export function soundCues(
   manifest: Pick<VideoManifest, "clicks" | "keys">,
   soundsDir: string,
   gain = 1,
-): AudioCue[] {
+): Array<AudioCue> {
   const at = (name: string) => path.join(soundsDir, name);
-  const cues: AudioCue[] = manifest.clicks
+
+  const cues: Array<AudioCue> = manifest.clicks
     .filter((c) => c.kind === "click")
     .map((c, i) => ({ file: at(CLICKS[i % CLICKS.length]!), t: c.t, volume: gain }));
+
   let n = 0;
+
   for (const k of manifest.keys ?? []) {
     if (k.key !== "key") {
       cues.push({ file: at(`${k.key}.wav`), t: k.t, volume: 0.8 * gain });
       continue;
     }
+
     const count = Math.min(k.count ?? 1, FILL_KEYS_MAX);
+
     for (let j = 0; j < count; j++) {
       const t = Math.max(0, k.t - (count - 1 - j) * TYPING_GAP_MS);
       cues.push({ file: at(KEYS[n++ % KEYS.length]!), t, volume: 0.7 * gain });
     }
   }
+
   return cues.sort((a, b) => a.t - b.t);
 }
 
@@ -66,14 +74,17 @@ export function mixArgs({
   durationMs,
 }: {
   video: string;
-  cues: AudioCue[];
+  cues: Array<AudioCue>;
   out: string;
   durationMs: number;
-}): string[] {
-  if (cues.length === 0) throw new Error("mixArgs needs at least one cue");
+}): Array<string> {
+  if (cues.length === 0) {
+    throw new Error("mixArgs needs at least one cue");
+  }
+
   const files = [...new Set(cues.map((c) => c.file))];
-  const parts: string[] = [];
-  const labels: string[] = [];
+  const parts: Array<string> = [];
+  const labels: Array<string> = [];
   files.forEach((file, k) => {
     const mine = cues.filter((c) => c.file === file);
     parts.push(`[${k + 1}:a]asplit=${mine.length}${mine.map((_, j) => `[f${k}s${j}]`).join("")}`);
@@ -89,6 +100,7 @@ export function mixArgs({
     `${labels.map((l) => `[${l}]`).join("")}amix=inputs=${labels.length},volume=${labels.length},` +
       `alimiter=limit=0.95[aout]`,
   );
+
   return [
     "-y", "-loglevel", "error", "-i", video,
     ...files.flatMap((f) => ["-i", f]),
@@ -106,8 +118,9 @@ const DOWN = 6;
  * ffmpeg arguments for a contact sheet: 24 frames spread evenly over the video, each 480 pixels
  * wide, tiled into one JPG. One image shows whether the whole video went where it should.
  */
-export function contactSheetArgs(video: string, durationMs: number, out: string): string[] {
+export function contactSheetArgs(video: string, durationMs: number, out: string): Array<string> {
   const every = Math.max(durationMs / 1000 / (ACROSS * DOWN), 0.1);
+
   return [
     "-y", "-loglevel", "error", "-i", video,
     "-vf", `fps=1/${every.toFixed(3)},scale=480:-2,tile=${ACROSS}x${DOWN}`,

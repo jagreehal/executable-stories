@@ -29,10 +29,14 @@ export interface GhAttachCommandArgs {
  */
 export function buildGhAttachCommand(args: GhAttachCommandArgs): string | undefined {
   const assets = collectReportAssets(toStoryReport(args.run));
-  if (assets.length === 0) return undefined;
+
+  if (assets.length === 0) {
+    return undefined;
+  }
 
   // gh rejects the same file twice, and collectReportAssets already
   // de-duplicates, so the list maps one-to-one onto the flags.
   const attachments = assets.map((path) => `--attach '${path}'`).join(" \\\n  ");
+
   return `gh pr comment ${args.pr ?? "<number>"} --body-file ${args.bodyFile} \\\n  ${attachments}`;
 }

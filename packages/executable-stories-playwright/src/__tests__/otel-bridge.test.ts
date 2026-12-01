@@ -13,7 +13,11 @@ function getStoryMeta(
   const annotation = testInfo.annotations.find(
     (a) => a.type === "story-meta",
   );
-  if (!annotation?.description) return undefined;
+
+  if (!annotation?.description) {
+    return undefined;
+  }
+
   return JSON.parse(annotation.description);
 }
 
@@ -26,6 +30,7 @@ test.describe("otel bridge", () => {
     // No OTel context should be captured when there's no active span
     const otel = (meta!.meta as Record<string, unknown> | undefined)?.otel;
     expect(otel).toBeUndefined();
+
     // No trace doc entries
     const traceDocs =
       meta!.docs?.filter(
@@ -33,6 +38,7 @@ test.describe("otel bridge", () => {
           (d.kind === "kv" && d.label === "Trace ID") ||
           (d.kind === "link" && d.label === "View Trace"),
       ) ?? [];
+
     expect(traceDocs).toHaveLength(0);
   });
 
@@ -61,16 +67,19 @@ test.describe("otel bridge", () => {
     });
 
     const meta = getStoryMeta(testInfo);
+
     const otel = (meta!.meta as Record<string, unknown>)?.otel as {
       traceId: string;
       spanId: string;
     };
+
     expect(otel.traceId).toBe(traceId);
     expect(otel.spanId).toBe("aaaa");
 
     const link = meta!.docs?.find(
       (d: DocEntry) => d.kind === "link" && d.label === "View Trace",
     );
+
     expect((link as Extract<DocEntry, { kind: "link" }>).url).toBe(
       `http://localhost:4848/#trace=${traceId}`,
     );
@@ -84,9 +93,11 @@ test.describe("otel bridge", () => {
     expect(
       (meta!.meta as Record<string, unknown> | undefined)?.otel,
     ).toBeUndefined();
+
     const spansAnn = testInfo.annotations.find(
       (a) => a.type === "story-otel-spans",
     );
+
     expect(spansAnn).toBeDefined();
   });
 });

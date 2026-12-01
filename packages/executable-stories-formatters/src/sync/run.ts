@@ -180,23 +180,26 @@ function isStoryReport(data: Record<string, unknown>): boolean {
 
 function loadRun(inputPath: string, deps: SyncCliDeps): TestRunResult {
   const data = JSON.parse(deps.readFile(inputPath)) as Record<string, unknown>;
+
   if (isStoryReport(data)) {
     throw new Error(
       `${inputPath} is a StoryReport, which has already dropped the attachment bodies and source paths this needs. Point at the raw run instead (e.g. reports/raw-run.json).`,
     );
   }
+
   return canonicalizeRun(synthesizeStories(data as never));
 }
 
 export async function runSyncCommand(
   mode: "sync" | "coverage",
-  rawArgs: string[],
+  rawArgs: Array<string>,
   depsOverride: Partial<SyncCliDeps> = {},
 ): Promise<number> {
   const deps = { ...defaultDeps(), ...depsOverride };
   const help = mode === "sync" ? SYNC_HELP : COVERAGE_HELP;
 
   let parsed;
+
   try {
     parsed = parseArgs({
       args: rawArgs,
@@ -217,15 +220,18 @@ export async function runSyncCommand(
   } catch (err) {
     deps.error(err instanceof Error ? err.message : String(err));
     deps.error(help);
+
     return EXIT_USAGE;
   }
 
   if (parsed.values.help) {
     deps.log(help);
+
     return EXIT_SUCCESS;
   }
 
   const providerName = parsed.positionals[0];
+
   if (!providerName || !isProviderName(providerName)) {
     deps.error(
       providerName
@@ -233,6 +239,7 @@ export async function runSyncCommand(
         : `${mode} needs a provider: executable-stories ${mode} <${PROVIDER_NAMES.join("|")}> <run.json>`,
     );
     deps.error(help);
+
     return EXIT_USAGE;
   }
 
@@ -250,42 +257,52 @@ export async function runSyncCommand(
       `Not a JavaScript project? Put the same \`sync\` object in executable-stories.config.json instead:`,
     );
     deps.log(JSON_CONFIG_TEMPLATES[providerName]);
+
     return EXIT_SUCCESS;
   }
 
   const inputPath = parsed.positionals[1];
+
   if (!inputPath) {
     deps.error(`${mode} needs a run file: executable-stories ${mode} ${providerName} <run.json>`);
     deps.error(help);
+
     return EXIT_USAGE;
   }
 
   const attach = parsed.values.attach as AttachPolicy | undefined;
+
   if (attach && !["failed", "all", "none"].includes(attach)) {
     deps.error(`--attach must be one of: failed, all, none (got "${attach}")`);
+
     return EXIT_USAGE;
   }
 
   let run: TestRunResult;
+
   try {
     run = loadRun(inputPath, deps);
   } catch (err) {
     deps.error(`Could not read ${inputPath}: ${err instanceof Error ? err.message : String(err)}`);
+
     return EXIT_USAGE;
   }
 
   const logger = { warn: (message: string) => deps.error(`Warning: ${message}`) };
 
   let targets: SyncTargets;
+
   try {
     const config = await deps.loadConfigFn(parsed.values.config);
     targets = config.sync ?? {};
   } catch (err) {
     deps.error(err instanceof Error ? err.message : String(err));
+
     return EXIT_USAGE;
   }
 
   let built;
+
   try {
     built = buildProvider(
       { name: providerName, targets, env: deps.env },
@@ -293,11 +310,13 @@ export async function runSyncCommand(
     );
   } catch (err) {
     deps.error(err instanceof Error ? err.message : String(err));
+
     return EXIT_USAGE;
   }
 
   // Precedence: CLI flag, then the target's own config, then provider defaults.
   const targetConfig = (targets[providerName] ?? {}) as Partial<SyncEngineConfig>;
+
   const engineConfig: SyncEngineConfig = {
     ...built.engineDefaults,
     ...targetConfig,
@@ -309,16 +328,19 @@ export async function runSyncCommand(
   const outputDir = parsed.values["output-dir"] ?? "reports";
 
   let lockfile;
+
   try {
     lockfile = deps.fileExists(lockfilePath)
       ? parseLockfile(deps.readFile(lockfilePath), lockfilePath)
       : emptyLockfile();
   } catch (err) {
     deps.error(err instanceof Error ? err.message : String(err));
+
     return EXIT_USAGE;
   }
 
   let analysis;
+
   try {
     analysis = await analyzeSync({
       run,
@@ -328,6 +350,7 @@ export async function runSyncCommand(
     });
   } catch (err) {
     deps.error(`Could not read from ${providerName}: ${err instanceof Error ? err.message : String(err)}`);
+
     return EXIT_FAILED;
   }
 
@@ -344,14 +367,18 @@ export async function runSyncCommand(
       deps.log(renderCoverageText(analysis));
       deps.log("");
     }
+
     deps.log(`Wrote ${jsonPath} and ${markdownPath}`);
+
     return EXIT_SUCCESS;
   }
 
   const dryRun = !parsed.values.apply;
   deps.log(renderPlan(analysis, { dryRun }));
 
-  if (dryRun) return EXIT_SUCCESS;
+  if (dryRun) {
+    return EXIT_SUCCESS;
+  }
 
   const applied = await applySync(
     { analysis, provider: built.provider, lockfile, config: engineConfig },
@@ -369,6 +396,7 @@ export async function runSyncCommand(
     deps.error(
       `\n${applied.errors.length} write(s) failed. A stale system of record is worse than a red build, so this exits non-zero. Pass --continue-on-error to treat it as advisory.`,
     );
+
     return EXIT_FAILED;
   }
 

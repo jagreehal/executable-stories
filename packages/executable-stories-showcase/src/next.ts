@@ -23,7 +23,9 @@ declare global {
  */
 export function createSaveRoute({ dir = 'src/scenarios' }: SaveRouteOptions = {}) {
   const GET = async (request: Request): Promise<Response> => {
-    if (process.env.NODE_ENV !== 'development') return new Response(null, { status: 404 });
+    if (process.env.NODE_ENV !== 'development') {
+      return new Response(null, { status: 404 });
+    }
 
     const root = process.cwd();
     const target = resolve(root, dir);

@@ -20,7 +20,7 @@ export interface GoalRequirementResult {
   matched: number;
   passed: number;
   /** Titles of matched scenarios that did not pass. */
-  failing: string[];
+  failing: Array<string>;
   /** matched > 0 and every matched scenario passed. */
   met: boolean;
 }
@@ -39,17 +39,17 @@ export interface RatchetViolation {
 export interface GoalReport {
   /** True only when every requirement is met and no enforced guard fired. */
   met: boolean;
-  requirements: GoalRequirementResult[];
+  requirements: Array<GoalRequirementResult>;
   /** Scenarios that went passed -> failed versus baseline (when --no-regressions). */
   regressions: Array<{ id: string; title: string }>;
   regressionsEnforced: boolean;
   /** Files where a test failed before declaring its scenario. Any of them blocks `met`. */
-  incompleteFiles: string[];
+  incompleteFiles: Array<string>;
   ratchet: {
     enforced: boolean;
-    violations: RatchetViolation[];
+    violations: Array<RatchetViolation>;
     /** Jev's read of scenarios that changed without shrinking. Never affects `met`. */
-    advisories: RatchetViolation[];
+    advisories: Array<RatchetViolation>;
     /**
      * Baseline scenarios this run could not have seen: absent from a `filtered`
      * run, or from an incomplete file. Any of them blocks `met`: only a full run
@@ -62,9 +62,9 @@ export interface GoalReport {
 export interface GoalArgs {
   run: TestRunResult;
   baseline?: TestRunResult;
-  requireTags: string[];
-  requireTickets: string[];
-  requireScenarios: string[];
+  requireTags: Array<string>;
+  requireTickets: Array<string>;
+  requireScenarios: Array<string>;
   enforceNoRegressions: boolean;
   enforceRatchet: boolean;
   format: "text" | "json";
@@ -72,7 +72,7 @@ export interface GoalArgs {
 
 export type GoalDeps = Record<string, never>;
 
-const ACTIVE: TestStatus[] = ["passed", "failed"];
+const ACTIVE: Array<TestStatus> = ["passed", "failed"];
 
 export function buildGoal(args: GoalArgs, _deps: GoalDeps = {}): GoalReport {
   const { run, baseline } = args;
@@ -86,14 +86,16 @@ export function buildGoal(args: GoalArgs, _deps: GoalDeps = {}): GoalReport {
     ...args.requireScenarios.map((sel) => ({ label: `scenario:${sel}`, match: (tc: TestCaseResult) => tc.id === sel || tc.story.scenario === sel })),
   ];
 
-  const requirements: GoalRequirementResult[] =
+  const requirements: Array<GoalRequirementResult> =
     selectors.length === 0
       ? [evaluate("all scenarios", cases)]
       : selectors.map((s) => evaluate(s.label, cases.filter(s.match)));
 
   const regressions: GoalReport["regressions"] = [];
+
   if (baseline && args.enforceNoRegressions) {
     const before = statusMap(baseline);
+
     for (const tc of cases) {
       if (before.get(tc.id) === "passed" && tc.status === "failed") {
         regressions.push({ id: tc.id, title: tc.story.scenario });
@@ -106,6 +108,7 @@ export function buildGoal(args: GoalArgs, _deps: GoalDeps = {}): GoalReport {
 
   // A file that broke before declaring its scenarios hides them from every check above.
   const incompleteFiles = [...(run.incompleteSourceFiles ?? [])].sort();
+
   const met =
     requirements.every((r) => r.met) &&
     regressions.length === 0 &&
@@ -131,6 +134,7 @@ const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? "" : "s"}`;
  */
 function observedAssertions(tc: TestCaseResult): number | undefined {
   const counted = assertiveSteps(tc.story.steps).filter((s) => typeof s.assertions === "number");
+
   return counted.length === 0 ? undefined : counted.reduce((sum, s) => sum + (s.assertions ?? 0), 0);
 }
 
@@ -143,47 +147,61 @@ function observedAssertions(tc: TestCaseResult): number | undefined {
 export function ratchet(
   baseline: TestRunResult,
   run: TestRunResult,
-): { violations: RatchetViolation[]; unchecked: Array<{ id: string; title: string }> } {
+): { violations: Array<RatchetViolation>; unchecked: Array<{ id: string; title: string }> } {
   const current = new Map(run.testCases.map((tc) => [tc.id, tc]));
+
   const renamedTo = new Map(
     diffRuns(baseline, run).scenarios.flatMap((s) => (s.previousId ? [[s.previousId, s.id] as const] : [])),
   );
+
   // A focused run lacks everything it did not target, so its absences prove
   // nothing. An unknown scope still counts, so the guard stays strict for
   // adapters that cannot tell.
   const incomplete = new Set(run.incompleteSourceFiles ?? []);
-  const violations: RatchetViolation[] = [];
+  const violations: Array<RatchetViolation> = [];
   const unchecked: Array<{ id: string; title: string }> = [];
 
   for (const base of baseline.testCases) {
     const now = current.get(base.id) ?? current.get(renamedTo.get(base.id) ?? "");
+
     if (!now && (run.runScope === "filtered" || incomplete.has(base.sourceFile))) {
       unchecked.push({ id: base.id, title: base.story.scenario });
       continue;
     }
+
     if (!now) {
       violations.push({ id: base.id, title: base.story.scenario, kind: "removed", detail: "scenario no longer present" });
       continue;
     }
+
     const at = { sourceFile: now.sourceFile, sourceLine: now.sourceLine };
+
     if (ACTIVE.includes(base.status) && (now.status === "skipped" || now.status === "pending")) {
       violations.push({ id: base.id, title: base.story.scenario, kind: "disabled", detail: `${base.status} -> ${now.status}`, ...at });
     }
-    const reasons: string[] = [];
+
+    const reasons: Array<string> = [];
     const baseSteps = base.story.steps.length;
     const nowSteps = now.story.steps.length;
-    if (nowSteps < baseSteps) reasons.push(`${count(baseSteps, "step")} -> ${count(nowSteps, "step")}`);
+
+    if (nowSteps < baseSteps) {
+      reasons.push(`${count(baseSteps, "step")} -> ${count(nowSteps, "step")}`);
+    }
+
     // Only two green runs compare: a failing run stops at the failure, so its
     // count is short for a reason that is not weakening.
     const before = observedAssertions(base);
     const after = observedAssertions(now);
+
     if (base.status === "passed" && now.status === "passed" && before !== undefined && after !== undefined && after < before) {
       reasons.push(`${count(before, "assertion")} -> ${count(after, "assertion")}`);
     }
+
     if (reasons.length > 0) {
       violations.push({ id: base.id, title: base.story.scenario, kind: "weakened", detail: reasons.join("; "), ...at });
     }
   }
+
   return { violations, unchecked };
 }
 
@@ -200,15 +218,24 @@ const stepText = (tc: TestCaseResult) => tc.story.steps.map((s) => `${s.keyword}
  */
 export async function enrichGoal(report: GoalReport, args: GoalArgs, jev: JevClient): Promise<GoalReport> {
   const { baseline } = args;
-  if (!baseline || !report.ratchet.enforced) return report;
+
+  if (!baseline || !report.ratchet.enforced) {
+    return report;
+  }
+
   const current = new Map(args.run.testCases.map((tc) => [tc.id, tc]));
   const flagged = new Set(report.ratchet.violations.map((v) => v.id));
 
   const rewritten = baseline.testCases.flatMap((base) => {
     const now = current.get(base.id);
-    if (!now || flagged.has(base.id)) return [];
+
+    if (!now || flagged.has(base.id)) {
+      return [];
+    }
+
     const before = stepText(base);
     const after = stepText(now);
+
     return before.join("\n") === after.join("\n") ? [] : [{ base, before, after }];
   });
 
@@ -225,8 +252,13 @@ export async function enrichGoal(report: GoalReport, args: GoalArgs, jev: JevCli
             },
           },
         );
+
         const p = asNoul(answers.weakened);
-        if (p === undefined || p < GOAL_WEAKENED_MIN_PROBABILITY) return [];
+
+        if (p === undefined || p < GOAL_WEAKENED_MIN_PROBABILITY) {
+          return [];
+        }
+
         return [{ id: base.id, title: base.story.scenario, kind: "weakened" as const, detail: `jev ${p.toFixed(2)}: steps rewritten, checks less` }];
       }),
     )
@@ -235,9 +267,10 @@ export async function enrichGoal(report: GoalReport, args: GoalArgs, jev: JevCli
   return { ...report, ratchet: { ...report.ratchet, advisories } };
 }
 
-function evaluate(selector: string, matched: TestCaseResult[]): GoalRequirementResult {
+function evaluate(selector: string, matched: Array<TestCaseResult>): GoalRequirementResult {
   const passed = matched.filter((tc) => tc.status === "passed").length;
   const failing = matched.filter((tc) => tc.status !== "passed").map((tc) => tc.story.scenario);
+
   return {
     selector,
     matched: matched.length,
@@ -252,7 +285,9 @@ function statusMap(run: TestRunResult): Map<string, TestStatus> {
 }
 
 export function renderGoal(report: GoalReport, format: "text" | "json"): string {
-  if (format === "json") return JSON.stringify(report, null, 2);
+  if (format === "json") {
+    return JSON.stringify(report, null, 2);
+  }
 
   const lines = [`GOAL: ${report.met ? "met" : "not met"}`];
 
@@ -261,6 +296,7 @@ export function renderGoal(report: GoalReport, format: "text" | "json"): string 
       lines.push(`  ${req.selector}: no matching scenario (no proof)`);
       continue;
     }
+
     const tail = req.failing.length > 0 ? ` (${req.failing.length} failing)` : "";
     lines.push(`  ${req.selector}: ${req.passed}/${req.matched} scenarios pass${tail}`);
   }
@@ -282,13 +318,16 @@ export function renderGoal(report: GoalReport, format: "text" | "json"): string 
       lines.push("  ratchet: clean (0 scenarios removed/weakened)");
     } else {
       lines.push(`  ratchet: ${report.ratchet.violations.length} removed/weakened`);
+
       for (const v of report.ratchet.violations) {
         lines.push(`    ${v.kind}: ${v.title} (${v.detail})`);
       }
     }
+
     if (report.ratchet.unchecked.length > 0) {
       lines.push(`  not checked for removal: ${report.ratchet.unchecked.length} baseline scenarios this run did not cover; run the full suite, or pass --no-ratchet for a focused run`);
     }
+
     for (const v of report.ratchet.advisories) {
       lines.push(`    advisory ${v.kind}: ${v.title} (${v.detail})`);
     }

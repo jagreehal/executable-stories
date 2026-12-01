@@ -29,16 +29,24 @@ export interface NotificationResult {
 
 /** Truncate text to a maximum length, appending ellipsis if needed. */
 function truncate(text: string, maxLen: number): string {
-  if (text.length <= maxLen) return text;
+  if (text.length <= maxLen) {
+    return text;
+  }
+
   return text.slice(0, maxLen - 3) + "...";
 }
 
 /** Format milliseconds as a human-readable duration string. */
 function formatDuration(ms: number): string {
   const seconds = ms / 1000;
-  if (seconds < 60) return `${seconds.toFixed(1)}s`;
+
+  if (seconds < 60) {
+    return `${seconds.toFixed(1)}s`;
+  }
+
   const minutes = Math.floor(seconds / 60);
   const remainingSeconds = seconds % 60;
+
   return `${minutes}m ${remainingSeconds.toFixed(0)}s`;
 }
 
@@ -52,7 +60,7 @@ function buildSlackPayload(
   const statusText = allPassed ? "Passed" : "Failed";
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const blocks: any[] = [];
+  const blocks: Array<any> = [];
 
   // Header block
   blocks.push({
@@ -80,16 +88,21 @@ function buildSlackPayload(
   // Failed tests section
   if (summary.failedTests.length > 0) {
     const displayedTests = summary.failedTests.slice(0, maxFailedTests);
+
     const lines = displayedTests.map((t) => {
       const name = t.name;
+
       if (t.error) {
         const cleanError = truncate(stripAnsi(t.error), 500);
+
         return `*${name}*\n\`\`\`${cleanError}\`\`\``;
       }
+
       return `*${name}*`;
     });
 
     let text = lines.join("\n\n");
+
     if (summary.failedTests.length > maxFailedTests) {
       text += `\n\n_...and ${summary.failedTests.length - maxFailedTests} more_`;
     }
@@ -110,12 +123,15 @@ function buildSlackPayload(
     if (summary.ci.displayName) {
       elements.push({ type: "mrkdwn", text: `*CI:* ${summary.ci.displayName}` });
     }
+
     if (summary.ci.branch) {
       elements.push({ type: "mrkdwn", text: `*Branch:* ${summary.ci.branch}` });
     }
+
     if (summary.ci.commitSha) {
       elements.push({ type: "mrkdwn", text: `*Commit:* ${summary.ci.commitSha.slice(0, 7)}` });
     }
+
     if (summary.ci.buildNumber) {
       elements.push({ type: "mrkdwn", text: `*Build:* #${summary.ci.buildNumber}` });
     }
@@ -175,15 +191,18 @@ export async function sendSlackNotification(
     if (!response.ok) {
       const requestId = response.headers.get("x-request-id") ?? undefined;
       let bodyText = "";
+
       try {
         bodyText = await response.text();
       } catch {
         // ignore body read errors
       }
+
       const truncatedBody = truncate(bodyText, 200);
       const idPart = requestId ? ` x-request-id=${requestId}` : "";
       const errorMsg = `Slack notifier failed: HTTP ${response.status}${idPart} ${truncatedBody}`;
       logger.warn(errorMsg);
+
       return { ok: false, error: errorMsg };
     }
 
@@ -192,6 +211,7 @@ export async function sendSlackNotification(
     const msg = err instanceof Error ? err.message : String(err);
     const errorMsg = `Slack notifier failed: ${msg}`;
     logger.warn(errorMsg);
+
     return { ok: false, error: errorMsg };
   }
 }

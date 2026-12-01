@@ -9,12 +9,12 @@ export interface McpTool {
   name: string;
   description: string;
   inputSchema: z.core.JSONSchema.BaseSchema;
-  call(args: Json): Promise<Content[]>;
+  call(args: Json): Promise<Array<Content>>;
 }
 
 /** Define a tool whose arguments are checked against `input` before `run` sees them. */
 export function tool<S extends z.ZodObject>(
-  def: { name: string; description: string; input: S; run(args: z.output<S>): Promise<Content[]>; },
+  def: { name: string; description: string; input: S; run(args: z.output<S>): Promise<Array<Content>>; },
 ): McpTool {
   return {
     name: def.name,
@@ -38,7 +38,7 @@ const ok = <T>(id: string | number, result: T) => ({ jsonrpc: '2.0', id, result 
  * Minimal MCP over JSON-RPC: initialize, ping, tools/list and tools/call. Returns the
  * response to send, or null for notifications.
  */
-export function createMcpHandler(tools: McpTool[], info: { name: string; version: string; }) {
+export function createMcpHandler(tools: Array<McpTool>, info: { name: string; version: string; }) {
   const byName = new Map(tools.map((t) => [t.name, t]));
   // Tools share one browser page: run calls one at a time, in arrival order, so an overlapping
   // navigation or click can't land in the middle of another call.
@@ -60,7 +60,9 @@ export function createMcpHandler(tools: McpTool[], info: { name: string; version
 
     const { id, method, params } = parsed.data;
 
-    if (id === undefined) return null; // a notification, e.g. notifications/initialized
+    if (id === undefined) {
+      return null; // a notification, e.g. notifications/initialized
+    }
 
     switch (method) {
       case 'initialize':
@@ -111,7 +113,10 @@ export function serveStdio(handle: ReturnType<typeof createMcpHandler>) {
   const pending = new Set<Promise<void>>();
 
   lines.on('line', (line) => {
-    if (!line.trim()) return;
+    if (!line.trim()) {
+      return;
+    }
+
     let message: Json;
 
     try {
@@ -125,8 +130,11 @@ export function serveStdio(handle: ReturnType<typeof createMcpHandler>) {
     }
 
     const reply = handle(message).then((response) => {
-      if (response) process.stdout.write(`${JSON.stringify(response)}\n`);
+      if (response) {
+        process.stdout.write(`${JSON.stringify(response)}\n`);
+      }
     });
+
     pending.add(reply);
     void reply.finally(() => pending.delete(reply));
   });

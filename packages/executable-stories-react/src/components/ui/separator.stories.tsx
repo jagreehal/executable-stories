@@ -6,6 +6,7 @@ const meta: Meta<typeof Separator> = {
   title: "UI/Separator",
   component: Separator,
 };
+
 export default meta;
 
 type Story = StoryObj<typeof Separator>;

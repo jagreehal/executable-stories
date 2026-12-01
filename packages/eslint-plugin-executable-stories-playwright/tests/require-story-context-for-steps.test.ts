@@ -26,6 +26,7 @@ describe('require-story-context-for-steps', () => {
         then("they see the dashboard", async () => {});
       });
     `;
+
     const messages = linter.verify(code, config);
     expect(messages).toHaveLength(0);
   });
@@ -37,6 +38,7 @@ describe('require-story-context-for-steps', () => {
         given("a user", async () => {});
       });
     `;
+
     const messages = linter.verify(code, config);
     expect(messages).toHaveLength(0);
   });
@@ -49,6 +51,7 @@ describe('require-story-context-for-steps', () => {
         step.then("ok", async () => {});
       });
     `;
+
     const messages = linter.verify(code, config);
     expect(messages).toHaveLength(0);
   });
@@ -61,6 +64,7 @@ describe('require-story-context-for-steps', () => {
       };
       story("Login", defineSteps);
     `;
+
     const messages = linter.verify(code, config);
     expect(messages).toHaveLength(0);
   });
@@ -75,6 +79,7 @@ describe('require-story-context-for-steps', () => {
       };
       story("Login", handlers.define);
     `;
+
     const messages = linter.verify(code, config);
     expect(messages).toHaveLength(0);
   });
@@ -89,6 +94,7 @@ describe('require-story-context-for-steps', () => {
         then("they see the dashboard", async () => {});
       });
     `;
+
     const messages = linter.verify(code, config);
     expect(messages).toHaveLength(0);
   });
@@ -98,6 +104,7 @@ describe('require-story-context-for-steps', () => {
       import { given } from "executable-stories-playwright";
       given("a user", async () => {});
     `;
+
     const messages = linter.verify(code, config);
     expect(messages).toHaveLength(1);
     expect(messages[0].ruleId).toBe(
@@ -112,6 +119,7 @@ describe('require-story-context-for-steps', () => {
         given("a user", async () => {});
       });
     `;
+
     const messages = linter.verify(code, config);
     expect(messages).toHaveLength(1);
   });

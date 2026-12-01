@@ -11,23 +11,23 @@ import {
  * A business rule a resolved scenario must satisfy, beyond schema shape.
  * Return a message (or several) for each violation.
  */
-export type ScenarioRule = (scenario: Scenario) => string | string[] | void | undefined;
+export type ScenarioRule = (scenario: Scenario) => string | Array<string> | void | undefined;
 
 /** Identity helper for typing rule lists. */
-export const defineScenarioRules = (rules: ScenarioRule[]) => rules;
+export const defineScenarioRules = (rules: Array<ScenarioRule>) => rules;
 
 export interface Catalog {
-  list: Scenario[];
+  list: Array<Scenario>;
   get(name: string): Scenario | undefined;
   /** Flatten `extends` into one self-contained scenario, then check the rules. */
   resolve(scenario: Scenario): Scenario;
   /** Resolve every scenario; returns one message per problem. */
-  check(): string[];
+  check(): Array<string>;
 }
 
 export function createCatalog(
-  raw: ScenarioInput[],
-  { rules = [] }: { rules?: ScenarioRule[]; } = {},
+  raw: Array<ScenarioInput>,
+  { rules = [] }: { rules?: Array<ScenarioRule>; } = {},
 ): Catalog {
   const byName = new Map<string, Scenario>();
 
@@ -35,13 +35,18 @@ export function createCatalog(
     const s = parseScenario(data, `#${i}`);
 
     // Commas join names in ?scenario=a,b, so a catalog name can't contain one.
-    if (s.name.includes(',')) throw new Error(`Scenario name "${s.name}" can't contain a comma`);
+    if (s.name.includes(',')) {
+      throw new Error(`Scenario name "${s.name}" can't contain a comma`);
+    }
 
-    if (byName.has(s.name)) throw new Error(`Duplicate scenario name "${s.name}"`);
+    if (byName.has(s.name)) {
+      throw new Error(`Duplicate scenario name "${s.name}"`);
+    }
+
     byName.set(s.name, s);
   }
 
-  const flatten = (s: Scenario, seen: string[]): Scenario => {
+  const flatten = (s: Scenario, seen: Array<string>): Scenario => {
     if (seen.includes(s.name)) {
       throw new Error(`Circular extends: ${[...seen, s.name].join(' -> ')}`);
     }
@@ -49,7 +54,9 @@ export function createCatalog(
     const parents = [s.extends ?? []].flat().map((name) => {
       const parent = byName.get(name);
 
-      if (!parent) throw new Error(`Scenario "${s.name}" extends unknown "${name}"`);
+      if (!parent) {
+        throw new Error(`Scenario "${s.name}" extends unknown "${name}"`);
+      }
 
       return flatten(parent, [...seen, s.name]);
     });
@@ -122,13 +129,15 @@ function mergeState(base: JsonObject, over: JsonObject): JsonObject {
   const out = mergeObjects(base, over);
 
   for (const [k, v] of Object.entries(over)) {
-    if (v === null) out[k] = null;
+    if (v === null) {
+      out[k] = null;
+    }
   }
 
   return out;
 }
 
-const union = (a: string[] = [], b: string[] = []) => {
+const union = (a: Array<string> = [], b: Array<string> = []) => {
   const all = [...new Set([...a, ...b])];
 
   return all.length ? all : undefined;
@@ -141,8 +150,12 @@ function mergeObjects(base: JsonObject, over: JsonObject): JsonObject {
   const out = { ...base };
 
   for (const [k, v] of Object.entries(over)) {
-    if (v === null) delete out[k];
-    else out[k] = deepMerge(base[k], v);
+    if (v === null) {
+      delete out[k];
+    }
+    else {
+      out[k] = deepMerge(base[k], v);
+    }
   }
 
   return out;
@@ -176,12 +189,14 @@ export function diffScenario(captured: Scenario, base?: Scenario): ScenarioInput
 
   const url = diffUrl(base.url, captured.url);
   const network = diffNetwork(base.network ?? [], captured.network ?? []);
+
   // A slice missing from the capture had no adapter connected: inherit it, since a top-level null
   // would set it to null.
   const state = diffObjects(
     Object.fromEntries(Object.entries(base.state ?? {}).filter(([k]) => k in (captured.state ?? {}))),
     captured.state ?? {},
   );
+
   const handlers = diffHandlers(base.handlers ?? [], captured.handlers ?? []);
 
   return compactScenario({
@@ -203,11 +218,13 @@ export function diffScenario(captured: Scenario, base?: Scenario): ScenarioInput
  * The shortest own list that `extends` merges back into `captured`, order included: merge puts
  * the child's handlers first, then the base's it didn't name. Handler order is precedence.
  */
-function diffHandlers(base: string[], captured: string[]): string[] | undefined {
+function diffHandlers(base: Array<string>, captured: Array<string>): Array<string> | undefined {
   for (let k = 0; k <= captured.length; k++) {
     const own = captured.slice(0, k);
 
-    if (JSON.stringify(union(own, base)) === JSON.stringify(captured)) return own.length ? own : undefined;
+    if (JSON.stringify(union(own, base)) === JSON.stringify(captured)) {
+      return own.length ? own : undefined;
+    }
   }
 
   // An inherited handler can't be removed: keep the captured order and let the base's extras follow.
@@ -223,40 +240,56 @@ function diffUrl(
   const out: Record<string, string | null> = {};
 
   for (const [k, v] of Object.entries(capturedUrl)) {
-    if (v === null) continue;
+    if (v === null) {
+      continue;
+    }
 
-    if (baseUrl[k] !== v) out[k] = v;
+    if (baseUrl[k] !== v) {
+      out[k] = v;
+    }
   }
 
   for (const [k, v] of Object.entries(baseUrl)) {
-    if (v === null) continue;
+    if (v === null) {
+      continue;
+    }
 
-    if (!(k in capturedUrl) || capturedUrl[k] === null) out[k] = null;
+    if (!(k in capturedUrl) || capturedUrl[k] === null) {
+      out[k] = null;
+    }
   }
 
   return Object.keys(out).length ? out : undefined;
 }
 
-function diffNetwork(base: NetworkEntry[], captured: NetworkEntry[]): NetworkEntry[] {
+function diffNetwork(base: Array<NetworkEntry>, captured: Array<NetworkEntry>): Array<NetworkEntry> {
   const baseByKey = new Map(base.map((e) => [routeKey(e), e]));
   const capByKey = new Map<string, NetworkEntry>();
 
   // First match wins in MSW, so a later duplicate route is unreachable; keep the first.
-  for (const e of captured) if (!capByKey.has(routeKey(e))) capByKey.set(routeKey(e), e);
+  for (const e of captured) {
+    if (!capByKey.has(routeKey(e))) {
+      capByKey.set(routeKey(e), e);
+    }
+  }
 
-  const out: NetworkEntry[] = [];
+  const out: Array<NetworkEntry> = [];
 
   for (const [key, e] of capByKey) {
     const prior = baseByKey.get(key);
 
-    if (!prior || !jsonEqual(prior, e)) out.push(e);
+    if (!prior || !jsonEqual(prior, e)) {
+      out.push(e);
+    }
   }
 
   for (const [key, e] of baseByKey) {
     if (!capByKey.has(key)) {
       const removed: NetworkEntry = { method: e.method, path: e.path, remove: true };
 
-      if (e.query) removed.query = e.query;
+      if (e.query) {
+        removed.query = e.query;
+      }
 
       out.push(removed);
     }
@@ -269,16 +302,24 @@ function diffObjects(base: JsonObject, captured: JsonObject): JsonObject | undef
   const out: JsonObject = {};
 
   for (const [k, v] of Object.entries(captured)) {
-    if (!(k in base)) out[k] = v;
+    if (!(k in base)) {
+      out[k] = v;
+    }
     else if (isJsonObject(base[k]) && isJsonObject(v)) {
       const nested = diffObjects(base[k], v);
 
-      if (nested) out[k] = nested;
-    } else if (!jsonEqual(base[k], v)) out[k] = v;
+      if (nested) {
+        out[k] = nested;
+      }
+    } else if (!jsonEqual(base[k], v)) {
+      out[k] = v;
+    }
   }
 
   for (const k of Object.keys(base)) {
-    if (!(k in captured)) out[k] = null;
+    if (!(k in captured)) {
+      out[k] = null;
+    }
   }
 
   return Object.keys(out).length ? out : undefined;
@@ -291,27 +332,49 @@ function jsonEqual(a: Json | NetworkEntry, b: Json | NetworkEntry): boolean {
 function compactScenario(s: ScenarioInput): ScenarioInput {
   const out: ScenarioInput = { name: s.name };
 
-  if (s.$schema !== undefined) out.$schema = s.$schema;
+  if (s.$schema !== undefined) {
+    out.$schema = s.$schema;
+  }
 
-  if (s.description !== undefined) out.description = s.description;
+  if (s.description !== undefined) {
+    out.description = s.description;
+  }
 
-  if (s.tags !== undefined) out.tags = s.tags;
+  if (s.tags !== undefined) {
+    out.tags = s.tags;
+  }
 
-  if (s.extends !== undefined) out.extends = s.extends;
+  if (s.extends !== undefined) {
+    out.extends = s.extends;
+  }
 
-  if (s.path !== undefined) out.path = s.path;
+  if (s.path !== undefined) {
+    out.path = s.path;
+  }
 
-  if (s.url !== undefined && Object.keys(s.url).length) out.url = s.url;
+  if (s.url !== undefined && Object.keys(s.url).length) {
+    out.url = s.url;
+  }
 
-  if (s.network !== undefined && s.network.length) out.network = s.network;
+  if (s.network !== undefined && s.network.length) {
+    out.network = s.network;
+  }
 
-  if (s.handlers !== undefined && s.handlers.length) out.handlers = s.handlers;
+  if (s.handlers !== undefined && s.handlers.length) {
+    out.handlers = s.handlers;
+  }
 
-  if (s.state !== undefined && Object.keys(s.state).length) out.state = s.state;
+  if (s.state !== undefined && Object.keys(s.state).length) {
+    out.state = s.state;
+  }
 
-  if (s.ready !== undefined) out.ready = s.ready;
+  if (s.ready !== undefined) {
+    out.ready = s.ready;
+  }
 
-  if (s.viewport !== undefined) out.viewport = s.viewport;
+  if (s.viewport !== undefined) {
+    out.viewport = s.viewport;
+  }
 
   return out;
 }

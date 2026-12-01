@@ -29,8 +29,8 @@ export async function runDoctor(
     flags: BrowserFlags;
     cwd?: string;
   },
-): Promise<Check[]> {
-  const checks: Check[] = [];
+): Promise<Array<Check>> {
+  const checks: Array<Check> = [];
 
   const fail = (name: string, err: Error | string, fix?: string) =>
     checks.push({
@@ -53,7 +53,9 @@ export async function runDoctor(
         `${problems.length} invalid: ${problems[0]}`,
         'executable-stories-showcase validate lists them all',
       );
-    } else checks.push({ name: 'scenarios', status: 'ok', detail: `${catalog.list.length} in ${dir}` });
+    } else {
+      checks.push({ name: 'scenarios', status: 'ok', detail: `${catalog.list.length} in ${dir}` });
+    }
   } catch (err) {
     fail('scenarios', err instanceof Error ? err : String(err), 'executable-stories-showcase validate explains it');
   }
@@ -216,7 +218,7 @@ const SESSION_FIX =
   'Await startScenarios before rendering, outside production-only code. If the router is created when its module loads, import it after startScenarios: const { router } = await import("./router")';
 
 /** Checks that need no browser: ffmpeg for record, and whether agents can find the skills and MCP server. */
-function setupChecks(cwd: string): Check[] {
+function setupChecks(cwd: string): Array<Check> {
   const ffmpeg = spawnSync(ffmpegPath(import.meta.url), ['-version']);
 
   const mcp = ['.mcp.json', '.cursor/mcp.json'].some((f) => {

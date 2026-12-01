@@ -12,7 +12,7 @@ import schema from "executable-stories-core/schemas/story-report-v1.json" with {
 
 export interface StoryReportValidationResult {
   valid: boolean;
-  errors: string[];
+  errors: Array<string>;
 }
 
 const ajv = new Ajv({ allErrors: true });
@@ -20,19 +20,27 @@ const validate = ajv.compile(schema);
 
 export function validateStoryReport(data: unknown): StoryReportValidationResult {
   const valid = validate(data);
-  if (valid) return { valid: true, errors: [] };
+
+  if (valid) {
+    return { valid: true, errors: [] };
+  }
 
   const errors = (validate.errors ?? []).map((err: { instancePath?: string; message?: string; keyword?: string; params?: Record<string, unknown> }) => {
     const path = err.instancePath || "/";
     const message = err.message ?? "unknown error";
+
     if (err.keyword === "additionalProperties") {
       const extra = (err.params as { additionalProperty?: string }).additionalProperty;
+
       return `${path}: ${message} — '${extra}'`;
     }
+
     if (err.keyword === "enum") {
-      const allowed = (err.params as { allowedValues?: unknown[] }).allowedValues;
+      const allowed = (err.params as { allowedValues?: Array<unknown> }).allowedValues;
+
       return `${path}: ${message} — allowed: ${JSON.stringify(allowed)}`;
     }
+
     return `${path}: ${message}`;
   });
 

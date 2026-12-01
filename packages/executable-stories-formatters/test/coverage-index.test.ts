@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { scenariosCoveringPaths } from "../src/coverage-index";
 import type { ScenarioIndex, ScenarioIndexItem } from "../src/formatters/scenario-index-json";
 
-function item(id: string, covers: string[]): ScenarioIndexItem {
+function item(id: string, covers: Array<string>): ScenarioIndexItem {
   return {
     id,
     title: id,
@@ -20,7 +20,7 @@ function item(id: string, covers: string[]): ScenarioIndexItem {
   };
 }
 
-function index(items: ScenarioIndexItem[]): ScenarioIndex {
+function index(items: Array<ScenarioIndexItem>): ScenarioIndex {
   return {
     schemaVersion: "1.0",
     runId: "r",

@@ -26,6 +26,7 @@ describe("assertNever", () => {
           return assertNever(kind);
       }
     };
+
     expect(handled("a")).toBe(1);
   });
 });

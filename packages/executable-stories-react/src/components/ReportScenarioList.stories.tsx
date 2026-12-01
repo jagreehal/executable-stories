@@ -7,6 +7,7 @@ const meta: Meta<typeof ReportScenarioList> = {
   title: "Report/ScenarioList",
   component: ReportScenarioList,
 };
+
 export default meta;
 
 type Story = StoryObj<typeof ReportScenarioList>;

@@ -28,6 +28,7 @@ import { stubs } from "./stubs";
  */
 function memFs(seed: Record<string, string> = {}) {
   const files = new Map<string, string>(Object.entries(seed));
+
   const deps: Partial<GenerateDeps> = {
     logger: { warn: vi.fn() } as unknown as Logger,
     writeFile: async (filePath: string, contents: string) => {
@@ -38,18 +39,25 @@ function memFs(seed: Record<string, string> = {}) {
     },
     readFile: (filePath: string) => {
       const found = files.get(filePath);
-      if (found === undefined) throw new Error(`ENOENT: ${filePath}`);
+
+      if (found === undefined) {
+        throw new Error(`ENOENT: ${filePath}`);
+      }
+
       return found;
     },
     listDir: (dir: string) => {
       const prefix = `${dir}/`;
+
       const names = [...files.keys()]
         .filter((key) => key.startsWith(prefix))
         .map((key) => key.slice(prefix.length))
         .filter((rest) => !rest.includes("/"));
+
       return names.length > 0 ? names.sort() : undefined;
     },
   };
+
   return { files, deps };
 }
 
@@ -74,6 +82,7 @@ describe("incremental report state", () => {
     // report written under any other name survived the prune and put its
     // scenarios back into the next combined view.
     const stale = path.posix.join(OUT, "by-file", "legacy-gone.story-report.json");
+
     const { files, deps } = memFs({
       [stale]: JSON.stringify({
         projectRoot: "/project",
@@ -84,6 +93,7 @@ describe("incremental report state", () => {
         testCases: [caseIn("src/gone.test.ts", "gone behaves", "gone-1")],
       }),
     });
+
     const onDisk = new Set(["/project/src/kept.test.ts"]);
 
     await new ReportGenerator(
@@ -107,11 +117,13 @@ describe("incremental report state", () => {
     // as though its scenarios were deleted. Losing documentation because the
     // suite broke is the worst possible moment to delete it.
     const { files, deps } = memFs();
+
     const options = {
       formats: ["markdown" as const],
       outputDir: OUT,
       outputName: "incomplete",
     };
+
     const first = caseIn("src/pay.test.ts", "refuses a negative amount", "pay-1");
 
     await new ReportGenerator(options, deps).generate(
@@ -136,6 +148,7 @@ describe("incremental report state", () => {
     const warning = (deps.logger!.warn as ReturnType<typeof vi.fn>).mock.calls
       .map((c) => String(c[0]))
       .find((m) => m.includes("src/pay.test.ts"));
+
     expect(warning).toMatch(/could not collect/i);
     expect(warning).toContain("settles a payment");
   });
@@ -175,11 +188,13 @@ describe("incremental report state", () => {
     // replaced outright, so a focused rerun silently dropped the feature title
     // and narrative it never claimed to know about.
     const { files, deps } = memFs();
+
     const options = {
       formats: ["markdown" as const],
       outputDir: OUT,
       outputName: "decl",
     };
+
     const first = caseIn("src/pay.test.ts", "refuses a negative amount", "pay-1");
 
     await new ReportGenerator(options, deps).generate(
@@ -233,6 +248,7 @@ describe("incremental report state", () => {
 
   it("keeps scenarios from source files a later filtered run did not cover", async () => {
     const { files, deps } = memFs();
+
     const options = {
       formats: ["markdown" as const],
       outputDir: OUT,
@@ -259,6 +275,7 @@ describe("incremental report state", () => {
 
   it("keeps sibling scenarios when one scenario in a file reruns, and takes its new result", async () => {
     const { files, deps } = memFs();
+
     const options = {
       formats: ["markdown" as const],
       outputDir: OUT,
@@ -292,6 +309,7 @@ describe("incremental report state", () => {
 
   it("stamps every scenario with the run that last produced it", async () => {
     const { files, deps } = memFs();
+
     const options = {
       formats: ["story-report-json" as const],
       outputDir: OUT,
@@ -324,14 +342,15 @@ describe("incremental report state", () => {
     const report = JSON.parse(
       files.get(path.posix.join(OUT, "stamped.story-report.json")) ?? "{}"
     ) as {
-      features: {
-        scenarios: {
+      features: Array<{
+        scenarios: Array<{
           title: string;
           lastRunAtMs?: number;
           lastRunGitSha?: string;
-        }[];
-      }[];
+        }>;
+      }>;
     };
+
     const scenarios = report.features.flatMap((feature) => feature.scenarios);
     const carried = scenarios.find((s) => s.title === "beta behaves");
     const rerun = scenarios.find((s) => s.title === "alpha behaves");
@@ -354,11 +373,13 @@ describe("incremental report state", () => {
     // A run that says which files it covered closes that gap.
     const onDisk = new Set(["/project/src/pay.test.ts"]);
     const { files, deps } = memFs();
+
     const options = {
       formats: ["markdown" as const],
       outputDir: OUT,
       outputName: "emptied",
     };
+
     const withDisk = { ...deps, fileExists: (p: string) => onDisk.has(p) };
 
     await new ReportGenerator(options, withDisk).generate(
@@ -389,11 +410,13 @@ describe("incremental report state", () => {
     // that recorded it.
     const onDisk = new Set(["/project/src/alpha.test.ts"]);
     const { files, deps } = memFs();
+
     const options = {
       formats: ["markdown" as const],
       outputDir: OUT,
       outputName: "pruned",
     };
+
     const withDisk = { ...deps, fileExists: (p: string) => onDisk.has(p) };
 
     const alpha = caseIn("src/alpha.test.ts", "alpha behaves", "alpha-1");
@@ -416,11 +439,13 @@ describe("incremental report state", () => {
     // match the shard paths looks like. Pruning on that signal would delete the
     // entire accumulated history, so it must not fire.
     const { files, deps } = memFs();
+
     const options = {
       formats: ["markdown" as const],
       outputDir: OUT,
       outputName: "unresolvable",
     };
+
     const noDisk = { ...deps, fileExists: () => false };
 
     const alpha = caseIn("src/alpha.test.ts", "alpha behaves", "alpha-1");
@@ -443,7 +468,7 @@ describe("incremental report state", () => {
     const beta = caseIn("src/beta.test.ts", "beta behaves", "beta-1");
     const gamma = caseIn("src/gamma.test.ts", "gamma behaves", "gamma-1");
 
-    const runOf = (testCases: typeof alpha[]) =>
+    const runOf = (testCases: Array<typeof alpha>) =>
       stubs.testRunResult({
         testCases,
         startedAtMs: at,
@@ -454,14 +479,16 @@ describe("incremental report state", () => {
         packageVersion: "1.0.0",
       });
 
-    const render = async (runs: (typeof alpha)[][], outputName: string) => {
+    const render = async (runs: Array<Array<typeof alpha>>, outputName: string) => {
       const { files, deps } = memFs();
+
       for (const testCases of runs) {
         await new ReportGenerator(
           { formats: ["markdown" as const], outputDir: OUT, outputName },
           deps
         ).generate(runOf(testCases));
       }
+
       return files.get(path.posix.join(OUT, `${outputName}.md`)) ?? "";
     };
 
@@ -476,6 +503,7 @@ describe("incremental report state", () => {
 
   it("keeps the feature declaration of a file a later run did not cover", async () => {
     const { files, deps } = memFs();
+
     const options = {
       formats: ["markdown" as const],
       outputDir: OUT,
@@ -484,6 +512,7 @@ describe("incremental report state", () => {
 
     const alpha = caseIn("src/alpha.test.ts", "alpha behaves", "alpha-1");
     const beta = caseIn("src/beta.test.ts", "beta behaves", "beta-1");
+
     const features = [
       {
         sourceFile: "src/alpha.test.ts",
@@ -543,6 +572,7 @@ describe("incremental report state", () => {
     // that covered the whole file is authoritative about what is in it, and
     // must not leave the old title standing next to the new one forever.
     const { files, deps } = memFs();
+
     const options = {
       formats: ["markdown" as const],
       outputDir: OUT,
@@ -572,6 +602,7 @@ describe("incremental report state", () => {
     // run must not be trusted to retire anything: it fails stale, keeping the
     // scenarios and naming them, rather than deleting on a guess.
     const { files, deps } = memFs();
+
     const options = {
       formats: ["markdown" as const],
       outputDir: OUT,
@@ -594,6 +625,7 @@ describe("incremental report state", () => {
     const warning = (deps.logger!.warn as ReturnType<typeof vi.fn>).mock.calls
       .map((c) => String(c[0]))
       .find((m) => m.includes("src/pay.test.ts"));
+
     expect(warning).toContain("settles a valid payment");
     expect(warning).toMatch(/did not report|scope/i);
   });
@@ -603,6 +635,7 @@ describe("incremental report state", () => {
     // naming the file and every scenario removed, so an adapter that wrongly
     // claims full coverage is observable rather than silent.
     const { files, deps } = memFs();
+
     const options = {
       formats: ["markdown" as const],
       outputDir: OUT,
@@ -625,6 +658,7 @@ describe("incremental report state", () => {
     const warning = (deps.logger!.warn as ReturnType<typeof vi.fn>).mock.calls
       .map((c) => String(c[0]))
       .find((m) => m.includes("src/pay.test.ts"));
+
     expect(warning).toContain("settles a valid payment");
     expect(warning).toMatch(/removing|removed/i);
   });
@@ -633,6 +667,7 @@ describe("incremental report state", () => {
     // The counterpart: a focused run is NOT authoritative about its file, so
     // the scenarios it did not report must survive.
     const { files, deps } = memFs();
+
     const options = {
       formats: ["markdown" as const],
       outputDir: OUT,
@@ -659,6 +694,7 @@ describe("the report says when it was assembled from several runs", () => {
     // A reader handed this file should not have to know about a hidden
     // directory to understand why it holds a scenario that did not just run.
     const single = memFs();
+
     const options = {
       formats: ["markdown" as const],
       outputDir: OUT,

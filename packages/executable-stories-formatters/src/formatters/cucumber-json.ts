@@ -56,12 +56,14 @@ export class CucumberJsonFormatter {
    * @param run - Canonical test run result
    * @returns Array of Cucumber JSON features
    */
-  format(run: TestRunResult): IJsonFeature[] {
+  format(run: TestRunResult): Array<IJsonFeature> {
     // Group test cases by source file
-    const byFile = new Map<string, TestCaseResult[]>();
+    const byFile = new Map<string, Array<TestCaseResult>>();
+
     for (const tc of run.testCases) {
       const file = tc.sourceFile;
       const existing = byFile.get(file);
+
       if (existing) {
         existing.push(tc);
       } else {
@@ -70,7 +72,8 @@ export class CucumberJsonFormatter {
     }
 
     // Build features
-    const features: IJsonFeature[] = [];
+    const features: Array<IJsonFeature> = [];
+
     for (const [uri, testCases] of byFile) {
       features.push(this.buildFeature(uri, testCases));
     }
@@ -86,6 +89,7 @@ export class CucumberJsonFormatter {
    */
   formatToString(run: TestRunResult): string {
     const features = this.format(run);
+
     return this.options.pretty
       ? JSON.stringify(features, null, 2)
       : JSON.stringify(features);
@@ -94,7 +98,7 @@ export class CucumberJsonFormatter {
   /**
    * Build a single feature from test cases in the same file.
    */
-  private buildFeature(uri: string, testCases: TestCaseResult[]): IJsonFeature {
+  private buildFeature(uri: string, testCases: Array<TestCaseResult>): IJsonFeature {
     const featureName = this.extractFeatureName(uri, testCases);
     const featureId = generateFeatureId(uri);
 
@@ -105,7 +109,8 @@ export class CucumberJsonFormatter {
     let lineCtx = createLineContext();
     lineCtx = advancePastFeature(lineCtx);
 
-    const elements: IJsonScenario[] = [];
+    const elements: Array<IJsonScenario> = [];
+
     for (const tc of testCases) {
       const [scenarioLine, nextCtx] = advancePastScenario(lineCtx, tc.story.steps.length);
       elements.push(this.buildScenario(tc, featureId, scenarioLine));
@@ -129,7 +134,7 @@ export class CucumberJsonFormatter {
    *
    * Uses the top-level suite path if available, otherwise file name.
    */
-  private extractFeatureName(uri: string, testCases: TestCaseResult[]): string {
+  private extractFeatureName(uri: string, testCases: Array<TestCaseResult>): string {
     // Try to get common suite path prefix
     const suitePaths = testCases
       .map((tc) => tc.titlePath)
@@ -138,6 +143,7 @@ export class CucumberJsonFormatter {
     if (suitePaths.length > 0) {
       // Use the first element of the first suite path as feature name
       const firstPath = suitePaths[0];
+
       if (firstPath.length > 0) {
         return firstPath[0];
       }
@@ -145,15 +151,17 @@ export class CucumberJsonFormatter {
 
     // Fall back to filename without extension
     const filename = uri.split("/").pop() ?? uri;
+
     return filename.replace(/\.[^.]+$/, "").replace(/[._-]/g, " ");
   }
 
   /**
    * Extract feature-level tags from all test cases.
    */
-  private extractFeatureTags(testCases: TestCaseResult[]): IJsonTag[] {
+  private extractFeatureTags(testCases: Array<TestCaseResult>): Array<IJsonTag> {
     // Collect all unique tags
     const allTags = new Set<string>();
+
     for (const tc of testCases) {
       for (const tag of tc.tags) {
         allTags.add(tag);
@@ -182,7 +190,7 @@ export class CucumberJsonFormatter {
     const steps = this.buildSteps(tc, scenarioLine);
 
     // Build scenario tags
-    const tags: IJsonTag[] = tc.tags.map((tag) => ({
+    const tags: Array<IJsonTag> = tc.tags.map((tag) => ({
       name: tag.startsWith("@") ? tag : `@${tag}`,
       line: scenarioLine,
     }));
@@ -202,12 +210,13 @@ export class CucumberJsonFormatter {
   /**
    * Build steps from story steps and step results.
    */
-  private buildSteps(tc: TestCaseResult, scenarioLine: number): IJsonStep[] {
+  private buildSteps(tc: TestCaseResult, scenarioLine: number): Array<IJsonStep> {
     const storySteps = tc.story.steps;
     const stepResults = tc.stepResults;
 
     // Create a map of step results by index
     const resultsByIndex = new Map<number, StepResult>();
+
     for (const sr of stepResults) {
       resultsByIndex.set(sr.index, sr);
     }
@@ -216,10 +225,12 @@ export class CucumberJsonFormatter {
     const hasFailedStep = stepResults.some(sr => sr.status === "failed");
 
     const totalSteps = storySteps.length;
+
     return storySteps.map((step, index) => {
       const stepResult = resultsByIndex.get(index);
       const stepLine = generateStepLine(scenarioLine, index);
       const isLastStep = index === totalSteps - 1;
+
       return this.buildStep(step, stepResult, stepLine, index, tc.attachments, isLastStep, hasFailedStep);
     });
   }
@@ -232,7 +243,7 @@ export class CucumberJsonFormatter {
     result: StepResult | undefined,
     line: number,
     index: number,
-    attachments: Attachment[],
+    attachments: Array<Attachment>,
     isLastStep: boolean,
     hasFailedStep: boolean
   ): IJsonStep {
@@ -265,6 +276,7 @@ export class CucumberJsonFormatter {
 
     // Add step arguments (doc strings from docs, data tables)
     const args = this.buildStepArguments(step);
+
     if (args.length > 0) {
       jsonStep.arguments = args;
     }
@@ -275,12 +287,12 @@ export class CucumberJsonFormatter {
   /**
    * Build embeddings from screenshot doc entries.
    */
-  private buildScreenshotEmbeddings(step: StoryStep): IJsonEmbedding[] {
+  private buildScreenshotEmbeddings(step: StoryStep): Array<IJsonEmbedding> {
     if (!step.docs) {
       return [];
     }
 
-    const embeddings: IJsonEmbedding[] = [];
+    const embeddings: Array<IJsonEmbedding> = [];
 
     for (const doc of step.docs) {
       // Inline html content embeds as text/html — Cucumber HTML reporters
@@ -300,6 +312,7 @@ export class CucumberJsonFormatter {
 
       // Parse data URI: data:image/png;base64,ABC123...
       const match = doc.path.match(/^data:([^;]+);base64,(.+)$/);
+
       if (match) {
         embeddings.push({
           data: match[2],
@@ -350,11 +363,11 @@ export class CucumberJsonFormatter {
    * Cucumber convention: attach to the failing step, or last step if no failure.
    */
   private buildEmbeddings(
-    attachments: Attachment[],
+    attachments: Array<Attachment>,
     result: StepResult | undefined,
     isLastStep: boolean,
     hasFailedStep: boolean
-  ): IJsonEmbedding[] {
+  ): Array<IJsonEmbedding> {
     const isFailed = result?.status === "failed";
 
     // If this step failed, attach here
@@ -388,15 +401,16 @@ export class CucumberJsonFormatter {
    *
    * Converts doc entries to Cucumber step arguments (doc strings, data tables).
    */
-  private buildStepArguments(step: StoryStep): Array<{ doc_string?: { content: string; content_type?: string; line: number }; rows?: Array<{ cells: string[] }> }> {
+  private buildStepArguments(step: StoryStep): Array<{ doc_string?: { content: string; content_type?: string; line: number }; rows?: Array<{ cells: Array<string> }> }> {
     if (!step.docs || step.docs.length === 0) {
       return [];
     }
 
-    const args: Array<{ doc_string?: { content: string; content_type?: string; line: number }; rows?: Array<{ cells: string[] }> }> = [];
+    const args: Array<{ doc_string?: { content: string; content_type?: string; line: number }; rows?: Array<{ cells: Array<string> }> }> = [];
 
     for (const doc of step.docs) {
       const arg = this.docEntryToArgument(doc);
+
       if (arg) {
         args.push(arg);
       }
@@ -408,7 +422,7 @@ export class CucumberJsonFormatter {
   /**
    * Convert a doc entry to a Cucumber step argument.
    */
-  private docEntryToArgument(doc: DocEntry): { doc_string?: { content: string; content_type?: string; line: number }; rows?: Array<{ cells: string[] }> } | null {
+  private docEntryToArgument(doc: DocEntry): { doc_string?: { content: string; content_type?: string; line: number }; rows?: Array<{ cells: Array<string> }> } | null {
     switch (doc.kind) {
       case "code":
         return {
@@ -467,6 +481,7 @@ export class CucumberJsonFormatter {
         const value = typeof doc.value === "string"
           ? doc.value
           : JSON.stringify(doc.value, null, 2);
+
         return {
           doc_string: {
             content: `${doc.label}: ${value}`,
@@ -481,9 +496,19 @@ export class CucumberJsonFormatter {
           const data = doc.data as Record<string, unknown>;
           const status = typeof data.status === "string" ? data.status : "unknown";
           const lines = [`Visual Check (${status})`];
-          if (typeof data.baseline === "string") lines.push(`Baseline: ${data.baseline}`);
-          if (typeof data.actual === "string") lines.push(`Actual: ${data.actual}`);
-          if (typeof data.diff === "string") lines.push(`Diff: ${data.diff}`);
+
+          if (typeof data.baseline === "string") {
+            lines.push(`Baseline: ${data.baseline}`);
+          }
+
+          if (typeof data.actual === "string") {
+            lines.push(`Actual: ${data.actual}`);
+          }
+
+          if (typeof data.diff === "string") {
+            lines.push(`Diff: ${data.diff}`);
+          }
+
           return {
             doc_string: {
               content: lines.join("\n"),
@@ -492,6 +517,7 @@ export class CucumberJsonFormatter {
             },
           };
         }
+
         return {
           doc_string: {
             content: JSON.stringify(doc.data, null, 2),
@@ -514,7 +540,10 @@ export class CucumberJsonFormatter {
         // that names a file cannot be, and returning null for it dropped the
         // artifact from the report entirely, so it degrades to a link the way
         // html does.
-        if (doc.path.startsWith("data:")) return null;
+        if (doc.path.startsWith("data:")) {
+          return null;
+        }
+
         return {
           doc_string: {
             content: `[${doc.alt ?? "Screenshot"}](${doc.path})`,
@@ -556,6 +585,7 @@ export class CucumberJsonFormatter {
             },
           };
         }
+
         return null;
     }
 

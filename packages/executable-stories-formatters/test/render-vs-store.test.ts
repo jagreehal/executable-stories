@@ -17,6 +17,7 @@ import { stubs } from './stubs';
 
 function memFs(seed: Record<string, string> = {}) {
   const files = new Map<string, string>(Object.entries(seed));
+
   const deps: Partial<GenerateDeps> = {
     logger: { warn: vi.fn() } as unknown as Logger,
     writeFile: async (p: string, c: string) => {
@@ -27,18 +28,25 @@ function memFs(seed: Record<string, string> = {}) {
     },
     readFile: (p: string) => {
       const found = files.get(p);
-      if (found === undefined) throw new Error(`ENOENT: ${p}`);
+
+      if (found === undefined) {
+        throw new Error(`ENOENT: ${p}`);
+      }
+
       return found;
     },
     listDir: (dir: string) => {
       const prefix = `${dir}/`;
+
       const names = [...files.keys()]
         .filter((k) => k.startsWith(prefix))
         .map((k) => k.slice(prefix.length))
         .filter((rest) => !rest.includes('/'));
+
       return names.length > 0 ? names.sort() : undefined;
     },
   };
+
   return { files, deps };
 }
 
@@ -102,8 +110,9 @@ describe('rendering without updating storage', () => {
     const report = JSON.parse(
       files.get(path.posix.join(OUT, 'index.story-report.json')) ?? '{}',
     ) as {
-      features: { scenarios: { title: string; lastRunAtMs?: number }[] }[];
+      features: Array<{ scenarios: Array<{ title: string; lastRunAtMs?: number }> }>;
     };
+
     const scenarios = report.features.flatMap((f) => f.scenarios);
 
     expect(scenarios.find((s) => s.title === 'a behaves')?.lastRunAtMs).toBe(
@@ -118,6 +127,7 @@ describe('rendering without updating storage', () => {
 describe('execution formats report the run, not the suite', () => {
   it('keeps carried-over scenarios out of JUnit while documenting them in markdown', async () => {
     const { files, deps } = memFs();
+
     const options = {
       formats: ['junit' as const, 'markdown' as const],
       outputDir: OUT,
@@ -156,6 +166,7 @@ describe('execution formats report the run, not the suite', () => {
 
   it('keeps carried-over scenarios out of a release manifest', async () => {
     const { files, deps } = memFs();
+
     const options = {
       formats: ['release-manifest' as const, 'markdown' as const],
       outputDir: OUT,

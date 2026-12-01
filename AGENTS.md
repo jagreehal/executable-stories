@@ -67,7 +67,7 @@ apps/
 - **Monorepo**: pnpm workspaces + Turborepo
 - **Build**: tsup (all packages)
 - **Test**: Vitest (packages + vitest-example), Jest (jest-example), Playwright (playwright-example), Cypress (cypress-example)
-- **Lint**: ESLint 9 flat config, Prettier
+- **Lint**: Oxlint with the auto-anti-slop preset for `packages/` (`oxlint.config.mts`, findings from before it in `oxlint-suppressions.json`), ESLint 9 for `apps/`, where the examples run this repo's story-test ESLint plugins, and Prettier
 - **Docs**: Astro Starlight with Tailwind CSS
 
 ## Key commands
@@ -77,12 +77,12 @@ Run full quality gate before claiming work complete:
 ```bash
 pnpm quality          # Full pipeline: build -> lint -> type-check -> test (excludes cypress)
 pnpm build            # turbo run build
-pnpm lint             # turbo run lint
+pnpm lint             # oxlint, then turbo run lint (the example apps)
 pnpm type-check       # turbo run type-check (tsc --noEmit in all packages/apps)
 pnpm test             # turbo run test
 ```
 
-This runs (in order): `turbo run build`, `turbo run lint`, `turbo run type-check`, `turbo run test`.
+This runs (in order): `turbo run build`, `oxlint`, `turbo run lint`, `turbo run type-check`, `turbo run test`. Oxlint runs after the build because its type-aware rules read the other packages' built types.
 
 ## Architecture
 
@@ -156,7 +156,7 @@ All framework adapters expose the same API surface:
 One ESLint plugin per framework (Jest, Vitest, Playwright). Each lives in `packages/eslint-plugin-<framework>-executable-stories/`.
 
 - **Structure:** `src/rules/*.ts`, `src/index.ts` (plugin export with rules + configs), `tests/<rule-name>.test.ts` per rule.
-- **Testing:** Lint rules **must** be tested. Use the same pattern as [awaitly eslint-plugin](https://github.com/jagreehal/awaitly/tree/main/packages/eslint-plugin-awaitly): Vitest + `new Linter({ configType: "flat" })`, flat config with plugin and rule enabled, `linter.verify(code, config)`, assert valid (0 messages) and invalid (1+ messages, correct ruleId/message).
+- **Testing:** Lint rules **must** be tested. Vitest + `new Linter({ configType: "flat" })`, flat config with plugin and rule enabled, `linter.verify(code, config)`, assert valid (0 messages) and invalid (1+ messages, correct ruleId/message).
 - **Configs:** Each plugin exports a `recommended` config. Vitest enables `require-task-for-story-init`, `require-test-context-for-story-init`, and `require-init-before-steps`. Jest/Playwright include `require-init-before-steps` plus legacy guards for older top-level-step / `doc.story` patterns.
 - **No peer deps on official framework ESLint plugins** (e.g. eslint-plugin-playwright): our rules do not depend on their code. Document using our plugin alongside official ones if desired; do not require or bundle them.
 
@@ -446,3 +446,15 @@ When working in these areas, load the linked skill file into context for accurat
 | Connecting an agent to the cloud over MCP; ESQ queries      | `skills/cloud-mcp/SKILL.md`                                                                    |
 
 <!-- intent-skills:end -->
+
+## Linting (auto-anti-slop)
+
+When you finish a turn, a hook lints the files you changed with Oxlint and sends back any
+errors. Fix the code. Turn a rule off or add an `oxlint-disable` comment only when the user
+agrees. `npx oxlint --fix <file>` applies autofixes. Each rule is explained, with a fix,
+in `node_modules/auto-anti-slop/docs/rules/`. `oxlint-suppressions.json`, if present, records
+existing findings. New findings get fixed, so leave `oxlint --suppress-all` for the baseline.
+
+Fix structural errors (import cycles, exposed fields, long or complex code) at their cause.
+Cycles: which module belongs at which layer? Exposed fields: what do callers do with them,
+and what is the narrowest interface that serves that? Fix related errors together.

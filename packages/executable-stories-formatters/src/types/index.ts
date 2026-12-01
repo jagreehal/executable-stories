@@ -12,6 +12,7 @@ export type {
   StoryMeta,
   NormalizedTicket,
 } from "executable-stories-core/types/story";
+
 export { STORY_META_KEY } from "executable-stories-core/types/story";
 
 // OTel span types (trace waterfall rendering)
@@ -61,6 +62,7 @@ export type {
   ReportFeature,
   StoryReport,
 } from "executable-stories-core/types/story-report";
+
 export {
   STORY_REPORT_SCHEMA_VERSION,
   STORY_REPORT_SCHEMA_MAJOR,

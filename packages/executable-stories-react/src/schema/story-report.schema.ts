@@ -23,6 +23,7 @@ export { STORY_REPORT_SCHEMA_MAJOR } from "./version";
 const schemaForZod = structuredClone(schemaJson) as {
   $defs?: { DocHtml?: { oneOf?: unknown } };
 };
+
 if (schemaForZod.$defs?.DocHtml) {
   delete schemaForZod.$defs.DocHtml.oneOf;
 }
@@ -30,4 +31,5 @@ if (schemaForZod.$defs?.DocHtml) {
 const compiled = z.fromJSONSchema(schemaForZod as Parameters<typeof z.fromJSONSchema>[0]);
 
 export const storyReportSchema = compiled;
+
 export type StoryReportSchemaShape = z.infer<typeof compiled>;

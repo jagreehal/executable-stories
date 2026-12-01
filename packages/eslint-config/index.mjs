@@ -1,7 +1,4 @@
-/**
- * Shared ESLint flat config (awaitly-style base).
- * @see https://github.com/jagreehal/awaitly/blob/main/packages/awaitly/eslint.config.mjs
- */
+/** Shared ESLint flat config for the example apps. */
 import eslint from '@eslint/js';
 import eslintConfigPrettier from 'eslint-config-prettier';
 import tseslint from 'typescript-eslint';

@@ -14,7 +14,7 @@ export interface BundleResult {
   /** Number of missing assets */
   missingCount: number;
   /** Paths of missing assets (original references) */
-  missing: string[];
+  missing: Array<string>;
 }
 
 /**
@@ -32,7 +32,7 @@ export function bundleAssets(
   const refs = scanHtmlAssets(html);
 
   let copiedCount = 0;
-  const missing: string[] = [];
+  const missing: Array<string> = [];
 
   for (const ref of refs) {
     const absolutePath = path.resolve(htmlDir, ref);
@@ -82,6 +82,7 @@ function replaceAssetRef(html: string, original: string, replacement: string): s
     `(<(?:img|video|iframe)\\b[^>]*?\\bsrc=["'])${escaped}(["'])`,
     "g",
   );
+
   html = html.replace(srcPattern, `$1${replacement}$2`);
 
   // Rewrite href= on <a class="attachment"> (class before href)
@@ -89,6 +90,7 @@ function replaceAssetRef(html: string, original: string, replacement: string): s
     `(<a\\b[^>]*?\\bclass=["']attachment["'][^>]*?\\bhref=["'])${escaped}(["'])`,
     "g",
   );
+
   html = html.replace(hrefClassFirst, `$1${replacement}$2`);
 
   // Rewrite href= on <a class="attachment"> (href before class)
@@ -96,6 +98,7 @@ function replaceAssetRef(html: string, original: string, replacement: string): s
     `(<a\\b[^>]*?\\bhref=["'])${escaped}(["'][^>]*?\\bclass=["']attachment["'])`,
     "g",
   );
+
   html = html.replace(hrefHrefFirst, `$1${replacement}$2`);
 
   return html;
@@ -112,6 +115,7 @@ function replaceAssetRef(html: string, original: string, replacement: string): s
 function replaceAssetRefInData(html: string, original: string, replacement: string): string {
   const escaped = original.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const quoted = new RegExp(`"${escaped}"`, "g");
+
   return html.replace(
     /(<script\b[^>]*\btype=["']application\/json["'][^>]*>)([\s\S]*?)(<\/script>)/g,
     (_full, open: string, body: string, close: string) =>

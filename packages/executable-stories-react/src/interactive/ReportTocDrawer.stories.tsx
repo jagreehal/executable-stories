@@ -8,6 +8,7 @@ const meta: Meta<typeof ReportTocDrawer> = {
   title: 'Interactive/ReportTocDrawer',
   component: ReportTocDrawer,
 };
+
 export default meta;
 
 type Story = StoryObj<typeof ReportTocDrawer>;
@@ -30,9 +31,11 @@ export const MobileContents: Story = {
     const page = within(canvasElement.ownerDocument.body);
     const dialog = await page.findByRole('dialog', { name: 'Contents' });
     await expect(dialog).toBeVisible();
+
     const link = within(dialog).getByRole('link', {
       name: /caps the loyalty discount/i,
     });
+
     await expect(link).toHaveAttribute('href', '#checkout-discount');
 
     await userEvent.click(link);

@@ -17,10 +17,12 @@ import { promisify } from "node:util";
 
 const run = promisify(execFile);
 const apiKey = process.env.LINEAR_API_KEY;
+
 if (!apiKey) {
   console.error("Set LINEAR_API_KEY to a personal Linear API key.");
   process.exit(2);
 }
+
 const bin = fileURLToPath(new URL("../dist/bin.js", import.meta.url));
 
 async function linear(query, variables = {}) {
@@ -29,14 +31,23 @@ async function linear(query, variables = {}) {
     headers: { authorization: apiKey, "content-type": "application/json" },
     body: JSON.stringify({ query, variables }),
   });
+
   const body = await response.json();
-  if (body.errors?.length) throw new Error(body.errors.map((e) => e.message).join("; "));
+
+  if (body.errors?.length) {
+    throw new Error(body.errors.map((e) => e.message).join("; "));
+  }
+
   return body.data;
 }
 
 let failures = 0;
+
 const check = (name, ok, detail = "") => {
-  if (!ok) failures += 1;
+  if (!ok) {
+    failures += 1;
+  }
+
   console.log(`${ok ? "PASS" : "FAIL"} ${name}${detail ? `: ${detail}` : ""}`);
 };
 
@@ -63,6 +74,7 @@ const publish = async (dir, file, extra = []) => {
       ],
       { cwd: dir, env: { ...process.env, GITHUB_SERVER_URL: "", GITHUB_REPOSITORY: "" } },
     );
+
     return { code: 0, stdout, stderr };
   } catch (error) {
     return { code: error.code, stdout: error.stdout, stderr: error.stderr };
@@ -71,13 +83,16 @@ const publish = async (dir, file, extra = []) => {
 
 const { teams } = await linear("{ teams(first: 1) { nodes { id key } } }");
 const team = teams.nodes[0];
+
 const { issueCreate } = await linear(
   "mutation($input: IssueCreateInput!) { issueCreate(input: $input) { issue { id identifier } } }",
   { input: { teamId: team.id, title: "[executable-stories-linear smoke] story", description: "Throwaway; deleted by the smoke test." } },
 );
+
 const issue = issueCreate.issue;
 const missing = `${team.key}-999999`;
 const dir = await mkdtemp(join(tmpdir(), "es-linear-smoke-"));
+
 console.log(`Issue: ${issue.identifier}`);
 
 const attachments = async () =>
@@ -98,12 +113,14 @@ try {
     ]),
   );
   const dry = await publish(dir, first, ["--dry-run"]);
+
   const modal = async () =>
     (
       await linear("query($id: String!) { issue(id: $id) { attachments { nodes { url metadata } } } }", {
         id: issue.identifier,
       })
     ).issue.attachments.nodes.find((a) => a.url.includes("executable-stories-ticket="))?.metadata;
+
   check("dry run lists both, posts nothing", dry.code === 0 && dry.stdout.includes(issue.identifier) && (await attachments()).length === 0);
 
   const one = await publish(dir, first);
@@ -174,11 +191,13 @@ try {
   // Exactly one status for the scope must remain, never none and never two.
   for (let round = 1; round <= 4; round += 1) {
     const scope = `race-${round}`;
+
     const [a, b] = await Promise.all([
       // Writers that share a status trust each other's link, as the CLI and the hosted app do.
       publish(dir, second, ["--scope", scope, "--link", `https://writer-a.example/${round}`, "--trust", `https://writer-b.example/${round}`]),
       publish(dir, second, ["--scope", scope, "--link", `https://writer-b.example/${round}`, "--trust", `https://writer-a.example/${round}`]),
     ]);
+
     const left = (await attachments()).filter((attachment) => attachment.subtitle?.startsWith(`${scope}:`));
     check(
       `concurrent creates, ${scope}: both succeed, one status left`,
@@ -194,6 +213,7 @@ try {
         id: issue.identifier,
       })
     ).issue.attachments.nodes.filter((a) => a.metadata?.source === "executable-stories-video");
+
   const clip = process.env.SMOKE_VIDEO ? await readFile(process.env.SMOKE_VIDEO) : Buffer.from("\0\0\0\x18ftypmp42smoke");
   await mkdir(join(dir, "video"));
   await writeFile(join(dir, "video", "refund-a-card-payment.mp4"), clip);
@@ -212,11 +232,15 @@ try {
   check("a changed video replaces the old one", replaced.code === 0 && stored2.length === 1 && stored2[0].url !== stored1[0].url, JSON.stringify(stored2.map((a) => a.url)));
 } finally {
   await rm(dir, { recursive: true, force: true });
+
   const deleted = await linear("mutation($id: String!) { issueDelete(id: $id) { success } }", { id: issue.id }).then(
     () => true,
     () => false,
   );
+
   console.log(`${deleted ? "deleted" : "COULD NOT DELETE"} ${issue.identifier}`);
 }
+
 console.log(failures === 0 ? "All checks passed." : `${failures} check(s) failed.`);
+
 process.exit(failures === 0 ? 0 : 1);

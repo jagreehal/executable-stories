@@ -20,6 +20,7 @@ function render(steps: Array<Record<string, unknown>>): string {
       ],
     })
   );
+
   return new MarkdownFormatter().format(run);
 }
 
@@ -29,6 +30,7 @@ describe("markdown: claims nothing checked", () => {
       { keyword: "Given", text: "two numbers 5 and 3", assertions: 0 },
       { keyword: "Then", text: "the result is 8", assertions: 0 },
     ]);
+
     expect(md).toContain("the result is 8 _(no assertion)_");
   });
 
@@ -37,6 +39,7 @@ describe("markdown: claims nothing checked", () => {
       { keyword: "Given", text: "two numbers 5 and 3", assertions: 0 },
       { keyword: "Then", text: "the result is 8", assertions: 1 },
     ]);
+
     expect(md).toContain("the result is 8");
     expect(md).not.toContain("_(no assertion)_");
   });
@@ -47,6 +50,7 @@ describe("markdown: claims nothing checked", () => {
       { keyword: "When", text: "they are added", assertions: 0 },
       { keyword: "Then", text: "the result is 8", assertions: 1 },
     ]);
+
     expect(md).not.toContain("_(no assertion)_");
   });
 
@@ -55,6 +59,7 @@ describe("markdown: claims nothing checked", () => {
       { keyword: "Given", text: "two numbers 5 and 3" },
       { keyword: "Then", text: "the result is 8" },
     ]);
+
     expect(md).not.toContain("_(no assertion)_");
   });
 
@@ -69,6 +74,7 @@ describe("markdown: claims nothing checked", () => {
       { keyword: "Then", text: "the result is 8", assertions: 0 },
       { keyword: "And", text: "the result is positive", assertions: 1 },
     ]);
+
     expect(md).not.toContain("_(no assertion)_");
   });
 
@@ -78,6 +84,7 @@ describe("markdown: claims nothing checked", () => {
       { keyword: "Then", text: "p99 stays under 50ms", assertions: 0 },
       { keyword: "And", text: "no requests are dropped", assertions: 0 },
     ]);
+
     expect(md).toContain("no requests are dropped _(no assertion)_");
   });
 });

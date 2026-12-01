@@ -29,6 +29,7 @@ describe("resolveAttachment", () => {
       body: "line one",
       encoding: "IDENTITY",
     });
+
     expect(att.body).toBe("line one");
     expect(att.external).toBeUndefined();
   });
@@ -41,20 +42,24 @@ describe("resolveAttachment", () => {
   it("marks a file over the embed limit as an external reference", () => {
     const file = path.join(dir, "big.log");
     fs.writeFileSync(file, "x".repeat(20));
+
     const att = resolveAttachment(
       { name: "big.log", mediaType: "text/plain", path: file },
       { maxEmbedBytes: 10, projectRoot: dir },
     );
+
     expect(att).toMatchObject({ body: "big.log", contentEncoding: "IDENTITY", external: true });
   });
 
   it("marks a file copied to the external dir as an external reference", () => {
     const file = path.join(dir, "big.log");
     fs.writeFileSync(file, "x".repeat(20));
+
     const att = resolveAttachment(
       { name: "big.log", mediaType: "text/plain", path: file },
       { maxEmbedBytes: 10, externalDir: path.join(dir, "out") },
     );
+
     expect(att.external).toBe(true);
     expect(fs.existsSync(att.body)).toBe(true);
   });

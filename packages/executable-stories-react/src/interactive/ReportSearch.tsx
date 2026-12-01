@@ -29,7 +29,9 @@ export const ReportSearch = forwardRef<HTMLInputElement, ReportSearchProps>(
       placeholder = "Search scenarios, tags, tickets, errors…",
       className,
     } = props;
+
     const inputId = useId();
+
     // Only surface a count once the user is actually filtering — the "All N"
     // status tab already shows the total, so a resting "N total" is duplication.
     const showCounts =

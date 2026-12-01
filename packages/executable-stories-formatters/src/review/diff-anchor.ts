@@ -32,6 +32,7 @@ import type {
 
 /** Context lines captured per side when creating an anchor (git's default context size). */
 export const CONTEXT_WINDOW = 3;
+
 /** Maximum outermost context lines dropped per side during relocation (patch(1)'s default max fuzz). */
 export const MAX_FUZZ = 2;
 
@@ -42,7 +43,11 @@ const HUNK_HEADER = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@ ?(.*)$/;
 
 function stripPathPrefix(raw: string): string | undefined {
   const path = raw.split("\t")[0].trim();
-  if (path === "/dev/null") return undefined;
+
+  if (path === "/dev/null") {
+    return undefined;
+  }
+
   return path.replace(/^[ab]\//, "");
 }
 
@@ -51,8 +56,8 @@ function stripPathPrefix(raw: string): string | undefined {
  * line count from the `@@` header, so content lines that look like file
  * headers (e.g. a context line starting with `--- `) parse correctly.
  */
-export function parseUnifiedDiff(patch: string): FileDiff[] {
-  const files: FileDiff[] = [];
+export function parseUnifiedDiff(patch: string): Array<FileDiff> {
+  const files: Array<FileDiff> = [];
   let current: FileDiff | undefined;
   let hunk: DiffHunk | undefined;
   let oldRemaining = 0;
@@ -60,13 +65,24 @@ export function parseUnifiedDiff(patch: string): FileDiff[] {
 
   for (const line of patch.split("\n")) {
     if (hunk && (oldRemaining > 0 || newRemaining > 0)) {
-      if (line.startsWith("\\")) continue; // "\ No newline at end of file"
+      if (line.startsWith("\\")) {
+        continue; // "\ No newline at end of file"
+      }
+
       const kind = line.startsWith("+") ? "add" : line.startsWith("-") ? "del" : "context";
       hunk.lines.push({ kind, text: line.slice(1) });
-      if (kind !== "add") oldRemaining--;
-      if (kind !== "del") newRemaining--;
+
+      if (kind !== "add") {
+        oldRemaining--;
+      }
+
+      if (kind !== "del") {
+        newRemaining--;
+      }
+
       continue;
     }
+
     hunk = undefined;
 
     if (line.startsWith("diff --git ")) {
@@ -74,20 +90,25 @@ export function parseUnifiedDiff(patch: string): FileDiff[] {
       files.push(current);
       continue;
     }
+
     if (line.startsWith("--- ")) {
       // Plain patches have no "diff --git" line; "---" starts a new file then.
       if (!current || current.oldPath !== undefined || current.hunks.length > 0) {
         current = { hunks: [] };
         files.push(current);
       }
+
       current.oldPath = stripPathPrefix(line.slice(4));
       continue;
     }
+
     if (line.startsWith("+++ ") && current) {
       current.newPath = stripPathPrefix(line.slice(4));
       continue;
     }
+
     const match = HUNK_HEADER.exec(line);
+
     if (match && current) {
       hunk = {
         oldStart: Number(match[1]),
@@ -100,6 +121,7 @@ export function parseUnifiedDiff(patch: string): FileDiff[] {
       current.hunks.push(hunk);
     }
   }
+
   return files;
 }
 
@@ -115,18 +137,23 @@ export function createAnchor(args: {
 }): DiffAnchor {
   const { file, hunkIndex, lineIndex } = args;
   const lines = file.hunks[hunkIndex].lines;
+
   if (lines[lineIndex].kind === "context") {
     throw new Error(`Line ${lineIndex} is a context line; anchors target changed lines`);
   }
+
   const changed: DiffAnchor["changed"] = [];
   let end = lineIndex;
+
   while (end < lines.length && lines[end].kind !== "context") {
     changed.push({ kind: lines[end].kind as "add" | "del", text: lines[end].text });
     end++;
   }
+
   const contextBefore = lines
     .slice(Math.max(0, lineIndex - CONTEXT_WINDOW), lineIndex)
     .map((l) => l.text);
+
   const contextAfter = lines.slice(end, end + CONTEXT_WINDOW).map((l) => l.text);
 
   const hash = createHash("sha256")
@@ -153,7 +180,7 @@ interface Candidate {
   file: string;
   hunkIndex: number;
   lineIndex: number;
-  lines: DiffLine[];
+  lines: Array<DiffLine>;
 }
 
 /** All positions in a file where the anchor's changed run matches (kind + normalized text). */
@@ -161,21 +188,24 @@ function changedRunCandidates(
   anchor: DiffAnchor,
   file: FileDiff,
   fileIndex: number
-): Candidate[] {
+): Array<Candidate> {
   const path = file.newPath ?? file.oldPath ?? "";
-  const out: Candidate[] = [];
+  const out: Array<Candidate> = [];
   file.hunks.forEach((hunk, hunkIndex) => {
     outer: for (let i = 0; i + anchor.changed.length <= hunk.lines.length; i++) {
       for (let j = 0; j < anchor.changed.length; j++) {
         const line = hunk.lines[i + j];
         const want = anchor.changed[j];
+
         if (line.kind !== want.kind || normalize(line.text) !== normalize(want.text)) {
           continue outer;
         }
       }
+
       out.push({ fileIndex, file: path, hunkIndex, lineIndex: i, lines: hunk.lines });
     }
   });
+
   return out;
 }
 
@@ -186,30 +216,43 @@ function changedRunCandidates(
  */
 function contextMatches(anchor: DiffAnchor, candidate: Candidate, fuzz: number): boolean {
   const before = anchor.contextBefore.slice(Math.min(fuzz, anchor.contextBefore.length));
+
   const after = anchor.contextAfter.slice(
     0,
     Math.max(0, anchor.contextAfter.length - fuzz)
   );
+
   for (let i = 0; i < before.length; i++) {
     const line = candidate.lines[candidate.lineIndex - before.length + i];
-    if (line === undefined || normalize(line.text) !== normalize(before[i])) return false;
+
+    if (line === undefined || normalize(line.text) !== normalize(before[i])) {
+      return false;
+    }
   }
+
   const end = candidate.lineIndex + anchor.changed.length;
+
   for (let i = 0; i < after.length; i++) {
     const line = candidate.lines[end + i];
-    if (line === undefined || normalize(line.text) !== normalize(after[i])) return false;
+
+    if (line === undefined || normalize(line.text) !== normalize(after[i])) {
+      return false;
+    }
   }
+
   return true;
 }
 
 function resolveCandidates(
   anchor: DiffAnchor,
-  candidates: Candidate[]
+  candidates: Array<Candidate>
 ): AnchorResolution | undefined {
   for (let fuzz = 0; fuzz <= MAX_FUZZ; fuzz++) {
     const matches = candidates.filter((c) => contextMatches(anchor, c, fuzz));
+
     if (matches.length === 1) {
       const m = matches[0];
+
       return {
         state: "anchored",
         fileIndex: m.fileIndex,
@@ -220,8 +263,12 @@ function resolveCandidates(
         fuzz,
       };
     }
-    if (matches.length > 1) return { state: "ambiguous" };
+
+    if (matches.length > 1) {
+      return { state: "ambiguous" };
+    }
   }
+
   return undefined;
 }
 
@@ -230,13 +277,14 @@ function resolveCandidates(
  * searched first so a duplicate block elsewhere in the repo cannot make an
  * exact in-file match ambiguous; other files are the rename fallback.
  */
-export function relocateAnchor(anchor: DiffAnchor, files: FileDiff[]): AnchorResolution {
-  const own: Candidate[] = [];
-  const others: Candidate[] = [];
+export function relocateAnchor(anchor: DiffAnchor, files: Array<FileDiff>): AnchorResolution {
+  const own: Array<Candidate> = [];
+  const others: Array<Candidate> = [];
   files.forEach((file, fileIndex) => {
     const isOwn = file.newPath === anchor.file || file.oldPath === anchor.file;
     (isOwn ? own : others).push(...changedRunCandidates(anchor, file, fileIndex));
   });
+
   return (
     resolveCandidates(anchor, own) ??
     resolveCandidates(anchor, others) ?? { state: "orphaned" }

@@ -46,7 +46,7 @@ export interface StoryDocs {
   /** Add a free-text note */
   note?: string;
   /** Add tag(s) for categorization */
-  tag?: string | string[];
+  tag?: string | Array<string>;
   /** Add key-value pairs */
   kv?: Record<string, unknown>;
   /** Add a code block with label and optional language */
@@ -56,7 +56,7 @@ export interface StoryDocs {
   /** Capture a data snapshot of the world at this step (storyboard frame) */
   state?: { label?: string; value: unknown };
   /** Add a markdown table with label */
-  table?: { label: string; columns: string[]; rows: string[][] };
+  table?: { label: string; columns: Array<string>; rows: Array<Array<string>> };
   /** Add a hyperlink */
   link?: { label: string; url: string };
   /** Add a titled section with markdown content */
@@ -107,18 +107,18 @@ export interface FeatureInput {
   /** Markdown explaining why the feature exists and who it serves. */
   narrative?: string;
   /** Tags applied to every scenario in the file. */
-  tags?: string[];
+  tags?: Array<string>;
   /** Terms this feature defines, linked wherever they appear in the report. */
-  glossary?: GlossaryTerm[];
+  glossary?: Array<GlossaryTerm>;
 }
 
 export interface StoryOptions {
   /** Tags for filtering and categorizing stories */
-  tags?: string[];
+  tags?: Array<string>;
   /** Ticket/issue reference(s) for requirements traceability */
-  ticket?: TicketInput | TicketInput[];
+  ticket?: TicketInput | Array<TicketInput>;
   /** Product-code paths/globs this scenario exercises (project-root-relative). */
-  covers?: string[];
+  covers?: Array<string>;
   /** Arbitrary user-defined metadata */
   meta?: Record<string, unknown>;
   /** URL template for OTel trace links. Uses {traceId} placeholder. Also settable via OTEL_TRACE_URL_TEMPLATE env var. */

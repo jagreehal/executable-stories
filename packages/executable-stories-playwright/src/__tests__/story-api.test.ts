@@ -18,7 +18,11 @@ import type { StoryMeta } from "../types";
  */
 function getStoryMeta(testInfo: { annotations: Array<{ type: string; description?: string }> }): StoryMeta | undefined {
   const annotation = testInfo.annotations.find((a) => a.type === "story-meta");
-  if (!annotation?.description) return undefined;
+
+  if (!annotation?.description) {
+    return undefined;
+  }
+
   return JSON.parse(annotation.description);
 }
 
@@ -35,11 +39,13 @@ const packageRoot = path.resolve(
  * a few times before the caller asserts on the exit status. A genuine type error
  * exits non-zero with diagnostics and is returned on the first try.
  */
-function runTsc(args: string[]) {
+function runTsc(args: Array<string>) {
   let result = spawnSync("pnpm", args, { cwd: packageRoot, encoding: "utf8" });
+
   for (let attempt = 0; attempt < 3 && result.status === null; attempt++) {
     result = spawnSync("pnpm", args, { cwd: packageRoot, encoding: "utf8" });
   }
+
   return result;
 }
 
@@ -114,6 +120,7 @@ test.describe("type contracts", () => {
       packageRoot,
       "tmp-fixture-callback-strict-contract.ts",
     );
+
     const fixtureTsconfigFile = path.join(
       packageRoot,
       "tmp-fixture-tsconfig.json",
@@ -177,8 +184,10 @@ test.describe("type contracts", () => {
       ).toBe(0);
     } finally {
       fs.unlinkSync(fixtureTypecheckFile);
-      if (fs.existsSync(fixtureTsconfigFile))
+
+      if (fs.existsSync(fixtureTsconfigFile)) {
         fs.unlinkSync(fixtureTsconfigFile);
+      }
     }
   });
 });
@@ -449,11 +458,13 @@ test.describe("step with inline docs", () => {
 
   test("story.video() returns a video doc entry", async ({}, testInfo) => {
     story.init(testInfo);
+
     const entry = story.video({ path: "clip.webm", caption: "Demo" }) as {
       kind: string;
       path: string;
       caption?: string;
     };
+
     expect(entry.kind).toBe("video");
     expect(entry.path).toBe("clip.webm");
     expect(entry.caption).toBe("Demo");
@@ -585,31 +596,35 @@ test.describe("step with inline docs", () => {
 
   test("story.video() does not warn for a relative path (resolved later by the asset bundler)", async ({}, testInfo) => {
     const originalWarn = console.warn;
-    const warnCalls: unknown[][] = [];
-    console.warn = (...args: unknown[]) => {
+    const warnCalls: Array<Array<unknown>> = [];
+    console.warn = (...args: Array<unknown>) => {
       warnCalls.push(args);
     };
+
     try {
       story.init(testInfo);
       story.video({ path: "clip.webm", caption: "Demo" });
     } finally {
       console.warn = originalWarn;
     }
+
     expect(warnCalls).toHaveLength(0);
   });
 
   test("story.video() warns when an absolute path does not exist yet", async ({}, testInfo) => {
     const originalWarn = console.warn;
-    const warnCalls: unknown[][] = [];
-    console.warn = (...args: unknown[]) => {
+    const warnCalls: Array<Array<unknown>> = [];
+    console.warn = (...args: Array<unknown>) => {
       warnCalls.push(args);
     };
+
     try {
       story.init(testInfo);
       story.video({ path: "/definitely/does/not/exist/clip.webm", caption: "Demo" });
     } finally {
       console.warn = originalWarn;
     }
+
     expect(warnCalls).toHaveLength(1);
     expect(String(warnCalls[0][0])).toContain("does not exist yet");
     expect(String(warnCalls[0][0])).toContain("/definitely/does/not/exist/clip.webm");
@@ -743,9 +758,10 @@ test.describe("standalone doc methods", () => {
     story.init(testInfo);
     story.given("a huge world");
 
-    const warnings: string[] = [];
+    const warnings: Array<string> = [];
     const originalWarn = console.warn;
     console.warn = (msg: string) => { warnings.push(msg); };
+
     try {
       story.state({ label: "big", value: { blob: "x".repeat(150_000) } });
     } finally {
@@ -832,6 +848,7 @@ test.describe("standalone doc methods", () => {
       0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
       0xde, 0xad, 0xbe, 0xef,
     ]);
+
     const screenshotPath = testInfo.outputPath("inline-test.png");
     fs.writeFileSync(screenshotPath, pngBytes);
 
@@ -959,10 +976,11 @@ test.describe("standalone doc methods", () => {
 
   test("story.screenshot() warns when the file is missing", async ({}, testInfo) => {
     const originalWarn = console.warn;
-    const warnCalls: unknown[][] = [];
-    console.warn = (...args: unknown[]) => {
+    const warnCalls: Array<Array<unknown>> = [];
+    console.warn = (...args: Array<unknown>) => {
       warnCalls.push(args);
     };
+
     try {
       story.init(testInfo);
       story.then("page renders correctly");
@@ -1051,7 +1069,8 @@ test.describe("standalone doc methods", () => {
     await page.setContent('<button>Place order</button> <span id="when">8 Oct 2026, 17:12:03</span>');
     story.init(testInfo);
     story.when("I place the order");
-    const shot = async (options: { highlight?: Locator; mask?: Locator[] }) =>
+
+    const shot = async (options: { highlight?: Locator; mask?: Array<Locator> }) =>
       ((await story.screenshot({ page, fullPage: false, ...options })) as { path: string }).path;
 
     const plain = await shot({});
@@ -1404,6 +1423,7 @@ test.describe("step callbacks", () => {
       "I return a promise from a fixture callback",
       (_fixtures: { page?: unknown }, step) => {
         capturedStepInfo = step;
+
         return Promise.resolve(42);
       },
     );
@@ -1416,6 +1436,7 @@ test.describe("step callbacks", () => {
 
   test("void callback returns undefined", async ({}, testInfo) => {
     story.init(testInfo);
+
     const result = story.then("check passes", () => {
       expect(true).toBe(true);
     });

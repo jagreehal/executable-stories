@@ -95,6 +95,7 @@ describe("storySpanCollector", () => {
     // near-identical leaf spans. The architecture is already fully described by
     // the first few hundred, so the tail is dropped rather than buffered.
     const collector = storySpanCollector();
+
     for (let i = 0; i < 1000; i++) {
       collector.onEnd(endedSpan("trace-1", `s${i}`, `db.query.${i}`));
     }

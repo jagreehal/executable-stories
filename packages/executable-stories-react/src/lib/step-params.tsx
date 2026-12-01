@@ -14,14 +14,21 @@ const STEP_PARAM_PATTERN = /"[^"]*"|(?<![\w.-])\d+(?:\.\d+)?(?![\w.-])/g;
 
 export function highlightStepParams(text: string): ReactNode {
   const matches = Array.from(text.matchAll(STEP_PARAM_PATTERN));
-  if (matches.length === 0) return text;
 
-  const nodes: ReactNode[] = [];
+  if (matches.length === 0) {
+    return text;
+  }
+
+  const nodes: Array<ReactNode> = [];
   let lastIndex = 0;
   matches.forEach((match, i) => {
     const start = match.index;
     const end = start + match[0].length;
-    if (start > lastIndex) nodes.push(text.slice(lastIndex, start));
+
+    if (start > lastIndex) {
+      nodes.push(text.slice(lastIndex, start));
+    }
+
     nodes.push(
       <span key={i} className="font-medium text-step-param italic">
         {match[0]}
@@ -29,6 +36,10 @@ export function highlightStepParams(text: string): ReactNode {
     );
     lastIndex = end;
   });
-  if (lastIndex < text.length) nodes.push(text.slice(lastIndex));
+
+  if (lastIndex < text.length) {
+    nodes.push(text.slice(lastIndex));
+  }
+
   return nodes;
 }

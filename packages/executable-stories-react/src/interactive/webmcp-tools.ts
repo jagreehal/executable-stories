@@ -40,13 +40,14 @@ import type { ToolDef } from 'webmcpable';
 import type { ReportUrlState, UrlStatusFilter } from '../lib/hash-state';
 import { filterReport, type StatusFilter } from './filter';
 
-const STATUSES: readonly TestStatus[] = [
+const STATUSES: ReadonlyArray<TestStatus> = [
   'passed',
   'failed',
   'skipped',
   'pending',
 ];
-const VIEW_STATUSES: readonly UrlStatusFilter[] = ['all', ...STATUSES];
+
+const VIEW_STATUSES: ReadonlyArray<UrlStatusFilter> = ['all', ...STATUSES];
 
 /**
  * Every payload carries this.
@@ -77,7 +78,7 @@ export interface ReportToolsDeps {
 export interface AppliedFilter {
   search: string;
   status: UrlStatusFilter;
-  tags: string[];
+  tags: Array<string>;
   matched: number;
   total: number;
 }
@@ -104,53 +105,77 @@ function asRecord(input: unknown): Record<string, unknown> {
 
 function readString(input: Record<string, unknown>, key: string): string | undefined {
   const value = input[key];
-  if (value === undefined || value === null) return undefined;
+
+  if (value === undefined || value === null) {
+    return undefined;
+  }
+
   if (typeof value !== 'string') {
     throw new ToolArgumentError(`"${key}" must be a string, received ${typeof value}.`);
   }
+
   return value;
 }
 
 function readStringArray(
   input: Record<string, unknown>,
   key: string,
-): string[] | undefined {
+): Array<string> | undefined {
   const value = input[key];
-  if (value === undefined || value === null) return undefined;
+
+  if (value === undefined || value === null) {
+    return undefined;
+  }
+
   // A single tag as a bare string is the mistake an agent actually makes, and
   // the intent is unambiguous. Accept it rather than refusing the call.
-  if (typeof value === 'string') return [value];
+  if (typeof value === 'string') {
+    return [value];
+  }
+
   if (!Array.isArray(value) || value.some((item) => typeof item !== 'string')) {
     throw new ToolArgumentError(`"${key}" must be an array of strings.`);
   }
-  return value as string[];
+
+  return value as Array<string>;
 }
 
 function readEnum<T extends string>(
   input: Record<string, unknown>,
   key: string,
-  allowed: readonly T[],
+  allowed: ReadonlyArray<T>,
 ): T | undefined {
   const value = readString(input, key);
-  if (value === undefined) return undefined;
+
+  if (value === undefined) {
+    return undefined;
+  }
+
   if (!allowed.includes(value as T)) {
     throw new ToolArgumentError(
       `"${key}" must be one of: ${allowed.join(', ')}. Received "${value}".`,
     );
   }
+
   return value as T;
 }
 
-function readStatuses(input: Record<string, unknown>): TestStatus[] | undefined {
+function readStatuses(input: Record<string, unknown>): Array<TestStatus> | undefined {
   const values = readStringArray(input, 'statuses');
-  if (values === undefined) return undefined;
+
+  if (values === undefined) {
+    return undefined;
+  }
+
   const invalid = values.filter((v) => !STATUSES.includes(v as TestStatus));
+
   if (invalid.length > 0) {
     throw new ToolArgumentError(
       `"statuses" must contain only: ${STATUSES.join(', ')}. Received "${invalid.join('", "')}".`,
     );
   }
-  return values as TestStatus[];
+
+  return values as Array<TestStatus>;
 }
 
 /** Turns an argument mistake into text the agent can act on, not a dead call. */
@@ -158,7 +183,10 @@ function guarded<T>(run: () => T): T | string {
   try {
     return run();
   } catch (error) {
-    if (error instanceof ToolArgumentError) return `Invalid input — ${error.message}`;
+    if (error instanceof ToolArgumentError) {
+      return `Invalid input — ${error.message}`;
+    }
+
     throw error;
   }
 }
@@ -200,6 +228,7 @@ export function reportTools(deps: ReportToolsDeps): Record<string, ToolDef> {
 
   const list = (filters: ScenarioFilters) => {
     const scenarios = listScenarioSummaries(report, filters);
+
     return { ...provenance(), total: scenarios.length, scenarios };
   };
 
@@ -217,9 +246,19 @@ export function reportTools(deps: ReportToolsDeps): Record<string, ToolDef> {
           const statuses = readStatuses(args);
           const tags = readStringArray(args, 'tags');
           const sourceFiles = readStringArray(args, 'sourceFiles');
-          if (statuses) filters.statuses = statuses;
-          if (tags) filters.tags = tags;
-          if (sourceFiles) filters.sourceFiles = sourceFiles;
+
+          if (statuses) {
+            filters.statuses = statuses;
+          }
+
+          if (tags) {
+            filters.tags = tags;
+          }
+
+          if (sourceFiles) {
+            filters.sourceFiles = sourceFiles;
+          }
+
           return list(filters);
         }),
     },
@@ -263,12 +302,14 @@ export function reportTools(deps: ReportToolsDeps): Record<string, ToolDef> {
         guarded(() => {
           const idOrTitle = readString(asRecord(input), 'idOrTitle') ?? '';
           const found = getScenario(report, idOrTitle);
+
           if (!found) {
             return {
               ...provenance(),
               error: `No scenario found with id or title "${idOrTitle}". Call list_scenarios to see what this report contains.`,
             };
           }
+
           return {
             ...provenance(),
             feature: {
@@ -323,9 +364,19 @@ export function reportTools(deps: ReportToolsDeps): Record<string, ToolDef> {
           };
 
           const patch: Partial<ReportUrlState> = {};
-          if (search !== undefined) patch.query = search;
-          if (status !== undefined) patch.status = status;
-          if (tags !== undefined) patch.tags = tags;
+
+          if (search !== undefined) {
+            patch.query = search;
+          }
+
+          if (status !== undefined) {
+            patch.status = status;
+          }
+
+          if (tags !== undefined) {
+            patch.tags = tags;
+          }
+
           setView(patch);
 
           // Counted with the same function the list itself renders through, so
@@ -341,7 +392,9 @@ export function reportTools(deps: ReportToolsDeps): Record<string, ToolDef> {
             matched,
             total: report.summary.total,
           };
+
           onAgentFilter?.(result);
+
           return { ...provenance(), applied: result };
         }),
     },

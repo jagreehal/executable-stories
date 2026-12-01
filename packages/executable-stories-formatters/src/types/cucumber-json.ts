@@ -20,18 +20,18 @@ export interface IJsonDocString {
 
 /** Cucumber JSON data table row */
 export interface IJsonTableRow {
-  cells: string[];
+  cells: Array<string>;
 }
 
 /** Cucumber JSON data table (step argument) */
 export interface IJsonDataTable {
-  rows: IJsonTableRow[];
+  rows: Array<IJsonTableRow>;
 }
 
 /** Cucumber JSON step argument */
 export interface IJsonStepArgument {
   doc_string?: IJsonDocString;
-  rows?: IJsonTableRow[];
+  rows?: Array<IJsonTableRow>;
 }
 
 /** Cucumber JSON embedding (attachment) */
@@ -54,9 +54,9 @@ export interface IJsonStepResult {
 /** Cucumber JSON step */
 export interface IJsonStep {
   /** Step arguments (doc strings, data tables) */
-  arguments?: IJsonStepArgument[];
+  arguments?: Array<IJsonStepArgument>;
   /** Embeddings (attachments) */
-  embeddings?: IJsonEmbedding[];
+  embeddings?: Array<IJsonEmbedding>;
   /** Step keyword with trailing space (e.g., "Given ") */
   keyword: string;
   /** Hidden step (background step, hook) */
@@ -86,9 +86,9 @@ export interface IJsonScenario {
   /** Scenario name */
   name: string;
   /** Scenario steps */
-  steps: IJsonStep[];
+  steps: Array<IJsonStep>;
   /** Scenario tags */
-  tags: IJsonTag[];
+  tags: Array<IJsonTag>;
   /** Element type (always "scenario" for us) */
   type: "scenario" | "background";
 }
@@ -98,7 +98,7 @@ export interface IJsonFeature {
   /** Feature description */
   description: string;
   /** Feature elements (scenarios) */
-  elements: IJsonScenario[];
+  elements: Array<IJsonScenario>;
   /** Feature ID (slugified) */
   id: string;
   /** Feature keyword */
@@ -108,7 +108,7 @@ export interface IJsonFeature {
   /** Feature name */
   name: string;
   /** Feature tags */
-  tags: IJsonTag[];
+  tags: Array<IJsonTag>;
   /** Feature file URI/path */
   uri: string;
 }

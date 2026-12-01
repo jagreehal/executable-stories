@@ -8,6 +8,7 @@ export interface ReportSummaryProps {
 
 export function ReportSummary({ className }: ReportSummaryProps) {
   const report = useReport();
+
   return (
     <ReportSummaryView
       summary={report.summary}
@@ -45,9 +46,11 @@ export function ReportSummaryView({ summary, className, ariaLabel }: ReportSumma
     { status: "failed", label: "Failed", value: summary.failed },
     { status: "skipped", label: "Skipped", value: summary.skipped },
   ];
+
   if (summary.pending > 0) {
     cards.push({ status: "pending", label: "Pending", value: summary.pending });
   }
+
   return (
     <dl
       className={cn(
@@ -61,6 +64,7 @@ export function ReportSummaryView({ summary, className, ariaLabel }: ReportSumma
     >
       {cards.map((c) => {
         const tone = TONE[c.status];
+
         return (
           <div
             key={c.status}

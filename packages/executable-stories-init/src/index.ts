@@ -30,8 +30,10 @@ async function confirmPlan(plan: Plan): Promise<boolean> {
       }
     }),
   ];
+
   p.note(lines.join('\n'), 'plan preview');
   const ok = await p.confirm({ message: 'Proceed?', initialValue: true });
+
   return !p.isCancel(ok) && ok === true;
 }
 
@@ -58,12 +60,13 @@ program
   .option('--target <pkg...>', 'workspace package(s) to set up (default: prompt or root)')
   .action(async (target: string | undefined, opts: Record<string, unknown>) => {
     const cliOpts = buildOpts(opts as { json?: boolean; interactive?: boolean; yes?: boolean });
+
     try {
       const cwd = resolve((target as string | undefined) ?? process.cwd());
       const deps = buildDeps(cliOpts, cwd);
       const facts = await detectRepo({ cwd }, deps);
 
-      const frameworks: Framework[] = resolveFrameworks(opts as {
+      const frameworks: Array<Framework> = resolveFrameworks(opts as {
         all?: boolean;
         both?: boolean;
         vitest?: boolean;
@@ -75,7 +78,10 @@ program
       // The converter emits Vitest story tests, so a migration needs the Vitest
       // adapter and reporter in place whether or not the user asked for them.
       const fromCucumber = Boolean(opts.fromCucumber);
-      if (fromCucumber && !frameworks.includes('vitest')) frameworks.unshift('vitest');
+
+      if (fromCucumber && !frameworks.includes('vitest')) {
+        frameworks.unshift('vitest');
+      }
 
       if (frameworks.length === 0 && cliOpts.json) {
         console.error(formatCliError('--json requires at least one framework flag (--vitest, --playwright, --jest, --cypress, --both, --all, --from-cucumber)', true));
@@ -84,12 +90,20 @@ program
 
       if (frameworks.length === 0) {
         const chosen = await runWizard({ facts }, deps);
-        if (!chosen) process.exit(130);
+
+        if (!chosen) {
+          process.exit(130);
+        }
+
         frameworks.push(...chosen.frameworks);
       }
 
-      const targets = await resolveTargets(opts.target as string[] | undefined, facts, cliOpts);
-      if (targets.length === 0) process.exit(130);
+      const targets = await resolveTargets(opts.target as Array<string> | undefined, facts, cliOpts);
+
+      if (targets.length === 0) {
+        process.exit(130);
+      }
+
       const flags: ResolvedFlags = {
         targets,
         frameworks,
@@ -98,14 +112,19 @@ program
       };
 
       const plan = await resolvePlan({ facts, flags }, deps);
+
       if (fromCucumber) {
         plan.ops.push(...(await planCucumberMigration({ targets }, deps)));
       }
 
       if (cliOpts.interactive && !opts.dryRun) {
         const ok = await confirmPlan(plan);
+
         if (!ok) {
-          if (!cliOpts.json) console.log('Cancelled.');
+          if (!cliOpts.json) {
+            console.log('Cancelled.');
+          }
+
           process.exit(130);
         }
       }

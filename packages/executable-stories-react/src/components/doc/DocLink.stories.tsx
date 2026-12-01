@@ -6,6 +6,7 @@ const meta: Meta<typeof DocLink> = {
   title: "Doc/DocLink",
   component: DocLink,
 };
+
 export default meta;
 
 type Story = StoryObj<typeof DocLink>;

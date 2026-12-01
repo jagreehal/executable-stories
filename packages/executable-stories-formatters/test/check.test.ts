@@ -133,6 +133,7 @@ describe("buildCheck", () => {
       story: stubs.storyMeta({ scenario: "Already broken", steps: [] }),
       stepResults: [],
     });
+
     const newlyBroken = stubs.testCaseResult({
       id: "new",
       status: "failed",
@@ -185,6 +186,7 @@ describe("buildCheck", () => {
       sourceLine: 12,
       story: stubs.storyMeta({ scenario: "Refund a part-used subscription", tickets: [] }),
     });
+
     const offWithTicket = stubs.testCaseResult({
       id: "off2",
       status: "skipped",
@@ -195,6 +197,7 @@ describe("buildCheck", () => {
         tickets: [{ id: "AUTH-9" }],
       }),
     });
+
     // it.todo is a planned spec, not a switched-off one.
     const planned = stubs.testCaseResult({
       id: "todo1",
@@ -242,6 +245,7 @@ describe("buildCheck --max-duration", () => {
       { testCases: timed(), format: "text", maxDurationMs: 30_000 },
       {},
     );
+
     expect(report.overBudget.map((s) => s.id)).toEqual(["slow"]);
     expect(report.overBudget[0]!.durationMs).toBe(41_000);
   });
@@ -255,6 +259,7 @@ describe("buildCheck --max-duration", () => {
       },
       {},
     );
+
     expect(renderCheck(report, "text")).toContain("over the 30.00 s budget");
   });
 
@@ -268,6 +273,7 @@ describe("buildCheck --max-duration", () => {
       { testCases: timed(), format: "text", maxDurationMs: 30_000 },
       {},
     );
+
     const text = renderCheck(report, "text");
     expect(text).toContain("over the 30.00 s budget");
     expect(text).toContain("41.00 s");

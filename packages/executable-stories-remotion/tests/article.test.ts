@@ -6,6 +6,7 @@ const steps = [
   { t: 0, keyword: 'Given', text: 'the contacts page' },
   { t: 1200, keyword: 'When', text: 'a contact is named' },
 ];
+
 const clip = {
   name: 'c',
   src: 'c.mp4',
@@ -52,11 +53,13 @@ describe('articleVideoFrames', () => {
 
   it('holds a long table until its last row has appeared', () => {
     const rows = Array.from({ length: 8 }, () => ['x']);
+
     const tableFrames =
       articleVideoFrames(
         { clip, table: { label: 't', columns: ['a'], rows } },
         30,
       ) - articleVideoFrames({ clip }, 30);
+
     // The eighth row finishes fading in at 0.6 + 7 × 0.7 + 0.3 = 5.8s.
     expect(tableFrames).toBeGreaterThan(5.8 * 30);
   });

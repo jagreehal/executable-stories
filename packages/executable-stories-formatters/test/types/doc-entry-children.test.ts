@@ -16,6 +16,7 @@ describe("DocEntry children type", () => {
       phase: "static",
       children: [{ kind: "note", text: "child", phase: "static" }],
     };
+
     expect(entry.children).toHaveLength(1);
   });
 
@@ -26,6 +27,7 @@ describe("DocEntry children type", () => {
       phase: "static",
       children: [{ kind: "note", text: "child", phase: "static" }],
     };
+
     expect(entry.children).toHaveLength(1);
   });
 
@@ -37,6 +39,7 @@ describe("DocEntry children type", () => {
       phase: "static",
       children: [{ kind: "note", text: "child", phase: "static" }],
     };
+
     expect(entry.children).toHaveLength(1);
   });
 
@@ -48,6 +51,7 @@ describe("DocEntry children type", () => {
       phase: "static",
       children: [{ kind: "note", text: "child", phase: "static" }],
     };
+
     expect(entry.children).toHaveLength(1);
   });
 
@@ -60,6 +64,7 @@ describe("DocEntry children type", () => {
       phase: "static",
       children: [{ kind: "note", text: "child", phase: "static" }],
     };
+
     expect(entry.children).toHaveLength(1);
   });
 
@@ -71,6 +76,7 @@ describe("DocEntry children type", () => {
       phase: "static",
       children: [{ kind: "note", text: "child", phase: "static" }],
     };
+
     expect(entry.children).toHaveLength(1);
   });
 
@@ -82,6 +88,7 @@ describe("DocEntry children type", () => {
       phase: "static",
       children: [{ kind: "note", text: "child", phase: "static" }],
     };
+
     expect(entry.children).toHaveLength(1);
   });
 
@@ -92,6 +99,7 @@ describe("DocEntry children type", () => {
       phase: "static",
       children: [{ kind: "note", text: "child", phase: "static" }],
     };
+
     expect(entry.children).toHaveLength(1);
   });
 
@@ -102,6 +110,7 @@ describe("DocEntry children type", () => {
       phase: "static",
       children: [{ kind: "note", text: "child", phase: "static" }],
     };
+
     expect(entry.children).toHaveLength(1);
   });
 
@@ -113,6 +122,7 @@ describe("DocEntry children type", () => {
       phase: "static",
       children: [{ kind: "note", text: "child", phase: "static" }],
     };
+
     expect(entry.children).toHaveLength(1);
   });
 
@@ -122,6 +132,7 @@ describe("DocEntry children type", () => {
       text: "no children",
       phase: "static",
     };
+
     expect(entry).toBeDefined();
     // children should be undefined when not set
     expect((entry as { children?: unknown }).children).toBeUndefined();
@@ -142,6 +153,7 @@ describe("DocEntry children type", () => {
         },
       ],
     };
+
     expect(entry.children![0].children).toHaveLength(1);
   });
 });

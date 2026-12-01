@@ -7,6 +7,7 @@ const meta: Meta<typeof ReportTrace> = {
   title: "Report/Trace",
   component: ReportTrace,
 };
+
 export default meta;
 
 type Story = StoryObj<typeof ReportTrace>;
@@ -14,6 +15,7 @@ type Story = StoryObj<typeof ReportTrace>;
 // The passing checkout scenario in the kitchen-sink report carries a 3-span OTel
 // trace (a root request with two child spans).
 const passingSpans = kitchenSinkReport().features[0]!.scenarios[0]!.otelSpans;
+
 // The failed checkout scenario's trace has error-status spans (rendered with the
 // fail bar colour).
 const failingSpans = kitchenSinkReport().features[0]!.scenarios[1]!.otelSpans;

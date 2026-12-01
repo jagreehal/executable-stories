@@ -19,12 +19,13 @@ function getStoryMeta(task: { meta: object }): StoryMeta {
 // Helper to create a mock task object
 // suitePath is ordered from outermost to innermost, e.g., ["Calculator", "Math Operations"]
 // means Calculator is the root describe, Math Operations is the direct parent of the test
-function createMockTask(name: string, suitePath?: string[]): {
+function createMockTask(name: string, suitePath?: Array<string>): {
   name: string;
   meta: { story?: StoryMeta };
   suite?: { name?: string; suite?: { name?: string } };
 } {
   let suite: { name?: string; suite?: { name?: string } } | undefined;
+
   if (suitePath && suitePath.length > 0) {
     // Build nested suite structure from path (innermost first, then wrap with outer)
     // suitePath[0] is outermost (root), suitePath[last] is innermost (direct parent)
@@ -32,6 +33,7 @@ function createMockTask(name: string, suitePath?: string[]): {
       suite = { name: suitePath[i], suite };
     }
   }
+
   return { name, meta: {}, suite };
 }
 
@@ -820,6 +822,7 @@ describe("error handling", () => {
         // We'll simulate this by catching the error
         story.given("test");
       };
+
       // Actually test it - but we need to ensure no active context
       // For now, just verify the error message format
       void fn;
@@ -1259,6 +1262,7 @@ describe("story.fn() - step wrapper", () => {
 
   it("wraps an async function as a When step", async ({ task }) => {
     story.init(task);
+
     const result = await story.fn("When", "I add them", async () => {
       return 5 + 3;
     });
@@ -1618,6 +1622,7 @@ describe("step callbacks", () => {
 
   it("async callback returns value via await", async ({ task }) => {
     story.init(task);
+
     const result = await story.when("I fetch data", async () => {
       return 42;
     });
@@ -1635,6 +1640,7 @@ describe("step callbacks", () => {
 
   it("void callback returns undefined", ({ task }) => {
     story.init(task);
+
     const result = story.then("check passes", () => {
       expect(true).toBe(true);
     });
@@ -2000,6 +2006,7 @@ describe("story.state()", () => {
 
   it("warns when the serialized value exceeds 100KB but still records it", ({ task }) => {
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+
     try {
       story.init(task);
       story.given("a huge entity");
@@ -2019,6 +2026,7 @@ describe("story.state()", () => {
 
   it("does not warn for small values", ({ task }) => {
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+
     try {
       story.init(task);
       story.given("a small entity");

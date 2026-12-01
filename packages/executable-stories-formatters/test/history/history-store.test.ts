@@ -57,6 +57,7 @@ describe("loadHistory", () => {
       { filePath: "/missing.json" },
       { readFile: () => undefined, logger: { warn: vi.fn() } },
     );
+
     expect(store.version).toBe(1);
     expect(store.maxRuns).toBe(10);
     expect(store.tests).toEqual({});
@@ -101,6 +102,7 @@ describe("loadHistory", () => {
 
   it("returns empty store and warns for unknown version", () => {
     const warn = vi.fn();
+
     const store = loadHistory(
       { filePath: "/store.json" },
       {
@@ -118,6 +120,7 @@ describe("loadHistory", () => {
 
   it("returns empty store and warns on parse error", () => {
     const warn = vi.fn();
+
     const store = loadHistory(
       { filePath: "/bad.json" },
       {
@@ -135,6 +138,7 @@ describe("loadHistory", () => {
 
   it("returns empty store and warns when version=1 payload is malformed", () => {
     const warn = vi.fn();
+
     const store = loadHistory(
       { filePath: "/bad-shape.json" },
       {
@@ -173,6 +177,7 @@ describe("saveHistory", () => {
 describe("updateHistory", () => {
   it("appends entries per test", () => {
     const store = makeStore();
+
     const run = makeRun([
       { id: "t1", scenario: "Test 1", status: "passed", durationMs: 100 },
     ]);
@@ -193,6 +198,7 @@ describe("updateHistory", () => {
       status: "passed" as const,
       durationMs: 50,
     }));
+
     const store = makeStore({
       tests: {
         t1: {
@@ -203,6 +209,7 @@ describe("updateHistory", () => {
         },
       },
     });
+
     const run = makeRun([
       { id: "t1", scenario: "Test", status: "failed", durationMs: 200 },
     ]);
@@ -228,6 +235,7 @@ describe("updateHistory", () => {
         },
       },
     });
+
     const run = makeRun([
       { id: "new-test", scenario: "New", status: "passed", durationMs: 10 },
     ]);
@@ -258,6 +266,7 @@ describe("updateHistory", () => {
         },
       },
     });
+
     const run = makeRun([
       { id: "new", scenario: "New Test", status: "passed", durationMs: 10 },
     ]);

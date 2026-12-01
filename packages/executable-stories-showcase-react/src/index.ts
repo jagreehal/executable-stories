@@ -36,7 +36,9 @@ export function useScenarioState<T extends Serializable>(key: string, state: T, 
         apply: (decoded) => {
           const current = latest.current;
 
-          if (current.length === 2) current[0](decoded);
+          if (current.length === 2) {
+            current[0](decoded);
+          }
         },
       }
       : {
@@ -44,7 +46,9 @@ export function useScenarioState<T extends Serializable>(key: string, state: T, 
         apply: (json) => {
           const current = latest.current;
 
-          if (current.length === 1) current[0](json);
+          if (current.length === 1) {
+            current[0](json);
+          }
         },
       };
 

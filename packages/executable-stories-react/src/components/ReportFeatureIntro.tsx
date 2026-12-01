@@ -16,7 +16,10 @@ export interface ReportFeatureIntroProps {
 export function ReportFeatureIntro({ feature }: ReportFeatureIntroProps) {
   const hasNarrative = Boolean(feature.narrative?.trim());
   const hasGlossary = Boolean(feature.glossary?.length);
-  if (!hasNarrative && !hasGlossary) return null;
+
+  if (!hasNarrative && !hasGlossary) {
+    return null;
+  }
 
   return (
     <div className="flex flex-col gap-3 border-l-2 border-border pl-4 text-sm">
@@ -53,8 +56,17 @@ export function ReportFeatureIntro({ feature }: ReportFeatureIntroProps) {
  * test code. A derived title gets no badge, since nobody claimed anything.
  */
 export function featureKindLabel(kind: ReportFeature["kind"]): string | null {
-  if (kind === "ability") return "Ability";
-  if (kind === "business-need") return "Business need";
-  if (kind === "feature") return "Feature";
+  if (kind === "ability") {
+    return "Ability";
+  }
+
+  if (kind === "business-need") {
+    return "Business need";
+  }
+
+  if (kind === "feature") {
+    return "Feature";
+  }
+
   return null;
 }

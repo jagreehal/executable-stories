@@ -20,6 +20,7 @@ describe("NormalizedTicket type", () => {
       id: "PAY-1042",
       url: "https://jira.example.com/browse/PAY-1042",
     };
+
     expect(ticket.id).toBe("PAY-1042");
     expect(ticket.url).toBe("https://jira.example.com/browse/PAY-1042");
   });
@@ -33,6 +34,7 @@ describe("NormalizedTicket type", () => {
         { id: "PAY-200", url: "https://jira.example.com/browse/PAY-200" },
       ],
     };
+
     expect(meta.tickets).toHaveLength(2);
     expect(meta.tickets![0].id).toBe("JIRA-100");
     expect(meta.tickets![1].url).toBe("https://jira.example.com/browse/PAY-200");

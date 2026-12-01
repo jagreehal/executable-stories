@@ -54,31 +54,55 @@ function toText(html: string): string {
 }
 
 /** Every human-visible content token the report should surface. */
-function contentTokens(r: StoryReport): string[] {
-  const tokens: string[] = [];
+function contentTokens(r: StoryReport): Array<string> {
+  const tokens: Array<string> = [];
+
   for (const feature of r.features) {
     for (const scenario of feature.scenarios) {
       tokens.push(scenario.title);
-      for (const tag of scenario.tags ?? []) tokens.push(tag);
-      for (const ticket of scenario.tickets ?? []) tokens.push(ticket.id);
-      for (const doc of scenario.docEntries ?? [])
+
+      for (const tag of scenario.tags ?? []) {
+        tokens.push(tag);
+      }
+
+      for (const ticket of scenario.tickets ?? []) {
+        tokens.push(ticket.id);
+      }
+
+      for (const doc of scenario.docEntries ?? []) {
         collectDocText(doc as Record<string, unknown>, tokens);
+      }
+
       for (const step of scenario.steps ?? []) {
         tokens.push(step.text);
-        for (const doc of step.docEntries ?? [])
+
+        for (const doc of step.docEntries ?? []) {
           collectDocText(doc as Record<string, unknown>, tokens);
+        }
       }
     }
   }
+
   // Non-empty, non-trivial tokens only (avoid matching ubiquitous words).
   return [...new Set(tokens)].filter((t) => t && t.trim().length >= 4);
 }
 
-function collectDocText(doc: Record<string, unknown>, out: string[]): void {
-  if (typeof doc.label === 'string') out.push(doc.label);
-  if (typeof doc.title === 'string') out.push(doc.title);
-  if (typeof doc.text === 'string') out.push(doc.text);
-  if (typeof doc.value === 'string') out.push(doc.value);
+function collectDocText(doc: Record<string, unknown>, out: Array<string>): void {
+  if (typeof doc.label === 'string') {
+    out.push(doc.label);
+  }
+
+  if (typeof doc.title === 'string') {
+    out.push(doc.title);
+  }
+
+  if (typeof doc.text === 'string') {
+    out.push(doc.text);
+  }
+
+  if (typeof doc.value === 'string') {
+    out.push(doc.value);
+  }
 }
 
 describe('html-react content gate', () => {
@@ -115,12 +139,14 @@ describe('html-react content gate', () => {
       (n, f) => n + f.scenarios.length,
       0,
     );
+
     // Each scenario title appears in the React output.
     for (const feature of report.features) {
       for (const scenario of feature.scenarios) {
         expect(toText(reactHtml)).toContain(scenario.title);
       }
     }
+
     expect(scenarioCount).toBeGreaterThan(0);
   });
 
@@ -179,6 +205,7 @@ describe('html-react content gate', () => {
         docKinds: (s.docEntries ?? []).map((d) => (d as { kind: string }).kind),
       })),
     }));
+
     expect(structure).toMatchSnapshot();
   });
 });

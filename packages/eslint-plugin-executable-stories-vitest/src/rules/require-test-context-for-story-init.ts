@@ -34,8 +34,10 @@ const TEST_MODIFIERS = new Set([
 
 /** True for `it`, `test` and chains of modifiers on them, such as `it.effect.skip`. */
 function isTestCallee(node: Node): boolean {
-  if (node.type === 'Identifier')
+  if (node.type === 'Identifier') {
     return node.name === 'test' || node.name === 'it';
+  }
+
   return (
     node.type === 'MemberExpression' &&
     node.property.type === 'Identifier' &&
@@ -63,9 +65,14 @@ function isFunctionNode(
 
 function isStoryInitCall(node: CallExpression): boolean {
   const { callee } = node;
-  if (callee.type !== 'MemberExpression') return false;
+
+  if (callee.type !== 'MemberExpression') {
+    return false;
+  }
+
   const member = callee as MemberExpression;
   const { object, property } = member;
+
   return (
     object.type === 'Identifier' &&
     object.name === 'story' &&
@@ -76,8 +83,10 @@ function isStoryInitCall(node: CallExpression): boolean {
 
 function isTestCallExpression(node: CallExpression): boolean {
   const { callee } = node;
+
   if (callee.type === 'CallExpression') {
     const inner = callee.callee;
+
     return (
       inner.type === 'MemberExpression' &&
       inner.property.type === 'Identifier' &&
@@ -85,6 +94,7 @@ function isTestCallExpression(node: CallExpression): boolean {
       isTestCallee(inner.object)
     );
   }
+
   return isTestCallee(callee);
 }
 
@@ -96,14 +106,21 @@ function insideTestCallback(
   const functionAncestors = new Set(ancestors.filter(isFunction));
 
   for (const ancestor of ancestors) {
-    if (ancestor.type !== 'CallExpression') continue;
-    if (!isTestCallExpression(ancestor)) continue;
+    if (ancestor.type !== 'CallExpression') {
+      continue;
+    }
+
+    if (!isTestCallExpression(ancestor)) {
+      continue;
+    }
+
     for (const arg of ancestor.arguments) {
       if (arg && typeof arg === 'object' && functionAncestors.has(arg)) {
         return true;
       }
     }
   }
+
   return false;
 }
 
@@ -125,6 +142,7 @@ const rule: Rule.RuleModule = {
     let hasRelevantImport = false;
     const namedFunctions = new Map<string, Node>();
     const testCallbackNames = new Set<string>();
+
     const pendingStoryInitCalls: Array<{
       node: CallExpression;
       containingFunctionName: string | null;
@@ -132,13 +150,17 @@ const rule: Rule.RuleModule = {
 
     function getContainingFunctionName(node: CallExpression): string | null {
       const ancestors = context.sourceCode.getAncestors(node);
+
       for (let i = ancestors.length - 1; i >= 0; i--) {
         const ancestor = ancestors[i];
+
         if (ancestor.type === 'FunctionDeclaration' && ancestor.id) {
           return ancestor.id.name;
         }
+
         if (ancestor.type === 'VariableDeclarator') {
           const declarator = ancestor as VariableDeclarator;
+
           if (
             declarator.id.type === 'Identifier' &&
             declarator.init &&
@@ -147,8 +169,10 @@ const rule: Rule.RuleModule = {
             return declarator.id.name;
           }
         }
+
         if (ancestor.type === 'Property') {
           const prop = ancestor as Property;
+
           if (
             prop.key.type === 'Identifier' &&
             prop.value &&
@@ -156,11 +180,13 @@ const rule: Rule.RuleModule = {
           ) {
             return prop.key.name;
           }
+
           if (prop.key.type === 'Identifier' && prop.method) {
             return prop.key.name;
           }
         }
       }
+
       return null;
     }
 
@@ -185,13 +211,16 @@ const rule: Rule.RuleModule = {
         }
       },
       CallExpression(node: CallExpression) {
-        if (!hasRelevantImport) return;
+        if (!hasRelevantImport) {
+          return;
+        }
 
         if (isTestCallExpression(node)) {
           for (const arg of node.arguments) {
             if (arg.type === 'Identifier') {
               testCallbackNames.add(arg.name);
             }
+
             if (
               arg.type === 'MemberExpression' &&
               arg.property.type === 'Identifier'
@@ -199,11 +228,17 @@ const rule: Rule.RuleModule = {
               testCallbackNames.add(arg.property.name);
             }
           }
+
           return;
         }
 
-        if (!isStoryInitCall(node)) return;
-        if (insideTestCallback(node, context)) return;
+        if (!isStoryInitCall(node)) {
+          return;
+        }
+
+        if (insideTestCallback(node, context)) {
+          return;
+        }
 
         const containingFunctionName = getContainingFunctionName(node);
         pendingStoryInitCalls.push({ node, containingFunctionName });
@@ -216,6 +251,7 @@ const rule: Rule.RuleModule = {
           ) {
             continue;
           }
+
           context.report({ node, messageId: 'requireTest' });
         }
       },

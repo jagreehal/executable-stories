@@ -7,6 +7,7 @@ const meta: Meta<typeof DocEntry> = {
   title: 'Doc/All Entries',
   component: DocEntry,
 };
+
 export default meta;
 
 type Story = StoryObj<typeof DocEntry>;
@@ -20,7 +21,7 @@ const PNG =
 // One entry of every kind, drawn from the kitchen-sink report shapes. Mermaid
 // renders as its static source (no `renderers.mermaid` in context here); HTML
 // uses inline content; the screenshot uses an inline PNG so nothing is broken.
-const allEntries: ReportDocEntry[] = [
+const allEntries: Array<ReportDocEntry> = [
   {
     kind: 'note',
     phase: 'static',

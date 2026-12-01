@@ -45,7 +45,9 @@ export function convertFeature(
     new AstBuilder(IdGenerator.incrementing()),
     new GherkinClassicTokenMatcher(),
   );
+
   const feature = parser.parse(gherkin).feature;
+
   if (!feature) {
     throw new Error(`No Feature found in ${options.sourcePath}`);
   }
@@ -69,9 +71,11 @@ export function convertFeature(
   out.push();
 
   const featureBackground = firstBackground(feature.children);
+
   if (featureBackground) {
     writeBackground(out, featureBackground, 'background');
   }
+
   const backgrounds = featureBackground ? ['background'] : [];
   const featureTags = tagNames(feature.tags);
 
@@ -79,6 +83,7 @@ export function convertFeature(
     if (child.scenario) {
       scenarioCount += writeScenario(out, child.scenario, backgrounds, featureTags);
     }
+
     if (child.rule) {
       scenarioCount += writeRule(out, child.rule, backgrounds, featureTags);
     }
@@ -106,8 +111,8 @@ export function convertFeature(
 function writeRule(
   out: Writer,
   rule: Rule,
-  inherited: string[],
-  inheritedTags: string[],
+  inherited: Array<string>,
+  inheritedTags: Array<string>,
 ): number {
   let count = 0;
   writeDescription(out, rule.description, out.depth);
@@ -115,19 +120,24 @@ function writeRule(
   out.push();
 
   const ruleBackground = firstBackground(rule.children);
+
   if (ruleBackground) {
     writeBackground(out, ruleBackground, 'ruleBackground');
   }
 
   const backgrounds = ruleBackground ? [...inherited, 'ruleBackground'] : inherited;
   const tags = [...inheritedTags, ...tagNames(rule.tags)];
+
   for (const child of rule.children) {
-    if (child.scenario) count += writeScenario(out, child.scenario, backgrounds, tags);
+    if (child.scenario) {
+      count += writeScenario(out, child.scenario, backgrounds, tags);
+    }
   }
 
   out.pop();
   out.line('});');
   out.blank();
+
   return count;
 }
 
@@ -145,18 +155,22 @@ function writeBackground(out: Writer, background: Background, name: string): voi
 function writeScenario(
   out: Writer,
   scenario: Scenario,
-  backgrounds: string[],
-  inheritedTags: string[],
+  backgrounds: Array<string>,
+  inheritedTags: Array<string>,
 ): number {
   const tags = [...inheritedTags, ...tagNames(scenario.tags)];
+
   if (scenario.examples.length === 0) {
     writeTest(out, scenario.name, scenario, backgrounds, tags, {});
+
     return 1;
   }
 
   let count = 0;
+
   for (const examples of scenario.examples) {
     const header = examples.tableHeader?.cells.map((c) => c.value) ?? [];
+
     for (const row of examples.tableBody) {
       const substitutions = rowSubstitutions(header, row);
       writeTest(
@@ -170,6 +184,7 @@ function writeScenario(
       count += 1;
     }
   }
+
   return count;
 }
 
@@ -177,8 +192,8 @@ function writeTest(
   out: Writer,
   title: string,
   scenario: Scenario,
-  backgrounds: string[],
-  tags: string[],
+  backgrounds: Array<string>,
+  tags: Array<string>,
   substitutions: Record<string, string>,
 ): void {
   writeDescription(out, scenario.description, out.depth);
@@ -190,7 +205,11 @@ function writeTest(
       ? `story.init(task, { tags: [${tags.map(quote).join(', ')}] });`
       : 'story.init(task);',
   );
-  for (const background of backgrounds) out.line(`${background}();`);
+
+  for (const background of backgrounds) {
+    out.line(`${background}();`);
+  }
+
   out.blank();
 
   writeSteps(out, scenario.steps, substitutions);
@@ -203,23 +222,31 @@ function writeTest(
 
 function writeSteps(
   out: Writer,
-  steps: readonly Step[],
+  steps: ReadonlyArray<Step>,
   substitutions: Record<string, string>,
 ): void {
   steps.forEach((step, index) => {
-    if (index > 0) out.blank();
+    if (index > 0) {
+      out.blank();
+    }
+
     const text = substitute(step.text, substitutions);
     out.line(`story.${storyMethod(step)}(${quote(text)});`);
 
-    if (step.dataTable) writeDataTable(out, step.dataTable.rows, substitutions);
+    if (step.dataTable) {
+      writeDataTable(out, step.dataTable.rows, substitutions);
+    }
+
     if (step.docString) {
       out.line('story.code({');
       out.push();
       out.line("label: 'Doc string',");
       out.line(`content: ${quote(substitute(step.docString.content, substitutions))},`);
+
       if (step.docString.mediaType) {
         out.line(`lang: ${quote(step.docString.mediaType)},`);
       }
+
       out.pop();
       out.line('});');
     }
@@ -231,11 +258,15 @@ function writeSteps(
 
 function writeDataTable(
   out: Writer,
-  rows: readonly TableRow[],
+  rows: ReadonlyArray<TableRow>,
   substitutions: Record<string, string>,
 ): void {
   const [header, ...body] = rows;
-  if (!header) return;
+
+  if (!header) {
+    return;
+  }
+
   const cells = (row: TableRow) =>
     row.cells.map((c) => quote(substitute(c.value, substitutions))).join(', ');
 
@@ -247,7 +278,11 @@ function writeDataTable(
   out.line(`columns: [${cells(header)}],`);
   out.line('rows: [');
   out.push();
-  for (const row of body) out.line(`[${cells(row)}],`);
+
+  for (const row of body) {
+    out.line(`[${cells(row)}],`);
+  }
+
   out.pop();
   out.line('],');
   out.pop();
@@ -275,18 +310,21 @@ function storyMethod(step: Step): 'given' | 'when' | 'then' | 'and' | 'but' {
   }
 }
 
-function tagNames(tags: readonly Tag[]): string[] {
+function tagNames(tags: ReadonlyArray<Tag>): Array<string> {
   return tags.map((tag) => tag.name.replace(/^@/, ''));
 }
 
 function firstBackground(
-  children: readonly { background?: Background }[],
+  children: ReadonlyArray<{ background?: Background }>,
 ): Background | undefined {
   return children.find((child) => child.background)?.background;
 }
 
 function featureName(feature: Feature, sourcePath: string): string {
-  if (feature.name.trim()) return feature.name.trim();
+  if (feature.name.trim()) {
+    return feature.name.trim();
+  }
+
   return sourcePath.split('/').pop()?.replace(/\.feature$/, '') ?? 'Feature';
 }
 
@@ -295,17 +333,26 @@ function writeDescription(out: Writer, description: string, _depth: number): voi
     .split('\n')
     .map((line) => line.trim())
     .filter(Boolean);
-  if (lines.length === 0) return;
+
+  if (lines.length === 0) {
+    return;
+  }
+
   out.line('/**');
-  for (const line of lines) out.line(` * ${line}`);
+
+  for (const line of lines) {
+    out.line(` * ${line}`);
+  }
+
   out.line(' */');
 }
 
-function rowSubstitutions(header: string[], row: TableRow): Record<string, string> {
+function rowSubstitutions(header: Array<string>, row: TableRow): Record<string, string> {
   const values: Record<string, string> = {};
   header.forEach((name, index) => {
     values[name] = row.cells[index]?.value ?? '';
   });
+
   return values;
 }
 
@@ -324,10 +371,15 @@ function substitute(text: string, substitutions: Record<string, string>): string
  */
 function outlineTitle(name: string, substitutions: Record<string, string>): string {
   const substituted = substitute(name, substitutions);
-  if (substituted !== name) return substituted;
+
+  if (substituted !== name) {
+    return substituted;
+  }
+
   const pairs = Object.entries(substitutions)
     .map(([key, value]) => `${key}=${value}`)
     .join(', ');
+
   return pairs ? `${name} [${pairs}]` : name;
 }
 
@@ -337,7 +389,7 @@ function quote(text: string): string {
 }
 
 class Writer {
-  private readonly lines: string[] = [];
+  private readonly lines: Array<string> = [];
   depth = 0;
 
   push(): void {
@@ -346,7 +398,10 @@ class Writer {
 
   pop(): void {
     // A blank line right before a closing brace is noise in the output.
-    if (this.lines.at(-1) === '') this.lines.pop();
+    if (this.lines.at(-1) === '') {
+      this.lines.pop();
+    }
+
     this.depth -= 1;
   }
 
@@ -355,7 +410,9 @@ class Writer {
   }
 
   blank(): void {
-    if (this.lines.at(-1) !== '') this.lines.push('');
+    if (this.lines.at(-1) !== '') {
+      this.lines.push('');
+    }
   }
 
   toString(): string {

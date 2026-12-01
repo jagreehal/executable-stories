@@ -59,11 +59,11 @@ export interface CaseResult {
   message?: string;
   /** Deep link into the generated HTML report for this scenario. */
   url?: string;
-  attachments?: ResultAttachment[];
+  attachments?: Array<ResultAttachment>;
   /** One entry per step, in order. Only set on cases we own: a hand-written case has its own steps. */
   steps?: Array<{ status: "passed" | "failed" | "skipped"; message?: string }>;
   /** Tickets to link this case to as requirements. Only set on cases we own. */
-  requirements?: { title: string; keys: string[] };
+  requirements?: { title: string; keys: Array<string> };
 }
 
 /** What a provider did with a batch of results. */
@@ -87,10 +87,10 @@ export interface RecordResultsSummary {
 export interface SyncProvider {
   /** Stable key used in config, CLI args, and the lockfile. */
   name: string;
-  listCases(): Promise<RemoteCase[]>;
+  listCases(): Promise<Array<RemoteCase>>;
   createCase?(body: CaseBody): Promise<RemoteCase>;
   updateCase?(id: string, body: CaseBody): Promise<RemoteCase>;
-  recordResults?(results: CaseResult[]): Promise<RecordResultsSummary>;
+  recordResults?(results: Array<CaseResult>): Promise<RecordResultsSummary>;
   /**
    * A story ticket that matches no case is a requirement: the story gets its own
    * case, linked to that ticket.

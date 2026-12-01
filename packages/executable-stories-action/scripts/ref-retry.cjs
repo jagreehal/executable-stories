@@ -13,7 +13,10 @@ async function withRefRetry(attempt, { attempts = 3, onRetry = () => {} } = {}) 
     try {
       return await attempt();
     } catch (e) {
-      if (!isRefConflict(e) || n >= attempts) throw e;
+      if (!isRefConflict(e) || n >= attempts) {
+        throw e;
+      }
+
       onRetry(n, attempts);
     }
   }

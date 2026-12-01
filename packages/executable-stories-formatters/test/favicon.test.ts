@@ -23,9 +23,11 @@ import { diffRuns } from "../src/compare/diff-runs";
 import { stubs } from "./stubs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
+
 const raw = JSON.parse(
   fs.readFileSync(path.resolve(here, "../schemas/examples/full.json"), "utf8"),
 );
+
 const report = toStoryReport(canonicalizeRun(raw));
 
 function tc(sourceFile: string, title: string, status: string) {
@@ -98,10 +100,12 @@ describe("report favicon", () => {
       .flatMap((root) => walk(root))
       .filter((file) => {
         const text = fs.readFileSync(file, "utf8");
+
         return /<!doctype html>/i.test(text) && !file.includes("generated");
       });
 
     expect(documents.length).toBeGreaterThanOrEqual(4);
+
     for (const file of documents) {
       expect(
         fs.readFileSync(file, "utf8"),
@@ -111,10 +115,14 @@ describe("report favicon", () => {
   });
 });
 
-function walk(dir: string): string[] {
+function walk(dir: string): Array<string> {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) return walk(full);
+
+    if (entry.isDirectory()) {
+      return walk(full);
+    }
+
     return /\.tsx?$/.test(entry.name) && !/\.(test|stories)\.tsx?$/.test(entry.name)
       ? [full]
       : [];

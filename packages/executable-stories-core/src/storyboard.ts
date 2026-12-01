@@ -41,7 +41,7 @@ export interface StoryboardStateCard {
    * Changes vs the previous frame's card with the same label; undefined on
    * a label's first appearance (renderers show the full snapshot instead).
    */
-  changes?: StateChange[];
+  changes?: Array<StateChange>;
 }
 
 /** One filmstrip frame: a step plus the evidence that illustrates it. */
@@ -60,27 +60,40 @@ export interface StoryboardFrame {
    * appearance across the whole filmstrip, so "Basket" is always in the
    * same slot frame after frame.
    */
-  states: StoryboardStateCard[];
+  states: Array<StoryboardStateCard>;
 }
 
 /** Depth-first search for the first screenshot doc (covers grouped docs). */
-function findScreenshot(entries: ReportDocEntry[]): ReportDocScreenshot | undefined {
+function findScreenshot(entries: Array<ReportDocEntry>): ReportDocScreenshot | undefined {
   for (const entry of entries) {
-    if (entry.kind === "screenshot") return entry;
+    if (entry.kind === "screenshot") {
+      return entry;
+    }
+
     if (entry.children) {
       const nested = findScreenshot(entry.children);
-      if (nested) return nested;
+
+      if (nested) {
+        return nested;
+      }
     }
   }
+
   return undefined;
 }
 
 /** Depth-first collection of all state docs, in document order. */
-function findStates(entries: ReportDocEntry[], out: ReportDocState[] = []): ReportDocState[] {
+function findStates(entries: Array<ReportDocEntry>, out: Array<ReportDocState> = []): Array<ReportDocState> {
   for (const entry of entries) {
-    if (entry.kind === "state") out.push(entry);
-    if (entry.children) findStates(entry.children, out);
+    if (entry.kind === "state") {
+      out.push(entry);
+    }
+
+    if (entry.children) {
+      findStates(entry.children, out);
+    }
   }
+
   return out;
 }
 
@@ -94,33 +107,50 @@ const laneOf = (label: string | undefined): string => label ?? "";
  * recent state). Deterministic and order-preserving. Only `steps` is read,
  * so any scenario-shaped value (ReportScenario, StoryEntryData) works uncast.
  */
-export function extractStoryboardFrames(scenario: Pick<ReportScenario, "steps">): StoryboardFrame[] {
-  const frames: StoryboardFrame[] = [];
-  const laneOrder: string[] = [];
+export function extractStoryboardFrames(scenario: Pick<ReportScenario, "steps">): Array<StoryboardFrame> {
+  const frames: Array<StoryboardFrame> = [];
+  const laneOrder: Array<string> = [];
   const previous = new Map<string, unknown>();
 
   for (const step of scenario.steps) {
     const shot = findScreenshot(step.docEntries);
     const stateDocs = findStates(step.docEntries);
-    if (!shot && stateDocs.length === 0) continue;
+
+    if (!shot && stateDocs.length === 0) {
+      continue;
+    }
 
     // Last snapshot per lane wins within a step.
     const byLane = new Map<string, ReportDocState>();
+
     for (const doc of stateDocs) {
       const lane = laneOf(doc.label);
-      if (!byLane.has(lane) && !laneOrder.includes(lane)) laneOrder.push(lane);
+
+      if (!byLane.has(lane) && !laneOrder.includes(lane)) {
+        laneOrder.push(lane);
+      }
+
       byLane.set(lane, doc);
     }
 
-    const states: StoryboardStateCard[] = [];
+    const states: Array<StoryboardStateCard> = [];
+
     for (const lane of laneOrder) {
       const doc = byLane.get(lane);
-      if (!doc) continue;
+
+      if (!doc) {
+        continue;
+      }
+
       const card: StoryboardStateCard = {
         ...(doc.label !== undefined && { label: doc.label }),
         value: doc.value,
       };
-      if (previous.has(lane)) card.changes = diffStateValues(previous.get(lane), doc.value);
+
+      if (previous.has(lane)) {
+        card.changes = diffStateValues(previous.get(lane), doc.value);
+      }
+
       previous.set(lane, doc.value);
       states.push(card);
     }
@@ -135,5 +165,6 @@ export function extractStoryboardFrames(scenario: Pick<ReportScenario, "steps">)
       states,
     });
   }
+
   return frames;
 }

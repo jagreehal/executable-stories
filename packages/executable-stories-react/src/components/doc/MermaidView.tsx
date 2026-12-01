@@ -5,12 +5,20 @@ import type { ReportDocMermaid } from "executable-stories-core";
 import { MermaidSource } from "./DocMermaid";
 
 export type MermaidApi = typeof import("mermaid").default;
+
 export type MermaidLoader = () => Promise<MermaidApi>;
 
 function prefersDark(el: HTMLElement | null): boolean {
   const themed = el?.closest<HTMLElement>("[data-theme]");
-  if (themed?.dataset.theme === "dark") return true;
-  if (themed?.dataset.theme === "light") return false;
+
+  if (themed?.dataset.theme === "dark") {
+    return true;
+  }
+
+  if (themed?.dataset.theme === "light") {
+    return false;
+  }
+
   return typeof window !== "undefined" && !!window.matchMedia?.("(prefers-color-scheme: dark)").matches;
 }
 
@@ -33,8 +41,10 @@ export function MermaidView({ entry, load }: { entry: ReportDocMermaid; load: Me
 
   useEffect(() => {
     let cancelled = false;
+
     const draw = async () => {
       let mermaid: MermaidApi;
+
       try {
         mermaid = await load();
       } catch {
@@ -44,8 +54,10 @@ export function MermaidView({ entry, load }: { entry: ReportDocMermaid; load: Me
           setSvg(null);
           setError(null);
         }
+
         return;
       }
+
       try {
         mermaid.initialize({
           startOnLoad: false,
@@ -61,6 +73,7 @@ export function MermaidView({ entry, load }: { entry: ReportDocMermaid; load: Me
         await mermaid.parse(entry.code);
         const id = `es-mermaid-${Math.random().toString(36).slice(2)}`;
         const { svg: rendered } = await mermaid.render(id, entry.code);
+
         if (!cancelled) {
           setSvg(rendered);
           setError(null);
@@ -72,6 +85,7 @@ export function MermaidView({ entry, load }: { entry: ReportDocMermaid; load: Me
         }
       }
     };
+
     void draw();
 
     // Redraw when the report toggles theme on an ancestor.

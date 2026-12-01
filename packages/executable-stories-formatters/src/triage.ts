@@ -21,10 +21,10 @@ export interface TriageItem {
   /** `sourceFile:sourceLine` */
   location: string;
   /** Product-code paths to fix. Empty when the scenario declared no `covers`. */
-  covers: string[];
-  tickets: string[];
+  covers: Array<string>;
+  tickets: Array<string>;
   /** CODEOWNERS entries for the code this scenario covers. Empty = unclaimed. */
-  owners: string[];
+  owners: Array<string>;
   errorMessage?: string;
   /** Passed in the baseline, failing now. Ranked first. */
   regressed: boolean;
@@ -43,16 +43,16 @@ export interface TriageReport {
   regressions: number;
   /** Failing scenarios with no `covers` — the loop can't route them to code. */
   needsCovers: number;
-  items: TriageItem[];
+  items: Array<TriageItem>;
 }
 
 export interface TriageArgs {
-  testCases: TestCaseResult[];
+  testCases: Array<TestCaseResult>;
   /** Baseline statuses by scenario id, to flag regressions and rank them first. */
   baseline?: Map<string, TestStatus>;
   format: "text" | "json";
   /** Parsed CODEOWNERS. Without it every item is unowned. */
-  codeowners?: readonly CodeownersRule[];
+  codeowners?: ReadonlyArray<CodeownersRule>;
   /** Keep only the first n ranked items, e.g. 1 for a scheduled loop's next target. Counts still cover every failure. */
   limit?: number;
 }
@@ -65,13 +65,20 @@ export function buildTriage(args: TriageArgs, _deps: TriageDeps = {}): TriageRep
   // Route by the product code the scenario covers — that is where the fix
   // lands. A scenario with no `covers` falls back to its own test file, which
   // is at least in the right neighbourhood.
-  const ownersOf = (tc: TestCaseResult): string[] => {
-    if (!codeowners) return [];
+  const ownersOf = (tc: TestCaseResult): Array<string> => {
+    if (!codeowners) {
+      return [];
+    }
+
     const paths = tc.story.covers?.length ? tc.story.covers : [tc.sourceFile];
     const found = new Set<string>();
+
     for (const path of paths) {
-      for (const owner of ownersFor(codeowners, path)) found.add(owner);
+      for (const owner of ownersFor(codeowners, path)) {
+        found.add(owner);
+      }
     }
+
     return [...found];
   };
 
@@ -80,6 +87,7 @@ export function buildTriage(args: TriageArgs, _deps: TriageDeps = {}): TriageRep
   const ranked = failing
     .map((tc) => {
       const regressed = baseline?.get(tc.id) === "passed";
+
       return {
         tc,
         regressed,
@@ -88,14 +96,18 @@ export function buildTriage(args: TriageArgs, _deps: TriageDeps = {}): TriageRep
     })
     // Regressions first (an edit just broke a green scenario), then by location.
     .sort((a, b) => {
-      if (a.regressed !== b.regressed) return a.regressed ? -1 : 1;
+      if (a.regressed !== b.regressed) {
+        return a.regressed ? -1 : 1;
+      }
+
       const la = `${a.tc.sourceFile}:${a.tc.sourceLine}`;
       const lb = `${b.tc.sourceFile}:${b.tc.sourceLine}`;
+
       // Id breaks ties (two scenarios on one line, e.g. it.each), so the same run always ranks the same.
       return la.localeCompare(lb) || a.tc.id.localeCompare(b.tc.id);
     });
 
-  const items: TriageItem[] = ranked.map((entry, index) => ({
+  const items: Array<TriageItem> = ranked.map((entry, index) => ({
     rank: index + 1,
     id: entry.tc.id,
     scenario: entry.tc.story.scenario,
@@ -136,19 +148,28 @@ const FAILURE_KIND_CRITERIA: Record<FailureKind, string> = {
  */
 export async function enrichTriage(
   report: TriageReport,
-  testCases: TestCaseResult[],
+  testCases: Array<TestCaseResult>,
   jev: JevClient,
-  codeowners?: readonly CodeownersRule[],
+  codeowners?: ReadonlyArray<CodeownersRule>,
 ): Promise<TriageReport> {
   const candidates = new Set<string>(testCases.flatMap((tc) => tc.story.covers ?? []));
-  for (const rule of codeowners ?? []) candidates.add(rule.pattern);
+
+  for (const rule of codeowners ?? []) {
+    candidates.add(rule.pattern);
+  }
+
   const criteria = Object.fromEntries([...candidates].map((path) => [path, null]));
 
   const byId = new Map(testCases.map((tc) => [tc.id, tc]));
+
   const items = await Promise.all(
     report.items.map(async (item) => {
-      if (item.covers.length > 0) return item;
+      if (item.covers.length > 0) {
+        return item;
+      }
+
       const tc = byId.get(item.id);
+
       const answers = await jev.ask(
         {
           scenario: item.scenario,
@@ -173,9 +194,11 @@ export async function enrichTriage(
             : {}),
         },
       );
+
       const kind = asChoice(answers.kind);
       const covers = asChoice(answers.covers);
       const probability = covers ? (covers.probabilities[covers.choice] ?? 0) : 0;
+
       return {
         ...item,
         ...(kind && kind.choice in FAILURE_KIND_CRITERIA
@@ -187,6 +210,7 @@ export async function enrichTriage(
       };
     }),
   );
+
   return { ...report, items };
 }
 
@@ -200,27 +224,34 @@ export function renderTriage(
   format: "text" | "json",
   options: RenderTriageOptions = {},
 ): string {
-  if (format === "json") return JSON.stringify(report, null, 2);
+  if (format === "json") {
+    return JSON.stringify(report, null, 2);
+  }
 
   if (report.items.length === 0) {
     return "Nothing to triage. No failing scenarios.";
   }
 
-  if (options.byOwner) return renderByOwner(report);
+  if (options.byOwner) {
+    return renderByOwner(report);
+  }
 
   const header =
     report.regressions > 0
       ? `${report.items.length} items to triage (${report.regressions} regression${report.regressions === 1 ? "" : "s"})`
       : `${report.items.length} items to triage`;
+
   const lines = [header, ""];
 
   for (const item of report.items) {
     const tag = item.regressed ? "[regression] " : "";
     lines.push(`${item.rank}. ${tag}${item.scenario}`);
     lines.push(`   ${item.location}`);
+
     if (item.errorMessage) {
       lines.push(`   → ${item.errorMessage.split("\n")[0]}`);
     }
+
     if (item.covers.length > 0) {
       lines.push(`   fix: ${item.covers.join(", ")}`);
     } else if (item.suggestedCovers) {
@@ -228,15 +259,19 @@ export function renderTriage(
     } else {
       lines.push("   fix: (no covers declared — add `covers` to route this to code)");
     }
+
     if (item.failureKind) {
       lines.push(`   kind: ${item.failureKind.kind} (jev ${item.failureKind.confidence.toFixed(2)})`);
     }
+
     if (item.tickets.length > 0) {
       lines.push(`   ticket: ${item.tickets.join(", ")}`);
     }
+
     if (item.owners.length > 0) {
       lines.push(`   owner: ${item.owners.join(", ")}`);
     }
+
     lines.push("");
   }
 
@@ -254,37 +289,54 @@ const UNOWNED = "Unowned";
  * Unowned work sorts last: it needs a decision about who takes it, not a fix.
  */
 function renderByOwner(report: TriageReport): string {
-  const groups = new Map<string, TriageItem[]>();
+  const groups = new Map<string, Array<TriageItem>>();
+
   for (const item of report.items) {
     for (const owner of item.owners.length > 0 ? item.owners : [UNOWNED]) {
       const bucket = groups.get(owner);
-      if (bucket) bucket.push(item);
-      else groups.set(owner, [item]);
+
+      if (bucket) {
+        bucket.push(item);
+      }
+      else {
+        groups.set(owner, [item]);
+      }
     }
   }
 
   const owners = [...groups.keys()].sort((a, b) => {
-    if (a === UNOWNED) return 1;
-    if (b === UNOWNED) return -1;
+    if (a === UNOWNED) {
+      return 1;
+    }
+
+    if (b === UNOWNED) {
+      return -1;
+    }
+
     return a.localeCompare(b);
   });
 
-  const lines: string[] = [
+  const lines: Array<string> = [
     `${report.items.length} items to triage across ${owners.length} owner${owners.length === 1 ? "" : "s"}`,
     "",
   ];
+
   for (const owner of owners) {
     const items = groups.get(owner)!;
     lines.push(`${owner} (${items.length})`);
+
     for (const item of items) {
       const tag = item.regressed ? "[regression] " : "";
       lines.push(`  ${item.rank}. ${tag}${item.scenario}`);
       lines.push(`     ${item.location}`);
+
       if (item.errorMessage) {
         lines.push(`     → ${item.errorMessage.split("\n")[0]}`);
       }
     }
+
     lines.push("");
   }
+
   return lines.join("\n").trimEnd();
 }

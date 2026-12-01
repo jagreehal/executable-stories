@@ -31,7 +31,7 @@ export function makeCase(overrides: Partial<TestCaseResult> = {}): TestCaseResul
   };
 }
 
-export function makeRun(testCases: TestCaseResult[]): TestRunResult {
+export function makeRun(testCases: Array<TestCaseResult>): TestRunResult {
   return {
     testCases,
     startedAtMs: 1000,
@@ -53,16 +53,16 @@ export function makeBody(overrides: Partial<CaseBody> = {}): CaseBody {
 }
 
 export interface FakeProviderOptions {
-  cases?: RemoteCase[];
+  cases?: Array<RemoteCase>;
   /** Omit capabilities to simulate a read-only provider. */
   readOnly?: boolean;
   maxAttachmentBytes?: number;
 }
 
 export interface FakeProvider extends SyncProvider {
-  created: CaseBody[];
+  created: Array<CaseBody>;
   updated: Array<{ id: string; body: CaseBody }>;
-  recorded: unknown[];
+  recorded: Array<unknown>;
 }
 
 export function fakeProvider(options: FakeProviderOptions = {}): FakeProvider {
@@ -83,14 +83,19 @@ export function fakeProvider(options: FakeProviderOptions = {}): FakeProvider {
     provider.createCase = async (body) => {
       provider.created.push(body);
       nextId += 1;
+
       return { id: String(nextId), url: `https://fake/${nextId}`, title: body.title, body };
     };
+
     provider.updateCase = async (id, body) => {
       provider.updated.push({ id, body });
+
       return { id, url: `https://fake/${id}`, title: body.title, body };
     };
+
     provider.recordResults = async (results) => {
       provider.recorded.push(...results);
+
       return {
         recorded: results.length,
         skipped: [],
@@ -113,11 +118,13 @@ export function routedFetch(
     calls.push({ url, init });
 
     const route = routes.find((candidate) => url.includes(candidate.match));
+
     if (!route) {
       return new Response(JSON.stringify({ error: `no route for ${url}` }), { status: 404 });
     }
 
     const body = typeof route.body === "string" ? route.body : JSON.stringify(route.body);
+
     return new Response(body, {
       status: route.status ?? 200,
       headers: route.headers,

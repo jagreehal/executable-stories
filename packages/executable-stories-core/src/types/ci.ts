@@ -53,7 +53,9 @@ const NAME_TO_PROVIDER: Record<string, CIProvider> = {
 
 /** Convert RawCIInfo (legacy transport) to canonical CIInfo. */
 export function toCIInfo(raw?: RawCIInfo): CIInfo | undefined {
-  if (!raw) return undefined;
+  if (!raw) {
+    return undefined;
+  }
 
   const provider: CIProvider =
     raw.provider ?? NAME_TO_PROVIDER[raw.name] ?? "unknown";
@@ -71,7 +73,9 @@ export function toCIInfo(raw?: RawCIInfo): CIInfo | undefined {
 
 /** Convert canonical CIInfo back to RawCIInfo (for serialization). */
 export function toRawCIInfo(ci?: CIInfo): RawCIInfo | undefined {
-  if (!ci) return undefined;
+  if (!ci) {
+    return undefined;
+  }
 
   return {
     name: ci.provider === "unknown" ? "ci" : ci.provider,

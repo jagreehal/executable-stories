@@ -32,7 +32,7 @@ const scenario = (name: string, opts: Opts): TestCaseResult => ({
   tickets: [],
 });
 
-const run = (testCases: TestCaseResult[]): TestRunResult => ({
+const run = (testCases: Array<TestCaseResult>): TestRunResult => ({
   testCases,
   startedAtMs: 0,
   finishedAtMs: 0,
@@ -46,14 +46,19 @@ const run = (testCases: TestCaseResult[]): TestRunResult => ({
  * headings and Confluence emits ADF JSON, so match the names themselves and
  * keep first occurrences — the fixtures carry no steps or tags to collide with.
  */
-const rendered = (out: string): string[] => {
+const rendered = (out: string): Array<string> => {
   const seen = new Set<string>();
-  const names: string[] = [];
+  const names: Array<string> = [];
+
   for (const [name] of out.matchAll(/scenario (?:first|second|third|fourth)/g)) {
-    if (seen.has(name)) continue;
+    if (seen.has(name)) {
+      continue;
+    }
+
     seen.add(name);
     names.push(name);
   }
+
   return names;
 };
 
@@ -75,6 +80,7 @@ describe("source ordering", () => {
     const out = new MarkdownFormatter({ sortScenarios: "source" }).format(
       parallelRun(),
     );
+
     expect(rendered(out)).toEqual(inSourceOrder);
   });
 
@@ -82,6 +88,7 @@ describe("source ordering", () => {
     const out = new ConfluenceFormatter({ sortScenarios: "source" }).format(
       parallelRun(),
     );
+
     expect(rendered(out)).toEqual(inSourceOrder);
   });
 
@@ -95,6 +102,7 @@ describe("source ordering", () => {
         scenario("scenario second", { line: 20, order: 3, suite: "Cart" }),
       ]),
     );
+
     expect(out.indexOf("Cart")).toBeLessThan(out.indexOf("Checkout"));
     expect(rendered(out)).toEqual([
       "scenario first",
@@ -107,6 +115,7 @@ describe("source ordering", () => {
   it("is stable across runs that report the same lines in different orders", () => {
     const format = (r: TestRunResult) =>
       rendered(new MarkdownFormatter({ sortScenarios: "source" }).format(r));
+
     const shuffled = run([...parallelRun().testCases].reverse());
     expect(format(shuffled)).toEqual(format(parallelRun()));
   });
@@ -115,6 +124,7 @@ describe("source ordering", () => {
     const out = new MarkdownFormatter({ sortScenarios: "alpha" }).format(
       parallelRun(),
     );
+
     expect(rendered(out)).toEqual([
       "scenario first",
       "scenario second",
@@ -126,6 +136,7 @@ describe("source ordering", () => {
     const out = new MarkdownFormatter({ sortScenarios: "none" }).format(
       parallelRun(),
     );
+
     expect(rendered(out)).toEqual([
       "scenario second",
       "scenario first",

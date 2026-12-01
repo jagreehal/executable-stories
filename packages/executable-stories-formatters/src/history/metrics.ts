@@ -9,7 +9,7 @@ import { calculateStability } from "./stability";
 
 export function computeTestMetrics(args: {
   testId: string;
-  entries: HistoryEntry[];
+  entries: Array<HistoryEntry>;
 }): TestMetrics {
   const { testId, entries } = args;
 
@@ -20,6 +20,7 @@ export function computeTestMetrics(args: {
   const countable = entries.filter(
     (e) => e.status === "passed" || e.status === "failed",
   );
+
   const passRate =
     countable.length > 0
       ? countable.filter((e) => e.status === "passed").length / countable.length
@@ -34,6 +35,7 @@ export function computeTestMetrics(args: {
 
   // Calculate consecutive failures from the tail end
   let consecutiveFailures = 0;
+
   for (let i = entries.length - 1; i >= 0; i--) {
     if (entries[i].status === "failed") {
       consecutiveFailures++;

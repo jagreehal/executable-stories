@@ -10,7 +10,7 @@ const LENS = 0.34;
  * `focus` is the point it magnifies, which can sit off the lens centre near an edge.
  */
 export function magnifyAt(
-  clicks: Click[],
+  clicks: Array<Click>,
   ms: number,
   size: { width: number; height: number },
   peak = 1.6,

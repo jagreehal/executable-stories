@@ -3,8 +3,8 @@ import { collectReportAssets, rewriteReportAssets } from "./report-assets.js";
 import type { ReportDocEntry, StoryReport } from "./types/story-report.js";
 
 function reportWith(
-  scenarioEntries: ReportDocEntry[],
-  stepEntries: ReportDocEntry[] = [],
+  scenarioEntries: Array<ReportDocEntry>,
+  stepEntries: Array<ReportDocEntry> = [],
 ): StoryReport {
   return {
     schemaVersion: "1",
@@ -53,9 +53,10 @@ describe("collectReportAssets", () => {
           phase: "then",
           children: [{ kind: "screenshot", path: "assets/nested.png", phase: "then" }],
         },
-      ] as unknown as ReportDocEntry[],
-      [{ kind: "html", path: "assets/invoice.html", phase: "when" }] as unknown as ReportDocEntry[],
+      ] as unknown as Array<ReportDocEntry>,
+      [{ kind: "html", path: "assets/invoice.html", phase: "when" }] as unknown as Array<ReportDocEntry>,
     );
+
     expect(collectReportAssets(report)).toEqual([
       "assets/basket.png",
       "assets/run.webm",
@@ -71,7 +72,8 @@ describe("collectReportAssets", () => {
       { kind: "html", url: "https://example.com/live", phase: "then" },
       { kind: "screenshot", path: "assets/a.png", phase: "then" },
       { kind: "screenshot", path: "assets/a.png", phase: "then" },
-    ] as unknown as ReportDocEntry[]);
+    ] as unknown as Array<ReportDocEntry>);
+
     expect(collectReportAssets(report)).toEqual(["assets/a.png"]);
   });
 });
@@ -81,12 +83,14 @@ describe("rewriteReportAssets", () => {
     const report = reportWith([
       { kind: "video", path: "assets/run.webm", poster: "assets/run.jpg", phase: "then" },
       { kind: "screenshot", path: "https://cdn.example.com/a.png", phase: "then" },
-    ] as unknown as ReportDocEntry[]);
+    ] as unknown as Array<ReportDocEntry>);
 
     const hosted = rewriteReportAssets(report, (p) => `/s/abc/assets/${p}`);
+
     const entries = hosted.features[0]!.scenarios[0]!.docEntries as unknown as Array<
       Record<string, string>
     >;
+
     expect(entries[0]!.path).toBe("/s/abc/assets/assets/run.webm");
     expect(entries[0]!.poster).toBe("/s/abc/assets/assets/run.jpg");
     expect(entries[1]!.path).toBe("https://cdn.example.com/a.png");
@@ -94,6 +98,7 @@ describe("rewriteReportAssets", () => {
     const original = report.features[0]!.scenarios[0]!.docEntries as unknown as Array<
       Record<string, string>
     >;
+
     expect(original[0]!.path).toBe("assets/run.webm");
   });
 });
@@ -103,7 +108,8 @@ describe("path classification", () => {
     const report = reportWith([
       { kind: "screenshot", path: String.raw`C:\shots\basket.png`, phase: "then" },
       { kind: "video", path: "C:/shots/run.webm", phase: "then" },
-    ] as unknown as ReportDocEntry[]);
+    ] as unknown as Array<ReportDocEntry>);
+
     expect(collectReportAssets(report)).toEqual([
       String.raw`C:\shots\basket.png`,
       "C:/shots/run.webm",
@@ -115,14 +121,16 @@ describe("path classification", () => {
       { kind: "screenshot", path: "https://cdn.example/a.png", phase: "then" },
       { kind: "screenshot", path: "data:image/png;base64,AAA", phase: "then" },
       { kind: "screenshot", path: "//cdn.example/b.png", phase: "then" },
-    ] as unknown as ReportDocEntry[]);
+    ] as unknown as Array<ReportDocEntry>);
+
     expect(collectReportAssets(report)).toEqual([]);
   });
 
   it("collects a POSIX absolute path — it is still a file on this machine", () => {
     const report = reportWith([
       { kind: "video", path: "/var/out/run.webm", phase: "then" },
-    ] as unknown as ReportDocEntry[]);
+    ] as unknown as Array<ReportDocEntry>);
+
     expect(collectReportAssets(report)).toEqual(["/var/out/run.webm"]);
   });
 });

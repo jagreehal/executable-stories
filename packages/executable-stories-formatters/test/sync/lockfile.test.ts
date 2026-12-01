@@ -13,16 +13,19 @@ import {
 } from "../../src/sync/lockfile";
 import { makeBody } from "./helpers";
 
-const created: string[] = [];
+const created: Array<string> = [];
 
 function tempFile(): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "es-sync-lock-"));
   created.push(dir);
+
   return path.join(dir, "sync.lock.json");
 }
 
 afterEach(() => {
-  for (const dir of created.splice(0)) fs.rmSync(dir, { recursive: true, force: true });
+  for (const dir of created.splice(0)) {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 describe("lockfile", () => {
@@ -53,6 +56,7 @@ describe("lockfile", () => {
   it("sorts keys so the pull-request diff stays minimal", () => {
     const file = tempFile();
     const lock = emptyLockfile();
+
     for (const fingerprint of ["zzz", "aaa", "mmm"]) {
       setEntry(lock, "testrail", fingerprint, {
         caseId: "1",
@@ -90,6 +94,7 @@ describe("lockfile", () => {
 describe("hashCaseBody", () => {
   it("ignores links, because report URLs change every CI run", () => {
     const withoutLinks = hashCaseBody(makeBody());
+
     const withLinks = hashCaseBody(
       makeBody({ links: [{ label: "Report", url: "https://ci/build/1234" }] }),
     );

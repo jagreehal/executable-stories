@@ -19,7 +19,10 @@ export function withScenarioState<S extends Serializable, A extends Action>(
   schema: z.ZodType<S>,
 ) {
   return (state: S | undefined, action: A): S => {
-    if (action.type !== SCENARIO_HYDRATE || action.payload === undefined) return reducer(state, action);
+    if (action.type !== SCENARIO_HYDRATE || action.payload === undefined) {
+      return reducer(state, action);
+    }
+
     // Reducers return their initial state for an action they don't handle.
     const base = state ?? reducer(undefined, action);
 

@@ -10,6 +10,7 @@ const meta: Meta<typeof ReportMeta> = {
   title: "Report/Meta",
   component: ReportMeta,
 };
+
 export default meta;
 
 type Story = StoryObj<typeof ReportMeta>;

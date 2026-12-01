@@ -116,6 +116,7 @@ export interface ReportInteractiveProps {
 export function ReportInteractive(props: ReportInteractiveProps) {
   const { report, className, title, dataTheme } = props;
   const result = unwrapReport(report);
+
   if (!result.ok) {
     return (
       <ReportErrorShell
@@ -126,6 +127,7 @@ export function ReportInteractive(props: ReportInteractiveProps) {
       />
     );
   }
+
   return <ReportInteractiveView {...props} report={result.data} />;
 }
 
@@ -136,7 +138,7 @@ interface ReportInteractiveViewProps extends Omit<
   report: StoryReport;
 }
 
-const THEME_OPTIONS: { value: ThemePref; label: string; Icon: typeof Sun }[] = [
+const THEME_OPTIONS: Array<{ value: ThemePref; label: string; Icon: typeof Sun }> = [
   { value: 'light', label: 'Light', Icon: Sun },
   { value: 'system', label: 'System', Icon: Monitor },
   { value: 'dark', label: 'Dark', Icon: Moon },
@@ -156,7 +158,10 @@ function ThemeSegment({
       value={[pref]}
       onValueChange={(v) => {
         const next = v[0] as ThemePref | undefined;
-        if (next) onPref(next);
+
+        if (next) {
+          onPref(next);
+        }
       }}
       aria-label="Color theme"
     >
@@ -194,18 +199,22 @@ function ReportInteractiveView({
   // view survives a refresh and can be pasted to someone else.
   const [urlState, setUrlState] = useUrlState();
   const { query, status: statusFilter, tags: activeTags, detail } = urlState;
+
   const setQuery = useCallback(
     (next: string) => setUrlState({ query: next }),
     [setUrlState],
   );
+
   const setStatusFilter = useCallback(
     (next: StatusFilter) => setUrlState({ status: next }),
     [setUrlState],
   );
+
   const setDetail = useCallback(
     (next: 'full' | 'minimal') => setUrlState({ detail: next }),
     [setUrlState],
   );
+
   const [helpOpen, setHelpOpen] = useState(false);
   const { pref: themePref, setPref: setThemePref } = useTheme();
   const searchRef = useRef<HTMLInputElement>(null);
@@ -216,6 +225,7 @@ function ReportInteractiveView({
   // tree catches up. (Vercel rerender-use-deferred-value.)
   const deferredQuery = useDeferredValue(query);
   const failures = useMemo(() => listFailures(report), [report]);
+
   const filtered = useMemo(
     // Features carrying failures float to the top so the first thing on screen
     // is the thing that needs attention; an all-green run keeps source order.
@@ -229,24 +239,37 @@ function ReportInteractiveView({
       ),
     [report, deferredQuery, statusFilter, activeTags],
   );
+
   const isFiltering = query !== deferredQuery;
 
   const statusOptions = useMemo(() => {
     const s = report.summary;
+
     const opts: Array<{ key: StatusFilter; label: string; count: number }> = [
       { key: 'all', label: 'All', count: s.total },
     ];
-    if (s.passed)
+
+    if (s.passed) {
       opts.push({ key: 'passed', label: 'Passed', count: s.passed });
-    if (s.failed)
+    }
+
+    if (s.failed) {
       opts.push({ key: 'failed', label: 'Failed', count: s.failed });
-    if (s.skipped)
+    }
+
+    if (s.skipped) {
       opts.push({ key: 'skipped', label: 'Skipped', count: s.skipped });
-    if (s.pending)
+    }
+
+    if (s.pending) {
       opts.push({ key: 'pending', label: 'Pending', count: s.pending });
+    }
+
     return opts;
   }, [report]);
+
   const tagOptions = useMemo(() => allTags(report), [report]);
+
   const toggleTag = useCallback(
     (tag: string) =>
       setUrlState({
@@ -259,11 +282,17 @@ function ReportInteractiveView({
 
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   const showToast = useCallback((msg: string) => {
     setToast(msg);
-    if (toastTimer.current) clearTimeout(toastTimer.current);
+
+    if (toastTimer.current) {
+      clearTimeout(toastTimer.current);
+    }
+
     toastTimer.current = setTimeout(() => setToast(null), 1800);
   }, []);
+
   const copy = useCallback(
     (text: string, msg: string) => {
       if (typeof navigator !== 'undefined' && navigator.clipboard) {
@@ -275,6 +304,7 @@ function ReportInteractiveView({
     },
     [showToast],
   );
+
   const scenarioActions = useMemo<ScenarioActions>(
     () => ({
       copyLink: (s) => copy(scenarioPermalink(s), 'Link copied'),
@@ -283,11 +313,13 @@ function ReportInteractiveView({
     }),
     [copy],
   );
+
   const copyAllFailures = useCallback(
     // Every failure in the run, matching the banner's count.
     () => copy(failuresToPrompt(failedScenarios(report)), 'Failures copied'),
     [copy, report],
   );
+
   const failureIndexRef = useRef(0);
 
   const allCollapsibleIds = useMemo(
@@ -295,6 +327,7 @@ function ReportInteractiveView({
       report.features.flatMap((f) => [f.id, ...f.scenarios.map((s) => s.id)]),
     [report],
   );
+
   // On a run WITH failures the report opens as a triage surface: passing work
   // collapsed to titles, failures expanded (see defaultCollapsedIds). An
   // all-green run collapses nothing. Either way a persisted collapse set from a
@@ -302,6 +335,7 @@ function ReportInteractiveView({
   const collapse = useCollapseState(
     useCallback(() => defaultCollapsedIds(report), [report]),
   );
+
   // Filtering is a temporary lens over the report, not a change to the user's
   // persisted collapse preferences. Always reveal matching features/scenarios
   // while a filter is active, then restore the previous collapse state when it
@@ -311,6 +345,7 @@ function ReportInteractiveView({
     deferredQuery.trim() !== '' ||
     statusFilter !== 'all' ||
     activeTags.length > 0;
+
   const visibleCollapse = useMemo<CollapseApi>(
     () =>
       revealFilteredResults
@@ -318,10 +353,12 @@ function ReportInteractiveView({
         : collapse.api,
     [collapse.api, revealFilteredResults],
   );
+
   const collapseAll = useCallback(
     () => collapse.collapseAll(allCollapsibleIds),
     [collapse, allCollapsibleIds],
   );
+
   // "Expand all" is a single binary: checked → every scenario open, unchecked →
   // all collapsed to titles. Starts unchecked on a failing run so the control
   // matches the triage default above rather than contradicting it.
@@ -329,10 +366,16 @@ function ReportInteractiveView({
   const [expandedAll, setExpandedAll] = useState<boolean>(
     () => report.summary.failed === 0,
   );
+
   const setExpanded = useCallback(
     (expanded: boolean) => {
-      if (expanded) collapse.expandAll();
-      else collapseAll();
+      if (expanded) {
+        collapse.expandAll();
+      }
+      else {
+        collapseAll();
+      }
+
       setExpandedAll(expanded);
     },
     [collapse, collapseAll],
@@ -350,6 +393,7 @@ function ReportInteractiveView({
       onAgentFilter: setAgentFilter,
     }),
   );
+
   // The notice belongs to the filter it announced. The moment the view no
   // longer matches — the reader typed, cleared a tag, hit reset — it is stale,
   // so it stops rendering without anything having to clear it.
@@ -359,6 +403,7 @@ function ReportInteractiveView({
     agentFilter.status === statusFilter &&
     agentFilter.tags.length === activeTags.length &&
     agentFilter.tags.every((tag) => activeTags.includes(tag));
+
   const clearFilters = useCallback(
     () => setUrlState({ query: '', status: 'all', tags: [] }),
     [setUrlState],
@@ -370,12 +415,18 @@ function ReportInteractiveView({
 
   const stepFailure = useCallback(
     (direction: 1 | -1) => {
-      if (failures.length === 0) return;
+      if (failures.length === 0) {
+        return;
+      }
+
       failureIndexRef.current =
         (failureIndexRef.current + direction + failures.length) %
         failures.length;
       const target = failures[failureIndexRef.current];
-      if (target) scrollToScenarioId(target.scenarioId);
+
+      if (target) {
+        scrollToScenarioId(target.scenarioId);
+      }
     },
     [failures],
   );
@@ -385,8 +436,12 @@ function ReportInteractiveView({
   }, []);
 
   const escape = useCallback(() => {
-    if (helpOpen) setHelpOpen(false);
-    else if (query !== '') setQuery('');
+    if (helpOpen) {
+      setHelpOpen(false);
+    }
+    else if (query !== '') {
+      setQuery('');
+    }
   }, [helpOpen, query, setQuery]);
 
   useKeyboardShortcuts({

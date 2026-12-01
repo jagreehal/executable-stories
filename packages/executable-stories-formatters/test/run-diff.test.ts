@@ -137,6 +137,7 @@ describe("run diff", () => {
         }),
       ],
     });
+
     const current = stubs.testRunResult({
       startedAtMs: 3000,
       finishedAtMs: 4000,
@@ -174,6 +175,7 @@ describe("run diff", () => {
       { keyword: "When" as const, text: "pays by card", docs: [{ kind: "screenshot" as const, path: "data:image/png;base64,abc", alt: "Payment form", phase: "runtime" as const }] },
       { keyword: "Then" as const, text: "sees confirmation", docs: [{ kind: "screenshot" as const, path: "/tmp/local-only.png", phase: "runtime" as const }] },
     ];
+
     const baseline = stubs.testRunResult({
       startedAtMs: 1000,
       finishedAtMs: 2000,
@@ -194,6 +196,7 @@ describe("run diff", () => {
         }),
       ],
     });
+
     const current = stubs.testRunResult({
       startedAtMs: 3000,
       finishedAtMs: 4000,
@@ -907,6 +910,7 @@ A-->C`,
         }),
       ],
     });
+
     const current = stubs.testRunResult({
       startedAtMs: 3000,
       finishedAtMs: 4000,
@@ -931,12 +935,12 @@ A-->C`,
 });
 
 describe("behaviour identity (rename / move)", () => {
-  const steps = (...texts: string[]) =>
+  const steps = (...texts: Array<string>) =>
     texts.map((text, i) =>
       stubs.step({ keyword: i === 0 ? "Given" : i === texts.length - 1 ? "Then" : "When", text })
     );
 
-  const story = (scenario: string, stepTexts: string[]) =>
+  const story = (scenario: string, stepTexts: Array<string>) =>
     stubs.storyMeta({
       scenario,
       tags: [],
@@ -952,6 +956,7 @@ describe("behaviour identity (rename / move)", () => {
 
   it("classifies a renamed scenario (same content, new title) as `renamed`, not removed+added", () => {
     const content = ["a registered user exists", "they sign in", "the dashboard is shown"];
+
     const baseline = stubs.testRunResult({
       testCases: [
         stubs.testCaseResult({
@@ -963,6 +968,7 @@ describe("behaviour identity (rename / move)", () => {
         }),
       ],
     });
+
     const current = stubs.testRunResult({
       testCases: [
         stubs.testCaseResult({
@@ -987,6 +993,7 @@ describe("behaviour identity (rename / move)", () => {
 
   it("classifies a moved scenario (same content + title, new file) as `moved`", () => {
     const content = ["a paid order", "a refund is requested", "money is returned"];
+
     const baseline = stubs.testRunResult({
       testCases: [
         stubs.testCaseResult({
@@ -998,6 +1005,7 @@ describe("behaviour identity (rename / move)", () => {
         }),
       ],
     });
+
     const current = stubs.testRunResult({
       testCases: [
         stubs.testCaseResult({
@@ -1032,6 +1040,7 @@ describe("behaviour identity (rename / move)", () => {
         }),
       ],
     });
+
     const current = stubs.testRunResult({
       testCases: [
         stubs.testCaseResult({
@@ -1068,6 +1077,7 @@ describe("behaviour identity (rename / move)", () => {
         }),
       ],
     });
+
     const current = stubs.testRunResult({
       testCases: [
         stubs.testCaseResult({
@@ -1087,6 +1097,7 @@ describe("behaviour identity (rename / move)", () => {
 
   it("a rename produces zero removals/additions — so a removal-gate does not fire", () => {
     const content = ["an order exists", "it is cancelled", "stock is restored"];
+
     const baseline = stubs.testRunResult({
       testCases: [
         stubs.testCaseResult({
@@ -1098,6 +1109,7 @@ describe("behaviour identity (rename / move)", () => {
         }),
       ],
     });
+
     const current = stubs.testRunResult({
       testCases: [
         stubs.testCaseResult({
@@ -1123,11 +1135,13 @@ describe("behaviour identity (rename / move)", () => {
       sourceFile: "src/auth.test.ts",
       steps: [{ keyword: "Given", text: "a user" }, { keyword: "Then", text: "they are in" }],
     };
+
     const b = {
       scenario: "Completely different title",
       sourceFile: "src/elsewhere.test.ts",
       steps: [{ keyword: "given", text: "A USER!" }, { keyword: "then", text: "they  are in" }],
     };
+
     expect(behaviourFingerprint(a)).toBe(behaviourFingerprint(b));
     expect(behaviourFingerprint({ scenario: "x", sourceFile: "y", steps: [] })).toBe("");
     // No step content on either side → no signal, similarity is 0 (conservative).
@@ -1179,6 +1193,7 @@ describe("RunDiffChangelogFormatter", () => {
         }),
       ],
     });
+
     const current = stubs.testRunResult({
       startedAtMs: Date.UTC(2026, 6, 8),
       packageVersion: "1.3.0",
@@ -1243,11 +1258,14 @@ describe("RunDiffChangelogFormatter", () => {
 
   it("renders renames as old → new", () => {
     const content = ["a registered user exists", "they sign in", "the dashboard is shown"];
+
     const steps = content.map((text, i) =>
       stubs.step({ keyword: i === 0 ? "Given" : i === content.length - 1 ? "Then" : "When", text })
     );
+
     const meta = (scenario: string) =>
       stubs.storyMeta({ scenario, tags: [], tickets: [], suitePath: [], docs: [], steps });
+
     const baseline = stubs.testRunResult({
       testCases: [
         stubs.testCaseResult({
@@ -1258,6 +1276,7 @@ describe("RunDiffChangelogFormatter", () => {
         }),
       ],
     });
+
     const current = stubs.testRunResult({
       testCases: [
         stubs.testCaseResult({
@@ -1283,6 +1302,7 @@ describe("diff report URL state", () => {
         stubs.testCaseResult({ id: "a", sourceFile: "src/a.story.test.ts", status: "passed" }),
       ],
     });
+
     const html = new RunDiffHtmlFormatter().format(diffRuns(run, run));
 
     // The fragment, not the query string: this file is opened from disk.
@@ -1311,6 +1331,7 @@ describe("partial current run", () => {
       scenario("billing-untouched", "src/billing.story.test.ts"),
     ],
   });
+
   const current = stubs.testRunResult({
     testCases: [scenario("auth-kept", "src/auth.story.test.ts")],
   });

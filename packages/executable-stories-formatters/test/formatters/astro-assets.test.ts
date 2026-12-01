@@ -20,6 +20,7 @@ function writeFile(dir: string, name: string, content = "stub"): string {
   const filePath = path.join(dir, name);
   fs.mkdirSync(path.dirname(filePath), { recursive: true });
   fs.writeFileSync(filePath, content);
+
   return filePath;
 }
 
@@ -342,6 +343,7 @@ describe("copyMarkdownAssets", () => {
 
   it("ignores image syntax inside fenced code blocks", () => {
     const assetsDir = path.join(tmpDir, "assets");
+
     const md = [
       "```md",
       "![logo](./logo.svg)",
@@ -362,6 +364,7 @@ describe("copyMarkdownAssets", () => {
   it("keeps fenced code block examples unchanged when the same asset is copied elsewhere", () => {
     writeFile(tmpDir, "logo.svg", "SVG");
     const assetsDir = path.join(tmpDir, "assets");
+
     const md = [
       "Here is the real image: ![logo](./logo.svg)",
       "",
@@ -413,6 +416,7 @@ describe("copyMarkdownAssets", () => {
 
   it("ignores image syntax inside indented fenced code blocks", () => {
     const assetsDir = path.join(tmpDir, "assets");
+
     const md = [
       "- Example:",
       "  ```md",
@@ -449,6 +453,7 @@ describe("copyMarkdownAssets", () => {
   it("keeps indented fenced code block examples unchanged when the same asset is copied elsewhere", () => {
     writeFile(tmpDir, "logo.svg", "SVG");
     const assetsDir = path.join(tmpDir, "assets");
+
     const md = [
       "Here is the real image: ![logo](./logo.svg)",
       "",
@@ -472,6 +477,7 @@ describe("copyMarkdownAssets", () => {
   it("keeps inline code examples unchanged when the same asset is copied elsewhere", () => {
     writeFile(tmpDir, "logo.svg", "SVG");
     const assetsDir = path.join(tmpDir, "assets");
+
     const md = [
       "Here is the real image: ![logo](./logo.svg)",
       "",

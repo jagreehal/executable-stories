@@ -22,18 +22,25 @@ interface FakeTest {
 }
 
 /** Minimal stand-in for the Mocha runner Cypress hands the reporter. */
-function runReporter(tests: FakeTest[], rawRunPath: string): void {
+function runReporter(tests: Array<FakeTest>, rawRunPath: string): void {
   const suite = { title: "Checkout", suites: [], tests, parent: undefined };
-  for (const test of tests) test.parent = suite;
+
+  for (const test of tests) {
+    test.parent = suite;
+  }
 
   let endHandler: (() => void) | undefined;
+
   const runner = {
     suite,
     startTime: Date.now(),
     on: (event: string, cb: () => void) => {
-      if (event === "end") endHandler = cb;
+      if (event === "end") {
+        endHandler = cb;
+      }
     },
   };
+
   createReporter(runner as never, {
     reporterOptions: {
       specPath: SPEC,
@@ -47,7 +54,7 @@ function runReporter(tests: FakeTest[], rawRunPath: string): void {
 
 function readRun(rawRunPath: string) {
   return JSON.parse(fs.readFileSync(rawRunPath, "utf8")) as {
-    testCases: Array<{ title: string; status: string; story: { steps: unknown[]; suitePath?: string[] } }>;
+    testCases: Array<{ title: string; status: string; story: { steps: Array<unknown>; suitePath?: Array<string> } }>;
   };
 }
 

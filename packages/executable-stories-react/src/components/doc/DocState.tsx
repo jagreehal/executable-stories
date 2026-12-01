@@ -8,11 +8,13 @@ import { CodeFigure } from "./DocCode";
  */
 export function DocState({ entry }: { entry: ReportDocState }) {
   let json: string;
+
   try {
     json = JSON.stringify(entry.value, null, 2) ?? String(entry.value);
   } catch {
     json = String(entry.value);
   }
+
   return (
     <CodeFigure label={entry.label ?? "State"}>
       <code className="font-mono text-xs language-json">{json}</code>

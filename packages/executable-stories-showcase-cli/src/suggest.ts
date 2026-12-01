@@ -48,8 +48,8 @@ interface SuggestReply {
 
 export interface SuggestResult {
   states: Suggestion['states'];
-  accepted: { scenario: Scenario; covers: string; rationale: string; }[];
-  rejected: { json: string; covers: string; error: string; }[];
+  accepted: Array<{ scenario: Scenario; covers: string; rationale: string; }>;
+  rejected: Array<{ json: string; covers: string; error: string; }>;
 }
 
 const SYSTEM =
@@ -70,7 +70,7 @@ export async function suggestScenarios(
     jsonSchema,
     max = 8,
     model = DEFAULT_MODEL,
-  }: { sources: SourceFile[]; catalog: Catalog; jsonSchema: object; max?: number; model?: string; },
+  }: { sources: Array<SourceFile>; catalog: Catalog; jsonSchema: object; max?: number; model?: string; },
   { client }: { client: SuggestClient; },
 ): Promise<SuggestResult> {
   const prompt = [
@@ -108,7 +108,10 @@ export async function suggestScenarios(
   } catch (err) {
     // Anthropic-compatible proxies serving other models don't all support structured
     // outputs; the prompt asks for JSON anyway, so retry and parse the text.
-    if (!(err instanceof BadRequestError)) throw err;
+    if (!(err instanceof BadRequestError)) {
+      throw err;
+    }
+
     response = await client.beta.messages.parse(params);
   }
 
@@ -137,7 +140,10 @@ export async function suggestScenarios(
 
       const scenario = parseScenario(data, 'proposal');
 
-      if (taken.has(scenario.name)) throw new Error(`Name "${scenario.name}" is already taken`);
+      if (taken.has(scenario.name)) {
+        throw new Error(`Name "${scenario.name}" is already taken`);
+      }
+
       catalog.resolve(scenario); // parents exist, rules pass
       taken.add(scenario.name);
       result.accepted.push({ scenario, covers, rationale });

@@ -19,7 +19,7 @@ export interface ReportUrlState {
   query: string;
   status: UrlStatusFilter;
   /** Scenario tag filter; a scenario matches if it carries ANY of these. */
-  tags: string[];
+  tags: Array<string>;
   detail: "full" | "minimal";
 }
 
@@ -30,7 +30,7 @@ export const DEFAULT_URL_STATE: ReportUrlState = {
   detail: "full",
 };
 
-const STATUSES: readonly UrlStatusFilter[] = ["all", "passed", "failed", "skipped", "pending"];
+const STATUSES: ReadonlyArray<UrlStatusFilter> = ["all", "passed", "failed", "skipped", "pending"];
 
 export interface SplitHash {
   /** Scenario id deep link (may be empty). */
@@ -41,13 +41,18 @@ export interface SplitHash {
 export function splitHash(hash: string): SplitHash {
   const raw = hash.replace(/^#/, "");
   const split = raw.indexOf("?");
-  if (split === -1) return { anchor: raw, params: new URLSearchParams() };
+
+  if (split === -1) {
+    return { anchor: raw, params: new URLSearchParams() };
+  }
+
   return { anchor: raw.slice(0, split), params: new URLSearchParams(raw.slice(split + 1)) };
 }
 
 export function decodeUrlState(params: URLSearchParams): ReportUrlState {
   const status = params.get("status");
   const tags = params.get("tags");
+
   return {
     query: params.get("q") ?? DEFAULT_URL_STATE.query,
     status: STATUSES.includes(status as UrlStatusFilter)
@@ -61,15 +66,31 @@ export function decodeUrlState(params: URLSearchParams): ReportUrlState {
 /** Only non-default values reach the URL, so an untouched report has a clean one. */
 export function encodeUrlState(state: ReportUrlState): string {
   const params = new URLSearchParams();
-  if (state.query) params.set("q", state.query);
-  if (state.status !== "all") params.set("status", state.status);
-  if (state.tags.length > 0) params.set("tags", state.tags.join(","));
-  if (state.detail === "minimal") params.set("docs", "0");
+
+  if (state.query) {
+    params.set("q", state.query);
+  }
+
+  if (state.status !== "all") {
+    params.set("status", state.status);
+  }
+
+  if (state.tags.length > 0) {
+    params.set("tags", state.tags.join(","));
+  }
+
+  if (state.detail === "minimal") {
+    params.set("docs", "0");
+  }
+
   return params.toString();
 }
 
 export function formatHash(anchor: string, params: string): string {
-  if (params) return `#${anchor}?${params}`;
+  if (params) {
+    return `#${anchor}?${params}`;
+  }
+
   return anchor ? `#${anchor}` : "";
 }
 
@@ -80,11 +101,19 @@ export function formatHash(anchor: string, params: string): string {
  * caller debounces keystroke-rate updates.
  */
 export function writeHash(anchor: string, params: string): void {
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined") {
+    return;
+  }
+
   const next = formatHash(anchor, params);
-  if (next === window.location.hash) return;
+
+  if (next === window.location.hash) {
+    return;
+  }
+
   // No fragment at all: strip it rather than leaving a bare "#".
   const url = next || window.location.href.split("#")[0];
+
   try {
     window.history.replaceState(window.history.state, "", url);
   } catch {

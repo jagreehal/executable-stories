@@ -27,6 +27,7 @@ describe("signBody", () => {
       includeTimestamp: true,
       timestamp: knownTimestamp,
     });
+
     const withoutTs = signBody({
       body: knownBody,
       secret: knownSecret,
@@ -93,6 +94,7 @@ describe("signBody", () => {
       includeTimestamp: true,
       timestamp: "2024-01-01T00:00:00.000Z",
     });
+
     expect(result.signature).toBe(result2.signature);
   });
 });

@@ -3,7 +3,7 @@ import { expect, within } from "storybook/test";
 import { ReportFailureBanner } from "./ReportFailureBanner";
 import type { FailureRef } from "./filter";
 
-const failures: FailureRef[] = [
+const failures: Array<FailureRef> = [
   {
     featureId: "feature-checkout",
     scenarioId: "checkout-declined",
@@ -21,6 +21,7 @@ const meta: Meta<typeof ReportFailureBanner> = {
   title: "Interactive/ReportFailureBanner",
   component: ReportFailureBanner,
 };
+
 export default meta;
 
 type Story = StoryObj<typeof ReportFailureBanner>;

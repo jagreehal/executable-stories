@@ -20,15 +20,21 @@ export interface AccumulationSummary {
  * from one run (or predate stamping, where there is nothing to disclose).
  */
 export function summarizeAccumulation(
-  testCases: readonly TestCaseResult[]
+  testCases: ReadonlyArray<TestCaseResult>
 ): AccumulationSummary | undefined {
   const stamps = testCases
     .map((tc) => tc.lastRunAtMs)
     .filter((ms): ms is number => typeof ms === "number" && ms > 0);
-  if (stamps.length === 0) return undefined;
+
+  if (stamps.length === 0) {
+    return undefined;
+  }
 
   const distinct = [...new Set(stamps)].sort((a, b) => a - b);
-  if (distinct.length < 2) return undefined;
+
+  if (distinct.length < 2) {
+    return undefined;
+  }
 
   return {
     runs: distinct.length,

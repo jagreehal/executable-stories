@@ -53,8 +53,8 @@ export interface CodeOptions {
 /** Options for table() - markdown table */
 export interface TableOptions {
   label: string;
-  columns: string[];
-  rows: string[][];
+  columns: Array<string>;
+  rows: Array<Array<string>>;
 }
 
 /** Options for link() - hyperlink */
@@ -117,7 +117,7 @@ export interface CustomOptions {
  */
 export interface StoryDocs {
   note?: string;
-  tag?: string | string[];
+  tag?: string | Array<string>;
   kv?: Record<string, unknown>;
   code?: CodeOptions;
   json?: JsonOptions;
@@ -181,16 +181,16 @@ export interface FeatureInput {
   /** Markdown explaining why the feature exists and who it serves. */
   narrative?: string;
   /** Tags applied to every scenario in the file. */
-  tags?: string[];
+  tags?: Array<string>;
   /** Terms this feature defines, linked wherever they appear in the report. */
-  glossary?: GlossaryTerm[];
+  glossary?: Array<GlossaryTerm>;
 }
 
 export interface StoryOptions {
-  tags?: string[];
-  ticket?: TicketInput | TicketInput[];
+  tags?: Array<string>;
+  ticket?: TicketInput | Array<TicketInput>;
   /** Product-code paths/globs this scenario exercises (project-root-relative). */
-  covers?: string[];
+  covers?: Array<string>;
   meta?: Record<string, unknown>;
   /** URL template for OTel trace links. Uses {traceId} placeholder. Also settable via OTEL_TRACE_URL_TEMPLATE env var. */
   traceUrlTemplate?: string;

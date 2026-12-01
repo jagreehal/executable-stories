@@ -10,6 +10,7 @@ const meta: Meta<typeof ReportErrorBoundary> = {
   title: "Interactive/ReportErrorBoundary",
   component: ReportErrorBoundary,
 };
+
 export default meta;
 
 type Story = StoryObj<typeof ReportErrorBoundary>;

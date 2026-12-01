@@ -20,7 +20,7 @@ function step(keyword: ReportStep["keyword"], text: string, index: number): Repo
   };
 }
 
-function scenario(id: string, title: string, stepTexts: string[]): ReportScenario {
+function scenario(id: string, title: string, stepTexts: Array<string>): ReportScenario {
   return {
     id,
     title,
@@ -60,6 +60,7 @@ describe("explainerRefFromFrontmatter", () => {
       runId: "run-1",
       scenarios: [{ id: "s1", title: "Login works", hash: "0123456789abcdef" }],
     });
+
     expect(ref?.scenarios[0]).toEqual({ id: "s1", title: "Login works", hash: "0123456789abcdef" });
   });
 

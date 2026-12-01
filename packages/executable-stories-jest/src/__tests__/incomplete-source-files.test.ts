@@ -14,17 +14,20 @@ import { runJest } from './helpers/command';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const fixtureDir = path.resolve(__dirname, 'fixtures', 'incomplete');
+
 const fixtureConfig = path.resolve(
   __dirname,
   'fixtures',
   'jest.incomplete.config.mjs',
 );
+
 const rawRunPath = path.join(fixtureDir, 'dist', 'raw-run.json');
 
 describe('incompleteSourceFiles', () => {
   let scratchDir: string;
+
   let rawRun: {
-    incompleteSourceFiles?: string[];
+    incompleteSourceFiles?: Array<string>;
     testCases: Array<{ title: string }>;
   };
 
@@ -53,7 +56,10 @@ describe('incompleteSourceFiles', () => {
       recursive: true,
       force: true,
     });
-    if (scratchDir) await fs.rm(scratchDir, { recursive: true, force: true });
+
+    if (scratchDir) {
+      await fs.rm(scratchDir, { recursive: true, force: true });
+    }
   });
 
   it('collects the story the healthy suite declared', () => {

@@ -34,7 +34,10 @@ export function mcpTools({ dir, baseURL, loadCatalog, flags }: McpOptions) {
   let errors: ReturnType<typeof watchErrors> = { pageErrors: [], consoleErrors: [] };
 
   const getPage = async () => {
-    if (page && !page.isClosed()) return page;
+    if (page && !page.isClosed()) {
+      return page;
+    }
+
     await checkServer(baseURL);
     browser ??= await launchChromium();
     const context = await browser.newContext({ baseURL, ...contextOptions(undefined, flags) });
@@ -61,7 +64,7 @@ export function mcpTools({ dir, baseURL, loadCatalog, flags }: McpOptions) {
     consoleErrors: errors.consoleErrors,
   });
 
-  const observe = async (p: Page): Promise<Content[]> => {
+  const observe = async (p: Page): Promise<Array<Content>> => {
     const snapshot = await p.locator('body').ariaSnapshot();
     const cut = snapshot.length > MAX_SNAPSHOT ? `${snapshot.slice(0, MAX_SNAPSHOT)}\n… (cut)` : snapshot;
 
@@ -143,7 +146,10 @@ export function mcpTools({ dir, baseURL, loadCatalog, flags }: McpOptions) {
         const url = appUrl(path, baseURL);
         url.searchParams.set('scenario', '');
 
-        if (record) url.searchParams.set('scenario-record', '');
+        if (record) {
+          url.searchParams.set('scenario-record', '');
+        }
+
         await p.goto(url.toString());
 
         return observe(p);

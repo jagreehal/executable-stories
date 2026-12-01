@@ -33,11 +33,14 @@ export interface ReportProps {
 export function Report(props: ReportProps) {
   const { report, customRenderers, renderers, className, title, dataTheme, architecture = false } = props;
   const result = unwrapReport(report);
+
   if (!result.ok) {
     return <ReportErrorShell error={result.error} className={className} title={title} dataTheme={dataTheme} />;
   }
+
   const data = result.data;
   const hasContent = data.features.length > 0;
+
   return (
     <ReportRoot report={data} customRenderers={customRenderers} renderers={renderers}>
       <main className={cn("es-report", className)} aria-label={title ?? "Test report"} data-theme={dataTheme}>

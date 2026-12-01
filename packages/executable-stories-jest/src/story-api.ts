@@ -91,7 +91,7 @@ interface StoryContext {
   /** Deterministic step counter (resets per test case) */
   stepCounter: number;
   /** Collected attachments with step scope */
-  attachments: ScopedAttachment[];
+  attachments: Array<ScopedAttachment>;
   /** Active timers keyed by token */
   activeTimers: Map<number, TimerEntry>;
   /** Monotonic timer token counter */
@@ -126,6 +126,7 @@ function readAssertionCount(): number | undefined {
     const state = (expect as unknown as {
       getState?: () => { assertionCalls?: number };
     }).getState?.();
+
     return typeof state?.assertionCalls === "number" ? state.assertionCalls : undefined;
   } catch {
     return undefined;
@@ -134,9 +135,16 @@ function readAssertionCount(): number | undefined {
 
 /** Record how many assertions ran between `before` and now. */
 function recordAssertions(step: StoryStep, before: number | undefined): void {
-  if (before === undefined) return;
+  if (before === undefined) {
+    return;
+  }
+
   const after = readAssertionCount();
-  if (after === undefined || after < before) return;
+
+  if (after === undefined || after < before) {
+    return;
+  }
+
   step.assertions = after - before;
 }
 
@@ -155,6 +163,7 @@ try {
   const registerAfterEach = (globalThis as {
     afterEach?: (fn: () => void) => void;
   }).afterEach;
+
   registerAfterEach?.(() => {
     flushPendingAssertions();
     annotateFailure();
@@ -182,9 +191,11 @@ function currentCircusTest(): CircusTest | undefined {
   const sym = Object.getOwnPropertySymbols(globalThis).find(
     (s) => s.description === 'JEST_STATE_SYMBOL',
   );
+
   const state = sym
     ? (globalThis as unknown as Record<symbol, { currentlyRunningTest?: CircusTest | null }>)[sym]
     : undefined;
+
   return state?.currentlyRunningTest ?? undefined;
 }
 
@@ -198,13 +209,22 @@ function currentCircusTest(): CircusTest | undefined {
  */
 function formatStepTrail(ctx: StoryContext): string {
   const steps = ctx.meta.steps;
-  if (steps.length === 0) return '';
+
+  if (steps.length === 0) {
+    return '';
+  }
+
   const last = steps[steps.length - 1];
   const failed = ctx.failedStep ?? (last.wrapped ? undefined : last);
+
   const lines = steps.map(
     (s) => `  ${s === failed ? '✗' : '✓'} ${s.keyword} ${s.text.replace(/\n/g, ' ')}`,
   );
-  if (!failed) lines.push('  ✗ (failed after the last step)');
+
+  if (!failed) {
+    lines.push('  ✗ (failed after the last step)');
+  }
+
   return STEP_TRAIL_MARKER + lines.join('\n');
 }
 
@@ -212,27 +232,48 @@ function formatStepTrail(ctx: StoryContext): string {
 function annotateFailure(): void {
   const ctx = activeContext;
   const test = currentCircusTest();
-  if (!ctx || !test || ctx.test !== test || test.errors.length === 0) return;
+
+  if (!ctx || !test || ctx.test !== test || test.errors.length === 0) {
+    return;
+  }
+
   const trail = formatStepTrail(ctx);
-  if (!trail) return;
+
+  if (!trail) {
+    return;
+  }
+
   for (const entry of test.errors) {
     // circus stores either the error or an [error, asyncError] pair. A timeout
     // is a string paired with the asyncError circus prints it with.
     if (Array.isArray(entry) && typeof entry[0] === 'string') {
-      if (!entry[0].includes(STEP_TRAIL_MARKER)) entry[0] += trail;
+      if (!entry[0].includes(STEP_TRAIL_MARKER)) {
+        entry[0] += trail;
+      }
+
       continue;
     }
+
     const err = (Array.isArray(entry) ? entry[0] : entry) as
       | { message?: unknown; stack?: unknown }
       | undefined;
-    if (!err || typeof err !== 'object' || typeof err.message !== 'string') continue;
-    if (err.message.includes(STEP_TRAIL_MARKER)) continue;
+
+    if (!err || typeof err !== 'object' || typeof err.message !== 'string') {
+      continue;
+    }
+
+    if (err.message.includes(STEP_TRAIL_MARKER)) {
+      continue;
+    }
+
     const message = err.message;
+
     if (typeof err.stack === 'string') {
       err.stack = err.stack.includes(message)
         ? err.stack.replace(message, () => message + trail)
         : message + trail + '\n' + err.stack;
     }
+
     err.message = message + trail;
   }
 }
@@ -245,12 +286,20 @@ function annotateFailure(): void {
  */
 function flushPendingAssertions(): void {
   const ctx = activeContext;
-  if (!ctx) return;
+
+  if (!ctx) {
+    return;
+  }
+
   const step = ctx.pendingStep;
   const before = ctx.pendingFrom;
   ctx.pendingStep = null;
   ctx.pendingFrom = undefined;
-  if (!step) return;
+
+  if (!step) {
+    return;
+  }
+
   recordAssertions(step, before);
 }
 
@@ -261,7 +310,7 @@ function flushPendingAssertions(): void {
 // Use globalThis to ensure the registry is shared across module instances
 // This is needed because Jest may load the setup file and test files as separate module instances
 declare global {
-  var __jestExecutableStoriesRegistry: Map<string, StoryMeta[]> | undefined;
+  var __jestExecutableStoriesRegistry: Map<string, Array<StoryMeta>> | undefined;
   var __jestExecutableStoriesExitHandler: boolean | undefined;
 }
 
@@ -269,10 +318,10 @@ declare global {
 const featureRegistry = new Map<string, FeatureInput>();
 
 /** Stories collected during test execution, keyed by test file path */
-const storyRegistry: Map<string, StoryMeta[]> = globalThis.__jestExecutableStoriesRegistry ??= new Map();
+const storyRegistry: Map<string, Array<StoryMeta>> = globalThis.__jestExecutableStoriesRegistry ??= new Map();
 
 /** Attachments collected per story, keyed by test file path → scenario index → attachments */
-const attachmentRegistry = new Map<string, Map<number, ScopedAttachment[]>>();
+const attachmentRegistry = new Map<string, Map<number, Array<ScopedAttachment>>>();
 
 /** OTel spans collected per story, keyed by test file path → scenario index → spans */
 const otelSpansRegistry = new Map<string, Map<number, ReadonlyArray<Record<string, unknown>>>>();
@@ -283,19 +332,25 @@ let exitHandlerRegistered = globalThis.__jestExecutableStoriesExitHandler ?? fal
 /** Get the output directory for story JSON files */
 function getOutputDir(): string {
   const baseDir = process.env.JEST_STORY_DOCS_DIR ?? ".jest-executable-stories";
+
   return path.resolve(process.cwd(), baseDir);
 }
 
 /** Flush all collected stories to JSON files */
 function flushStories(): void {
-  if (storyRegistry.size === 0) return;
+  if (storyRegistry.size === 0) {
+    return;
+  }
 
   const workerId = process.env.JEST_WORKER_ID ?? "0";
   const outputDir = path.join(getOutputDir(), `worker-${workerId}`);
   fs.mkdirSync(outputDir, { recursive: true });
 
   for (const [testFilePath, scenarios] of storyRegistry) {
-    if (!scenarios.length) continue;
+    if (!scenarios.length) {
+      continue;
+    }
+
     const hash = createHash("sha1").update(testFilePath).digest("hex").slice(0, 12);
     const baseName = testFilePath === "unknown" ? "unknown" : path.basename(testFilePath);
     const outFile = path.join(outputDir, `${baseName}.${hash}.json`);
@@ -303,6 +358,7 @@ function flushStories(): void {
     // Include attachments and otelSpans per scenario (keyed by index, not name)
     const fileAttachments = attachmentRegistry.get(testFilePath);
     const fileOtelSpans = otelSpansRegistry.get(testFilePath);
+
     const scenariosWithAttachments = scenarios.map((s, i) => ({
       ...s,
       _attachments: fileAttachments?.get(i) ?? [],
@@ -310,13 +366,16 @@ function flushStories(): void {
     }));
 
     const declared = featureRegistry.get(testFilePath);
+
     const payload = {
       testFilePath,
       ...(declared ? { feature: declared } : {}),
       scenarios: scenariosWithAttachments,
     };
+
     fs.writeFileSync(outFile, JSON.stringify(payload, null, 2) + "\n", "utf8");
   }
+
   storyRegistry.clear();
   attachmentRegistry.clear();
   otelSpansRegistry.clear();
@@ -325,7 +384,10 @@ function flushStories(): void {
 
 /** Register process exit handler to flush stories (once per worker) */
 function registerExitHandler(): void {
-  if (exitHandlerRegistered) return;
+  if (exitHandlerRegistered) {
+    return;
+  }
+
   exitHandlerRegistered = true;
   globalThis.__jestExecutableStoriesExitHandler = true;
   // Use 'exit' event - always fired when Node.js is about to exit
@@ -354,6 +416,7 @@ function getContext(): StoryContext {
       "story.init() must be called first. Use: it('name', () => { story.init(); ... });"
     );
   }
+
   return activeContext;
 }
 
@@ -365,10 +428,14 @@ function getContext(): StoryContext {
  * Normalize ticket option to array of NormalizedTicket objects.
  */
 function normalizeTickets(
-  ticket: TicketInput | TicketInput[] | undefined,
-): NormalizedTicket[] | undefined {
-  if (!ticket) return undefined;
+  ticket: TicketInput | Array<TicketInput> | undefined,
+): Array<NormalizedTicket> | undefined {
+  if (!ticket) {
+    return undefined;
+  }
+
   const arr = Array.isArray(ticket) ? ticket : [ticket];
+
   return arr.map((t) => (typeof t === 'string' ? { id: t } : t));
 }
 
@@ -376,65 +443,81 @@ function normalizeTickets(
  * Extract the suite path from Jest's currentTestName.
  * Jest's currentTestName is formatted as: "describe1 > describe2 > test name"
  */
-function extractSuitePath(currentTestName: string): { suitePath?: string[]; testName: string } {
+function extractSuitePath(currentTestName: string): { suitePath?: Array<string>; testName: string } {
   const parts = currentTestName.split(" > ");
+
   if (parts.length <= 1) {
     return { testName: currentTestName };
   }
+
   const testName = parts[parts.length - 1];
   const suitePath = parts.slice(0, -1);
+
   return { suitePath, testName };
 }
 
 /**
  * Convert StoryDocs inline options to DocEntry array.
  */
-function convertStoryDocsToEntries(docs: StoryDocs): DocEntry[] {
-  const entries: DocEntry[] = [];
+function convertStoryDocsToEntries(docs: StoryDocs): Array<DocEntry> {
+  const entries: Array<DocEntry> = [];
 
   if (docs.note) {
     entries.push({ kind: "note", text: docs.note, phase: "runtime" });
   }
+
   if (docs.tag) {
     const names = Array.isArray(docs.tag) ? docs.tag : [docs.tag];
     entries.push({ kind: "tag", names, phase: "runtime" });
   }
+
   if (docs.kv) {
     for (const [label, value] of Object.entries(docs.kv)) {
       entries.push({ kind: "kv", label, value, phase: "runtime" });
     }
   }
+
   if (docs.code) {
     entries.push({ kind: "code", label: docs.code.label, content: docs.code.content, lang: docs.code.lang, phase: "runtime" });
   }
+
   if (docs.json) {
     entries.push({ kind: "code", label: docs.json.label, content: JSON.stringify(docs.json.value, null, 2), lang: "json", phase: "runtime" });
   }
+
   if (docs.state) {
     warnIfLargeState(docs.state.label, docs.state.value);
     entries.push({ kind: "state", label: docs.state.label, value: docs.state.value, phase: "runtime" });
   }
+
   if (docs.table) {
     entries.push({ kind: "table", label: docs.table.label, columns: docs.table.columns, rows: docs.table.rows, phase: "runtime" });
   }
+
   if (docs.link) {
     entries.push({ kind: "link", label: docs.link.label, url: docs.link.url, phase: "runtime" });
   }
+
   if (docs.section) {
     entries.push({ kind: "section", title: docs.section.title, markdown: docs.section.markdown, phase: "runtime" });
   }
+
   if (docs.mermaid) {
     entries.push({ kind: "mermaid", code: docs.mermaid.code, title: docs.mermaid.title, phase: "runtime" });
   }
+
   if (docs.screenshot) {
     entries.push({ kind: "screenshot", path: docs.screenshot.path, alt: docs.screenshot.alt, phase: "runtime" });
   }
+
   if (docs.video) {
     entries.push({ kind: "video", path: docs.video.path, caption: docs.video.caption, poster: docs.video.poster, phase: "runtime" });
   }
+
   if (docs.html) {
     entries.push(buildHtmlDocEntry(docs.html));
   }
+
   if (docs.custom) {
     entries.push({ kind: "custom", type: docs.custom.type, data: docs.custom.data, phase: "runtime" });
   }
@@ -446,6 +529,7 @@ function convertStoryDocsToEntries(docs: StoryDocs): DocEntry[] {
 function warnIfLargeState(label: string | undefined, value: unknown): void {
   try {
     const length = JSON.stringify(value)?.length ?? 0;
+
     if (length > 100_000) {
       console.warn(
         `[executable-stories] state "${label ?? 'state'}" is ${Math.round(length / 1024)}KB — consider capturing a projection of the entity instead of the whole thing`,
@@ -460,18 +544,23 @@ function warnIfLargeState(label: string | undefined, value: unknown): void {
 // Helper to attach doc entry to current step or story-level
 // ============================================================================
 
-function attachDoc(entry: DocEntry, children?: DocEntry[]): DocEntry {
+function attachDoc(entry: DocEntry, children?: Array<DocEntry>): DocEntry {
   const ctx = getContext();
+
   if (children && children.length > 0) {
     entry.children = children;
     const childSet = new Set<DocEntry>(children);
-    const filterDocs = (docs: DocEntry[]) => docs.filter((d) => !childSet.has(d));
+    const filterDocs = (docs: Array<DocEntry>) => docs.filter((d) => !childSet.has(d));
     // Remove children from ALL containers (story-level + every step)
     ctx.meta.docs = filterDocs(ctx.meta.docs ?? []);
+
     for (const step of ctx.meta.steps) {
-      if (step.docs) step.docs = filterDocs(step.docs);
+      if (step.docs) {
+        step.docs = filterDocs(step.docs);
+      }
     }
   }
+
   if (ctx.currentStep) {
     ctx.currentStep.docs ??= [];
     ctx.currentStep.docs.push(entry);
@@ -479,6 +568,7 @@ function attachDoc(entry: DocEntry, children?: DocEntry[]): DocEntry {
     ctx.meta.docs ??= [];
     ctx.meta.docs.push(entry);
   }
+
   return entry;
 }
 
@@ -488,9 +578,9 @@ function attachDoc(entry: DocEntry, children?: DocEntry[]): DocEntry {
 
 function createStepMarker(keyword: StepKeyword) {
   function stepMarker(text: string, docs?: StoryDocs): void;
-  function stepMarker(text: string, children: DocEntry[]): void;
+  function stepMarker(text: string, children: Array<DocEntry>): void;
   function stepMarker<T>(text: string, body: () => T): T;
-  function stepMarker<T>(text: string, docsOrBody?: StoryDocs | DocEntry[] | (() => T)): T | void {
+  function stepMarker<T>(text: string, docsOrBody?: StoryDocs | Array<DocEntry> | (() => T)): T | void {
     const ctx = getContext();
     const isCallback = typeof docsOrBody === 'function';
     const isChildrenArray = Array.isArray(docsOrBody);
@@ -501,7 +591,8 @@ function createStepMarker(keyword: StepKeyword) {
         ? 'And'
         : keyword;
 
-    let stepDocs: DocEntry[] = [];
+    let stepDocs: Array<DocEntry> = [];
+
     if (!isCallback && !isChildrenArray && docsOrBody) {
       stepDocs = convertStoryDocsToEntries(docsOrBody as StoryDocs);
     }
@@ -521,6 +612,7 @@ function createStepMarker(keyword: StepKeyword) {
 
     ctx.meta.steps.push(step);
     ctx.currentStep = step;
+
     if (!isCallback) {
       ctx.pendingStep = step;
       ctx.pendingFrom = readAssertionCount();
@@ -528,23 +620,29 @@ function createStepMarker(keyword: StepKeyword) {
 
     // Handle DocEntry[] children: attach as step docs and deduplicate from story-level
     if (isChildrenArray) {
-      const children = docsOrBody as DocEntry[];
+      const children = docsOrBody as Array<DocEntry>;
+
       if (children.length > 0) {
         const childSet = new Set<DocEntry>(children);
         // Deduplicate from story-level docs
         ctx.meta.docs = (ctx.meta.docs ?? []).filter((d) => !childSet.has(d));
+
         // Deduplicate from step docs of earlier steps
         for (const prevStep of ctx.meta.steps) {
           if (prevStep !== step && prevStep.docs) {
             prevStep.docs = prevStep.docs.filter((d) => !childSet.has(d));
           }
         }
+
         step.docs = [...(step.docs ?? []), ...children];
       }
+
       return;
     }
 
-    if (!isCallback) return;
+    if (!isCallback) {
+      return;
+    }
 
     const body = docsOrBody as () => T;
     const start = performance.now();
@@ -552,14 +650,19 @@ function createStepMarker(keyword: StepKeyword) {
 
     try {
       const result = body();
+
       if (result instanceof Promise) {
         return result.then(
-          (val) => { step.durationMs = performance.now() - start; recordAssertions(step, assertionsBefore); return val; },
+          (val) => { step.durationMs = performance.now() - start; recordAssertions(step, assertionsBefore);
+
+ return val; },
           (err) => { step.durationMs = performance.now() - start; recordAssertions(step, assertionsBefore); ctx.failedStep ??= step; throw err; },
         ) as T;
       }
+
       step.durationMs = performance.now() - start;
       recordAssertions(step, assertionsBefore);
+
       return result;
     } catch (err) {
       step.durationMs = performance.now() - start;
@@ -568,6 +671,7 @@ function createStepMarker(keyword: StepKeyword) {
       throw err;
     }
   }
+
   return stepMarker;
 }
 
@@ -621,12 +725,17 @@ function feature(input: FeatureInput): void {
  */
 function callerFile(): string | undefined {
   const stack = new Error().stack;
-  if (!stack) return undefined;
+
+  if (!stack) {
+    return undefined;
+  }
 
   for (const line of stack.split("\n").slice(1)) {
     const match = /\((?:file:\/\/)?([^()]+?):\d+:\d+\)/.exec(line)
       ?? /at (?:file:\/\/)?([^()\s]+?):\d+:\d+/.exec(line);
+
     const file = match?.[1];
+
     if (file && !file.includes("executable-stories-jest") && !file.startsWith("node:")) {
       return file;
     }
@@ -657,6 +766,7 @@ function init(options?: StoryOptions): void {
 
   // OTel bridge: detect active span, flow data bidirectionally
   const otelCtx = tryGetActiveOtelContext();
+
   if (otelCtx) {
     // OTel -> Story: capture traceId in structured meta
     meta.meta = { ...meta.meta, otel: { traceId: otelCtx.traceId, spanId: otelCtx.spanId } };
@@ -667,6 +777,7 @@ function init(options?: StoryOptions): void {
 
     const template = options?.traceUrlTemplate ?? process.env.OTEL_TRACE_URL_TEMPLATE;
     const url = resolveTraceUrl(template, otelCtx.traceId);
+
     if (url) {
       meta.docs.push({ kind: 'link', label: 'View Trace', url, phase: 'runtime' });
     }
@@ -675,12 +786,18 @@ function init(options?: StoryOptions): void {
     try {
       const reqUrl = import.meta.url
         ?? (typeof __filename !== 'undefined' ? `file://${__filename}` : undefined);
+
       const req = createRequire(reqUrl!);
       const api = req('@opentelemetry/api');
       const span = api.trace?.getActiveSpan?.();
+
       if (span) {
         span.setAttribute('story.scenario', testName);
-        if (options?.tags?.length) span.setAttribute('story.tags', options.tags);
+
+        if (options?.tags?.length) {
+          span.setAttribute('story.tags', options.tags);
+        }
+
         if (options?.ticket) {
           const tickets = Array.isArray(options.ticket) ? options.ticket : [options.ticket];
           span.setAttribute('story.tickets', tickets.map((t) => typeof t === 'string' ? t : t.id));
@@ -692,6 +809,7 @@ function init(options?: StoryOptions): void {
   // Store in registry for this file
   const existing = storyRegistry.get(testPath);
   let scenarioIndex: number;
+
   if (existing) {
     scenarioIndex = existing.length;
     existing.push(meta);
@@ -721,6 +839,7 @@ function init(options?: StoryOptions): void {
   if (!attachmentRegistry.has(testPath)) {
     attachmentRegistry.set(testPath, new Map());
   }
+
   attachmentRegistry.get(testPath)!.set(scenarioIndex, activeContext.attachments);
 }
 
@@ -745,6 +864,7 @@ function init(options?: StoryOptions): void {
  */
 function fn<T>(keyword: StepKeyword, text: string, body: () => T): T {
   const ctx = getContext();
+
   const resolvedKeyword: StepKeyword =
     (keyword === 'Given' || keyword === 'When' || keyword === 'Then') &&
     ctx.meta.steps.some((s) => s.keyword === keyword)
@@ -774,6 +894,7 @@ function fn<T>(keyword: StepKeyword, text: string, body: () => T): T {
       return result.then(
         (val) => {
           step.durationMs = performance.now() - start;
+
           return val;
         },
         (err) => {
@@ -785,6 +906,7 @@ function fn<T>(keyword: StepKeyword, text: string, body: () => T): T {
     }
 
     step.durationMs = performance.now() - start;
+
     return result;
   } catch (err) {
     step.durationMs = performance.now() - start;
@@ -860,21 +982,23 @@ export const story = {
   verify: createStepMarker("Then"),
 
   // Standalone doc methods
-  note(text: string, children?: DocEntry[]): DocEntry {
+  note(text: string, children?: Array<DocEntry>): DocEntry {
     return attachDoc({ kind: "note", text, phase: "runtime" }, children);
   },
 
-  tag(name: string | string[], children?: DocEntry[]): DocEntry {
+  tag(name: string | Array<string>, children?: Array<DocEntry>): DocEntry {
     const names = Array.isArray(name) ? name : [name];
+
     return attachDoc({ kind: "tag", names, phase: "runtime" }, children);
   },
 
-  kv(options: KvOptions, children?: DocEntry[]): DocEntry {
+  kv(options: KvOptions, children?: Array<DocEntry>): DocEntry {
     return attachDoc({ kind: "kv", label: options.label, value: options.value, phase: "runtime" }, children);
   },
 
-  json(options: JsonOptions, children?: DocEntry[]): DocEntry {
+  json(options: JsonOptions, children?: Array<DocEntry>): DocEntry {
     const content = JSON.stringify(options.value, null, 2);
+
     return attachDoc({ kind: "code", label: options.label, content, lang: "json", phase: "runtime" }, children);
   },
 
@@ -890,53 +1014,56 @@ export const story = {
    * story.state({ label: 'Basket', value: { items: ['widget'], total: 49.99 } });
    * ```
    */
-  state(options: StateOptions, children?: DocEntry[]): DocEntry {
+  state(options: StateOptions, children?: Array<DocEntry>): DocEntry {
     warnIfLargeState(options.label, options.value);
+
     return attachDoc({ kind: "state", label: options.label, value: options.value, phase: "runtime" }, children);
   },
 
-  code(options: CodeOptions, children?: DocEntry[]): DocEntry {
+  code(options: CodeOptions, children?: Array<DocEntry>): DocEntry {
     return attachDoc({ kind: "code", label: options.label, content: options.content, lang: options.lang, phase: "runtime" }, children);
   },
 
-  table(options: TableOptions, children?: DocEntry[]): DocEntry {
+  table(options: TableOptions, children?: Array<DocEntry>): DocEntry {
     return attachDoc({ kind: "table", label: options.label, columns: options.columns, rows: options.rows, phase: "runtime" }, children);
   },
 
-  link(options: LinkOptions, children?: DocEntry[]): DocEntry {
+  link(options: LinkOptions, children?: Array<DocEntry>): DocEntry {
     return attachDoc({ kind: "link", label: options.label, url: options.url, phase: "runtime" }, children);
   },
 
-  section(options: SectionOptions, children?: DocEntry[]): DocEntry {
+  section(options: SectionOptions, children?: Array<DocEntry>): DocEntry {
     return attachDoc({ kind: "section", title: options.title, markdown: options.markdown, phase: "runtime" }, children);
   },
 
-  mermaid(options: MermaidOptions, children?: DocEntry[]): DocEntry {
+  mermaid(options: MermaidOptions, children?: Array<DocEntry>): DocEntry {
     return attachDoc({ kind: "mermaid", code: options.code, title: options.title, phase: "runtime" }, children);
   },
 
-  screenshot(options: ScreenshotOptions, children?: DocEntry[]): DocEntry {
+  screenshot(options: ScreenshotOptions, children?: Array<DocEntry>): DocEntry {
     return attachDoc({ kind: "screenshot", path: options.path, alt: options.alt, phase: "runtime" }, children);
   },
 
-  video(options: VideoOptions, children?: DocEntry[]): DocEntry {
+  video(options: VideoOptions, children?: Array<DocEntry>): DocEntry {
     return attachDoc({ kind: "video", path: options.path, caption: options.caption, poster: options.poster, phase: "runtime" }, children);
   },
 
-  html(options: HtmlOptions, children?: DocEntry[]): DocEntry {
+  html(options: HtmlOptions, children?: Array<DocEntry>): DocEntry {
     return attachDoc(buildHtmlDocEntry(options), children);
   },
 
-  custom(options: CustomOptions, children?: DocEntry[]): DocEntry {
+  custom(options: CustomOptions, children?: Array<DocEntry>): DocEntry {
     return attachDoc({ kind: "custom", type: options.type, data: options.data, phase: "runtime" }, children);
   },
 
   // Attachments
   attach(options: AttachmentOptions): void {
     const ctx = getContext();
+
     const stepIndex = ctx.currentStep
       ? ctx.meta.steps.indexOf(ctx.currentStep)
       : undefined;
+
     ctx.attachments.push({
       ...options,
       stepIndex: stepIndex !== undefined && stepIndex >= 0 ? stepIndex : undefined,
@@ -947,9 +1074,11 @@ export const story = {
   // OTel span attachment
   attachSpans(spans: ReadonlyArray<Record<string, unknown>>): void {
     const ctx = getContext();
+
     if (!otelSpansRegistry.has(ctx.testPath)) {
       otelSpansRegistry.set(ctx.testPath, new Map());
     }
+
     otelSpansRegistry.get(ctx.testPath)!.set(ctx.scenarioIndex, spans);
   },
 
@@ -961,30 +1090,38 @@ export const story = {
   startTimer(): number {
     const ctx = getContext();
     const token = ctx.timerCounter++;
+
     const stepIndex = ctx.currentStep
       ? ctx.meta.steps.indexOf(ctx.currentStep)
       : undefined;
+
     ctx.activeTimers.set(token, {
       start: performance.now(),
       stepIndex: stepIndex !== undefined && stepIndex >= 0 ? stepIndex : undefined,
       stepId: ctx.currentStep?.id,
       consumed: false,
     });
+
     return token;
   },
 
   endTimer(token: number): void {
     const ctx = getContext();
     const entry = ctx.activeTimers.get(token);
-    if (!entry || entry.consumed) return;
+
+    if (!entry || entry.consumed) {
+      return;
+    }
 
     entry.consumed = true;
     const durationMs = performance.now() - entry.start;
 
     let step: StoryStep | undefined;
+
     if (entry.stepId) {
       step = ctx.meta.steps.find((s) => s.id === entry.stepId);
     }
+
     if (!step && entry.stepIndex !== undefined) {
       step = ctx.meta.steps[entry.stepIndex];
     }

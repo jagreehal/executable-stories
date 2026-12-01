@@ -14,7 +14,7 @@ export interface FlakinessResult {
 }
 
 export function calculateFlakiness(args: {
-  entries: HistoryEntry[];
+  entries: Array<HistoryEntry>;
 }): FlakinessResult {
   const { entries } = args;
 
@@ -36,12 +36,14 @@ export function calculateFlakiness(args: {
     if (e.status === "passed") {
       currentPassStreak++;
       currentFailStreak = 0;
+
       if (currentPassStreak > longestPassStreak) {
         longestPassStreak = currentPassStreak;
       }
     } else {
       currentFailStreak++;
       currentPassStreak = 0;
+
       if (currentFailStreak > longestFailStreak) {
         longestFailStreak = currentFailStreak;
       }
@@ -64,6 +66,7 @@ export function calculateFlakiness(args: {
 
   // Count transitions (consecutive entries with different status)
   let transitions = 0;
+
   for (let i = 1; i < countable.length; i++) {
     if (countable[i].status !== countable[i - 1].status) {
       transitions++;
@@ -74,6 +77,7 @@ export function calculateFlakiness(args: {
 
   // Classification
   let flakinessLevel: FlakinessLevel;
+
   if (
     transitionScore > 0.5 ||
     (transitionScore > 0.3 && failureRate > 0.2)

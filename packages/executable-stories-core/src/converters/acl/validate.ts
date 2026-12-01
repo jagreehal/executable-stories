@@ -11,7 +11,7 @@ export interface ValidationResult {
   /** Whether the run is valid */
   valid: boolean;
   /** List of validation errors */
-  errors: string[];
+  errors: Array<string>;
 }
 
 /**
@@ -28,7 +28,7 @@ export interface ValidationResult {
  * @returns Validation result with errors if any
  */
 export function validateCanonicalRun(run: TestRunResult): ValidationResult {
-  const errors: string[] = [];
+  const errors: Array<string> = [];
 
   // Validate run-level fields
   if (!run.runId) {
@@ -74,8 +74,8 @@ export function validateCanonicalRun(run: TestRunResult): ValidationResult {
 /**
  * Validate a single test case.
  */
-function validateTestCase(tc: TestCaseResult, index: number): string[] {
-  const errors: string[] = [];
+function validateTestCase(tc: TestCaseResult, index: number): Array<string> {
+  const errors: Array<string> = [];
   const prefix = `TestCase[${index}]`;
 
   // Required fields
@@ -85,6 +85,7 @@ function validateTestCase(tc: TestCaseResult, index: number): string[] {
 
   if (!tc.story) {
     errors.push(`${prefix}: missing story`);
+
     return errors; // Can't validate further without story
   }
 
@@ -98,6 +99,7 @@ function validateTestCase(tc: TestCaseResult, index: number): string[] {
 
   // Status must be valid enum value
   const validStatuses = ["passed", "failed", "skipped", "pending"];
+
   if (!validStatuses.includes(tc.status)) {
     errors.push(`${prefix}: invalid status "${tc.status}"`);
   }
@@ -144,6 +146,7 @@ function validateTestCase(tc: TestCaseResult, index: number): string[] {
 
     // Validate each step result
     const seenIndexes = new Set<number>();
+
     for (const sr of tc.stepResults) {
       // Index must be valid
       if (typeof sr.index !== "number" || sr.index < 0 || sr.index >= stepsCount) {
@@ -154,6 +157,7 @@ function validateTestCase(tc: TestCaseResult, index: number): string[] {
       if (seenIndexes.has(sr.index)) {
         errors.push(`${prefix}: duplicate stepResult index ${sr.index}`);
       }
+
       seenIndexes.add(sr.index);
 
       // Status must be valid
@@ -181,6 +185,7 @@ function validateTestCase(tc: TestCaseResult, index: number): string[] {
  */
 export function assertValidRun(run: TestRunResult): void {
   const result = validateCanonicalRun(run);
+
   if (!result.valid) {
     throw new Error(`Invalid TestRunResult:\n${result.errors.join("\n")}`);
   }

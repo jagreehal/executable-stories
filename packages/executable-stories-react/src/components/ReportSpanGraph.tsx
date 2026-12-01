@@ -28,7 +28,11 @@ const MARK_CLASS = {
 
 function MarkBadge({ node }: { node: SpanGraphNode }) {
   const mark = spanGraphNodeMark(node);
-  if (!mark) return null;
+
+  if (!mark) {
+    return null;
+  }
+
   return (
     <span className={cn("ml-2 text-xs font-medium", MARK_CLASS[mark])}>{MARK_LABEL[mark]}</span>
   );
@@ -53,6 +57,7 @@ function MarkBadge({ node }: { node: SpanGraphNode }) {
  */
 export function ReportSpanGraph() {
   const report = useReport();
+
   // Memoised on the report, not recomputed per render: the interactive island
   // re-renders on every keystroke in the search box, and this walks every span
   // of every scenario. The report object is stable for the life of the view, so
@@ -60,6 +65,7 @@ export function ReportSpanGraph() {
   const { code, graph, titleById } = useMemo(() => {
     const scenarios = report.features.flatMap((feature) => feature.scenarios);
     const derived = deriveSpanGraph(scenarios);
+
     return {
       graph: derived,
       code: spanGraphToMermaid(derived),
@@ -67,7 +73,9 @@ export function ReportSpanGraph() {
     };
   }, [report]);
 
-  if (code === "") return null;
+  if (code === "") {
+    return null;
+  }
 
   return (
     <section className="es-span-graph mt-6" aria-labelledby="es-span-graph-heading">

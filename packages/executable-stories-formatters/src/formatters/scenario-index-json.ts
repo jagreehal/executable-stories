@@ -9,7 +9,7 @@ export interface ScenarioIndex {
   runId: string;
   generatedAtMs: number;
   summary: StoryReport["summary"];
-  scenarios: ScenarioIndexItem[];
+  scenarios: Array<ScenarioIndexItem>;
 }
 
 /**
@@ -39,12 +39,12 @@ export interface ScenarioIndexItem {
   feature: string;
   sourceFile: string;
   sourceLine?: number;
-  tags: string[];
+  tags: Array<string>;
   tickets: Array<{ id: string; url?: string }>;
-  covers: string[];
+  covers: Array<string>;
   durationMs: number;
-  steps: ScenarioIndexStep[];
-  docKinds: string[];
+  steps: Array<ScenarioIndexStep>;
+  docKinds: Array<string>;
   error?: { message: string; stack?: string };
   /**
    * Whether the scenario's claim was checked: `asserted`, `unasserted`, or
@@ -62,7 +62,7 @@ export interface ScenarioIndexStep {
   status: TestStatus;
   durationMs: number;
   errorMessage?: string;
-  docKinds: string[];
+  docKinds: Array<string>;
   /**
    * Assertions the framework observed. Absent means the adapter has no counter;
    * `0` means it counted none. Never defaulted — the difference is the point.
@@ -71,9 +71,9 @@ export interface ScenarioIndexStep {
 }
 
 export interface ScenarioIndexFilters {
-  statuses?: TestStatus[];
-  tags?: string[];
-  sourceFiles?: string[];
+  statuses?: Array<TestStatus>;
+  tags?: Array<string>;
+  sourceFiles?: Array<string>;
 }
 
 export interface ScenarioIndexJsonOptions {
@@ -99,6 +99,7 @@ export class ScenarioIndexJsonFormatter {
 
   format(run: TestRunResult): string {
     const index = this.toIndex(run);
+
     return this.options.pretty ? JSON.stringify(index, null, 2) : JSON.stringify(index);
   }
 }
@@ -164,22 +165,25 @@ function matchesFilters(
   if (filters.statuses?.length && !filters.statuses.includes(scenario.status)) {
     return false;
   }
+
   if (
     filters.tags?.length &&
     !filters.tags.some((tag) => scenario.tags.includes(tag))
   ) {
     return false;
   }
+
   if (
     filters.sourceFiles?.length &&
     !filters.sourceFiles.some((sourceFile) => scenario.sourceFile.includes(sourceFile))
   ) {
     return false;
   }
+
   return true;
 }
 
-function summarize(scenarios: ScenarioIndexItem[]): StoryReport["summary"] {
+function summarize(scenarios: Array<ScenarioIndexItem>): StoryReport["summary"] {
   return {
     total: scenarios.length,
     passed: scenarios.filter((scenario) => scenario.status === "passed").length,

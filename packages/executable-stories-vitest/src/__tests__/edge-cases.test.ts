@@ -195,7 +195,7 @@ describe("edge cases", () => {
       story.table({ label: "Empty", columns: ["A", "B"], rows: [] });
 
       const meta = getStoryMeta(task);
-      const entry = meta.steps[0].docs![0] as { kind: "table"; rows: string[][] };
+      const entry = meta.steps[0].docs![0] as { kind: "table"; rows: Array<Array<string>> };
       expect(entry.rows).toEqual([]);
     });
 

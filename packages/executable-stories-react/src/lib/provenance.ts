@@ -10,8 +10,14 @@ type ReportCI = NonNullable<StoryReport["ci"]>;
 export function reportLastRunMs(
   report: Pick<StoryReport, "startedAtMs" | "finishedAtMs">,
 ): number | undefined {
-  if (report.finishedAtMs && report.finishedAtMs > 0) return report.finishedAtMs;
-  if (report.startedAtMs && report.startedAtMs > 0) return report.startedAtMs;
+  if (report.finishedAtMs && report.finishedAtMs > 0) {
+    return report.finishedAtMs;
+  }
+
+  if (report.startedAtMs && report.startedAtMs > 0) {
+    return report.startedAtMs;
+  }
+
   return undefined;
 }
 
@@ -27,7 +33,10 @@ export function scenarioLastRunMs(
   scenario: { lastRunAtMs?: number },
   report: Pick<StoryReport, "startedAtMs" | "finishedAtMs">,
 ): number | undefined {
-  if (scenario.lastRunAtMs && scenario.lastRunAtMs > 0) return scenario.lastRunAtMs;
+  if (scenario.lastRunAtMs && scenario.lastRunAtMs > 0) {
+    return scenario.lastRunAtMs;
+  }
+
   return reportLastRunMs(report);
 }
 
@@ -38,11 +47,23 @@ export function scenarioLastRunMs(
 export function formatRelativeAge(thenMs: number, nowMs: number): string {
   const deltaMs = Math.max(0, nowMs - thenMs);
   const minutes = Math.floor(deltaMs / 60_000);
-  if (minutes < 1) return "just now";
-  if (minutes < 60) return `${minutes} minute${minutes === 1 ? "" : "s"} ago`;
+
+  if (minutes < 1) {
+    return "just now";
+  }
+
+  if (minutes < 60) {
+    return `${minutes} minute${minutes === 1 ? "" : "s"} ago`;
+  }
+
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours} hour${hours === 1 ? "" : "s"} ago`;
+
+  if (hours < 24) {
+    return `${hours} hour${hours === 1 ? "" : "s"} ago`;
+  }
+
   const days = Math.floor(hours / 24);
+
   return `${days} day${days === 1 ? "" : "s"} ago`;
 }
 
@@ -55,7 +76,10 @@ export function isReportStale(
   staleAfterDays: number,
   nowMs: number,
 ): boolean {
-  if (lastRunMs === undefined || staleAfterDays <= 0) return false;
+  if (lastRunMs === undefined || staleAfterDays <= 0) {
+    return false;
+  }
+
   return nowMs - lastRunMs >= staleAfterDays * 86_400_000;
 }
 
@@ -89,13 +113,22 @@ export function ciDisplayName(name: string): string {
  */
 export function commitUrl(ci: ReportCI | undefined, sha: string | undefined): string | undefined {
   const commitSha = ci?.commitSha ?? sha;
-  if (!ci?.url || !commitSha) return undefined;
+
+  if (!ci?.url || !commitSha) {
+    return undefined;
+  }
 
   const github = ci.url.match(/^(https?:\/\/[^/]+\/[^/]+\/[^/]+)\/actions\/runs\//);
-  if (github) return `${github[1]}/commit/${commitSha}`;
+
+  if (github) {
+    return `${github[1]}/commit/${commitSha}`;
+  }
 
   const gitlab = ci.url.match(/^(https?:\/\/.+)\/-\/pipelines\//);
-  if (gitlab) return `${gitlab[1]}/-/commit/${commitSha}`;
+
+  if (gitlab) {
+    return `${gitlab[1]}/-/commit/${commitSha}`;
+  }
 
   return undefined;
 }
@@ -105,8 +138,15 @@ export function commitUrl(ci: ReportCI | undefined, sha: string | undefined): st
  * rest return undefined for the same wrong-link-is-worse-than-none reason.
  */
 export function prUrl(ci: ReportCI | undefined): string | undefined {
-  if (!ci?.url || !ci.prNumber) return undefined;
+  if (!ci?.url || !ci.prNumber) {
+    return undefined;
+  }
+
   const github = ci.url.match(/^(https?:\/\/[^/]+\/[^/]+\/[^/]+)\/actions\/runs\//);
-  if (github) return `${github[1]}/pull/${ci.prNumber}`;
+
+  if (github) {
+    return `${github[1]}/pull/${ci.prNumber}`;
+  }
+
   return undefined;
 }

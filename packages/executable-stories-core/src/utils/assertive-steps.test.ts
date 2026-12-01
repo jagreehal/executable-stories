@@ -11,7 +11,7 @@ type Probe = {
   assertions?: number;
 };
 
-const texts = (steps: Probe[]) => assertiveSteps(steps).map((s) => s.text);
+const texts = (steps: Array<Probe>) => assertiveSteps(steps).map((s) => s.text);
 
 describe('assertiveSteps', () => {
   it('picks the Then out of a Given/When/Then scenario', () => {
@@ -82,7 +82,7 @@ describe('assertionState', () => {
       assertionState([
         { keyword: 'Given', text: 'setup', assertions: 0 },
         { keyword: 'Then', text: 'claim', assertions: 2 },
-      ] as Probe[]),
+      ] as Array<Probe>),
     ).toBe('asserted');
   });
 
@@ -91,7 +91,7 @@ describe('assertionState', () => {
       assertionState([
         { keyword: 'Given', text: 'setup', assertions: 1 },
         { keyword: 'Then', text: 'claim', assertions: 0 },
-      ] as Probe[]),
+      ] as Array<Probe>),
     ).toBe('unasserted');
   });
 
@@ -100,7 +100,7 @@ describe('assertionState', () => {
       assertionState([
         { keyword: 'Given', text: 'setup' },
         { keyword: 'Then', text: 'claim' },
-      ] as Probe[]),
+      ] as Array<Probe>),
     ).toBe('unobserved');
   });
 
@@ -111,7 +111,7 @@ describe('assertionState', () => {
       assertionState([
         { keyword: 'Given', text: 'setup', assertions: 0 },
         { keyword: 'When', text: 'action', assertions: 0 },
-      ] as Probe[]),
+      ] as Array<Probe>),
     ).toBe('unobserved');
   });
 });

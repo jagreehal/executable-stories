@@ -27,8 +27,8 @@ export type Article = {
 /** A table shown before the recording, e.g. the spreadsheet an import uploads. */
 export type ArticleTable = {
   label: string;
-  columns: string[];
-  rows: string[][];
+  columns: Array<string>;
+  rows: Array<Array<string>>;
 };
 
 export type ArticleVideoProps = {
@@ -51,16 +51,19 @@ export type ArticleVideoProps = {
 };
 
 const SECONDS = { title: 3, table: 4, outro: 3 };
+
 /** Row `r` of a table fades in over [ROW_START + r·ROW_GAP, +ROW_FADE] seconds. */
 const ROW_START = 0.6;
 const ROW_GAP = 0.7;
 const ROW_FADE = 0.3;
+
 /** Long enough for every row to appear and hold for a second, never under SECONDS.table. */
 const tableSeconds = (table: ArticleTable) =>
   Math.max(
     SECONDS.table,
     ROW_START + (table.rows.length - 1) * ROW_GAP + ROW_FADE + 1,
   );
+
 const PAPER = '#f5f5f7';
 const INK = '#111827';
 const MUTED = '#6b7280';
@@ -69,7 +72,7 @@ const ACCENT = '#4f46e5';
 
 /** What each step reads as: the article's wording for it, by text or number, or the step's own text. */
 export const articleSteps = (
-  steps: ManifestStep[],
+  steps: Array<ManifestStep>,
   quotes: Record<string, string> = {},
 ) => steps.map((s, i) => quotes[s.text] ?? quotes[String(i + 1)] ?? s.text);
 
@@ -78,7 +81,7 @@ export const articleSteps = (
  * Check them in `calculateMetadata` or a test, so a renamed step fails loudly.
  */
 export const unmatchedQuotes = (
-  steps: ManifestStep[],
+  steps: Array<ManifestStep>,
   quotes: Record<string, string> = {},
 ) =>
   Object.keys(quotes).filter(
@@ -151,6 +154,7 @@ function ArticleTitle({
     15: useEnter(15),
     27: useEnter(27),
   };
+
   const rise = (delay: keyof typeof entered) => ({
     opacity: entered[delay],
     transform: `translateY(${(1 - entered[delay]) * 24}px)`,
@@ -219,6 +223,7 @@ function ArticleTitle({
 function TableScene({ table, quote }: { table: ArticleTable; quote: string }) {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
+
   const line = {
     padding: '18px 24px',
     borderBottom: '1px solid #e5e7eb',
@@ -313,12 +318,13 @@ function Walkthrough({
   accent,
   zoom = 1.35,
   cursor,
-}: ArticleVideoProps & { lines: string[]; accent: string }) {
+}: ArticleVideoProps & { lines: Array<string>; accent: string }) {
   const frame = useCurrentFrame();
   const { fps, width, height } = useVideoConfig();
   const steps = clip.steps ?? [];
   const current = stepAt(steps, (frame / fps) * 1000);
   const appear = useEnter(Math.round(((steps[current]?.t ?? 0) / 1000) * fps));
+
   const fit = Math.min(
     (width - PANEL - 3 * 60) / clip.width,
     (height - 2 * 80) / clip.height,

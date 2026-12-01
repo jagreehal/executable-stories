@@ -14,5 +14,8 @@ export interface ProgressEvent {
 /** Appends one JSON line when PROGRESS_ENV is set; does nothing otherwise. */
 export function reportProgress(progress: ProgressEvent): void {
   const path = process.env[PROGRESS_ENV];
-  if (path) appendFileSync(path, JSON.stringify(progress) + "\n");
+
+  if (path) {
+    appendFileSync(path, JSON.stringify(progress) + "\n");
+  }
 }

@@ -15,7 +15,11 @@ import { TocContent } from "./ReportToc";
 export function ReportTocDrawer() {
   const report = useReport();
   const [open, setOpen] = useState(false);
-  if (report.features.length === 0) return null;
+
+  if (report.features.length === 0) {
+    return null;
+  }
+
   return (
     <DialogPrimitive.Root open={open} onOpenChange={setOpen}>
       <DialogPrimitive.Trigger className="flex cursor-pointer items-center gap-1 rounded-md border border-border px-2 py-1 text-xs text-muted-foreground outline-none transition-[scale] duration-150 ease-snappy hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 active:scale-[0.97] pointer-coarse:min-h-11 lg:hidden motion-reduce:transition-none [&_svg]:size-3.5">

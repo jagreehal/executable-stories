@@ -7,5 +7,6 @@ declare module "@actions/core" {
     addRaw(text: string): Summary;
     write(): Promise<Summary>;
   }
+
   export const summary: Summary;
 }

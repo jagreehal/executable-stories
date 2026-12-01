@@ -52,6 +52,7 @@ const REPORT = {
 function makeDeps(overrides: Partial<ShareDeps> = {}) {
   const fetchFn = vi.fn(async (input: URL | string) => {
     const url = String(input);
+
     if (url.endsWith('/api/v1/shares')) {
       return new Response(
         JSON.stringify({
@@ -65,8 +66,10 @@ function makeDeps(overrides: Partial<ShareDeps> = {}) {
         { status: 201 },
       );
     }
+
     return new Response('{}', { status: 200 });
   });
+
   const deps: ShareDeps = {
     readFile: vi.fn().mockReturnValue(JSON.stringify(REPORT)),
     readBinary: vi
@@ -80,6 +83,7 @@ function makeDeps(overrides: Partial<ShareDeps> = {}) {
     error: vi.fn(),
     ...overrides,
   };
+
   return { deps, fetchFn };
 }
 
@@ -90,6 +94,7 @@ function htmlWith(report: unknown): string {
 describe('resolveReport', () => {
   it('prefers the HTML report: it is the copy the Share button was clicked on', () => {
     const bundled = { ...REPORT, runId: 'from-html' };
+
     const { deps } = makeDeps({
       listDir: vi
         .fn()
@@ -98,6 +103,7 @@ describe('resolveReport', () => {
         file.endsWith('.html') ? htmlWith(bundled) : JSON.stringify(REPORT),
       ),
     });
+
     const resolved = resolveReport('reports', deps);
     expect(resolved.path).toBe('reports/index.html');
     expect(resolved.report.runId).toBe('from-html');
@@ -108,6 +114,7 @@ describe('resolveReport', () => {
       listDir: vi.fn().mockReturnValue(['index.html', 'assets']),
       readFile: vi.fn().mockReturnValue(htmlWith(REPORT)),
     });
+
     expect(resolveReport('reports', deps).report.runId).toBe('r1');
   });
 
@@ -115,6 +122,7 @@ describe('resolveReport', () => {
     const bundled = structuredClone(REPORT);
     bundled.features[0]!.scenarios[0]!.docEntries[0]!.path =
       'assets/basket-bundled.png';
+
     const { deps } = makeDeps({
       listDir: vi
         .fn()
@@ -126,6 +134,7 @@ describe('resolveReport', () => {
         file.endsWith('basket-bundled.png') ? 10 : undefined,
       ),
     });
+
     const resolved = resolveReport('reports', deps);
     const { assets } = planAssets(resolved.report, 'reports', deps);
     expect(assets.map((asset) => asset.path)).toEqual([
@@ -144,6 +153,7 @@ describe('resolveReport', () => {
           : JSON.stringify(REPORT),
       ),
     });
+
     expect(resolveReport('reports', deps).path).toBe(
       'reports/index.story-report.json',
     );
@@ -159,6 +169,7 @@ describe('resolveReport', () => {
           'raw-run.json',
         ]),
     });
+
     expect(resolveReport('reports', deps).path).toBe(
       'reports/index.story-report.json',
     );
@@ -168,6 +179,7 @@ describe('resolveReport', () => {
     const { deps } = makeDeps({
       listDir: vi.fn().mockReturnValue(['raw-run.json']),
     });
+
     const rawRun = {
       schemaVersion: 1,
       runId: 'raw',
@@ -175,6 +187,7 @@ describe('resolveReport', () => {
       startedAtMs: 0,
       finishedAtMs: 1,
     };
+
     vi.mocked(deps.readFile).mockReturnValue(JSON.stringify(rawRun));
     expect(resolveReport('reports', deps).path).toBe('reports/raw-run.json');
   });
@@ -183,6 +196,7 @@ describe('resolveReport', () => {
     const { deps } = makeDeps({
       listDir: vi.fn().mockReturnValue(['report.md']),
     });
+
     expect(() => resolveReport('reports', deps)).toThrow(/format/);
   });
 
@@ -215,6 +229,7 @@ describe('planAssets', () => {
     const { deps } = makeDeps({
       fileSize: vi.fn((p: string) => (p.endsWith('run.webm') ? undefined : 10)),
     });
+
     const { assets, missing } = planAssets(REPORT as never, 'reports', deps);
     expect(assets.map((a) => a.path)).toEqual(['assets/basket.png']);
     expect(missing).toEqual(['assets/run.webm']);
@@ -231,10 +246,12 @@ describe('runShare', () => {
     const code = await runShare(['reports'], deps);
 
     expect(code).toBe(0);
+
     const calls = fetchFn.mock.calls.map(([input, init]) => ({
       url: String(input),
       method: (init as RequestInit | undefined)?.method,
     }));
+
     expect(calls).toEqual([
       {
         url: 'https://app.executablestories.com/api/v1/shares',
@@ -255,9 +272,11 @@ describe('runShare', () => {
   it('shares to a link by default and to named people when asked', async () => {
     const { deps, fetchFn } = makeDeps();
     await runShare(['reports'], deps);
+
     const linkBody = JSON.parse(
       (fetchFn.mock.calls[0]![1] as RequestInit).body as string,
     );
+
     expect(linkBody.visibility).toBe('link');
     expect(linkBody.expiresInDays).toBe(30);
 
@@ -266,9 +285,11 @@ describe('runShare', () => {
       ['reports', '--emails', 'pm@acme.com, qa@acme.com'],
       second.deps,
     );
+
     const emailBody = JSON.parse(
       (second.fetchFn.mock.calls[0]![1] as RequestInit).body as string,
     );
+
     expect(emailBody.visibility).toBe('emails');
     expect(emailBody.allowedEmails).toEqual(['pm@acme.com', 'qa@acme.com']);
   });
@@ -276,9 +297,11 @@ describe('runShare', () => {
   it('sends the report and its asset manifest, not just the JSON', async () => {
     const { deps, fetchFn } = makeDeps();
     await runShare(['reports'], deps);
+
     const body = JSON.parse(
       (fetchFn.mock.calls[0]![1] as RequestInit).body as string,
     );
+
     expect(body.report.runId).toBe('r1');
     expect(body.assets.map((a: { path: string }) => a.path)).toEqual([
       'assets/basket.png',
@@ -289,9 +312,11 @@ describe('runShare', () => {
   it("does not send this machine's project directory with the report", async () => {
     const { deps, fetchFn } = makeDeps();
     await runShare(['reports'], deps);
+
     const body = JSON.parse(
       (fetchFn.mock.calls[0]![1] as RequestInit).body as string,
     );
+
     expect(body.report.projectRoot).toBe('');
   });
 
@@ -306,6 +331,7 @@ describe('runShare', () => {
           ),
         ) as unknown as typeof fetch,
     });
+
     expect(await runShare(['reports'], deps)).toBe(1);
     expect(vi.mocked(deps.error).mock.calls.flat().join('\n')).toContain(
       'Delete one',
@@ -315,6 +341,7 @@ describe('runShare', () => {
   it('names what the plan did not store, and still publishes', async () => {
     const fetchFn = vi.fn(async (input: URL | string) => {
       const url = String(input);
+
       if (url.endsWith('/api/v1/shares')) {
         return new Response(
           JSON.stringify({
@@ -330,8 +357,10 @@ describe('runShare', () => {
           { status: 201 },
         );
       }
+
       return new Response('{}', { status: 200 });
     });
+
     const { deps } = makeDeps({ fetchFn: fetchFn as unknown as typeof fetch });
     expect(await runShare(['reports'], deps)).toBe(0);
     const out = vi.mocked(deps.log).mock.calls.flat().join('\n');
@@ -361,6 +390,7 @@ describe('runShare', () => {
           ),
         ) as unknown as typeof fetch,
     });
+
     expect(await runShare(['reports'], deps)).toBe(1);
     expect(vi.mocked(deps.error).mock.calls.flat().join('\n')).toContain(
       '100 MB',
@@ -370,6 +400,7 @@ describe('runShare', () => {
   it('does not publish a share whose upload failed', async () => {
     const fetchFn = vi.fn(async (input: URL | string) => {
       const url = String(input);
+
       if (url.endsWith('/api/v1/shares')) {
         return new Response(
           JSON.stringify({
@@ -382,8 +413,10 @@ describe('runShare', () => {
           { status: 201 },
         );
       }
+
       return new Response('nope', { status: 500 });
     });
+
     const { deps } = makeDeps({ fetchFn: fetchFn as unknown as typeof fetch });
 
     expect(await runShare(['reports'], deps)).toBe(1);
@@ -435,6 +468,7 @@ describe('asset keys never carry local layout', () => {
 
   it('keys an outside-the-report asset by name, not by its path on this machine', () => {
     const { deps } = makeDeps();
+
     const { assets, keyByPath } = planAssets(
       ABSOLUTE_REPORT as never,
       'reports',
@@ -457,8 +491,10 @@ describe('asset keys never carry local layout', () => {
     const { deps, fetchFn } = makeDeps({
       readFile: vi.fn().mockReturnValue(JSON.stringify(ABSOLUTE_REPORT)),
     });
+
     fetchFn.mockImplementation(async (input: URL | string) => {
       const url = String(input);
+
       if (url.endsWith('/api/v1/shares')) {
         return new Response(
           JSON.stringify({
@@ -471,6 +507,7 @@ describe('asset keys never carry local layout', () => {
           { status: 201 },
         );
       }
+
       return new Response('{}', { status: 200 });
     });
 
@@ -488,8 +525,10 @@ describe('asset keys never carry local layout', () => {
         file.endsWith('run.webm') ? undefined : 10,
       ),
     });
+
     fetchFn.mockImplementation(async (input: URL | string) => {
       const url = String(input);
+
       if (url.endsWith('/api/v1/shares')) {
         return new Response(
           JSON.stringify({
@@ -502,6 +541,7 @@ describe('asset keys never carry local layout', () => {
           { status: 201 },
         );
       }
+
       return new Response('{}', { status: 200 });
     });
 
@@ -517,6 +557,7 @@ describe('asset keys never carry local layout', () => {
 
   it('keeps two assets with the same name apart', () => {
     const { deps } = makeDeps();
+
     const collided = {
       ...REPORT,
       features: [
@@ -534,6 +575,7 @@ describe('asset keys never carry local layout', () => {
         },
       ],
     };
+
     const { assets } = planAssets(collided as never, 'reports', deps);
     expect(assets.map((a) => a.path)).toEqual([
       'assets/run.webm',
@@ -545,6 +587,7 @@ describe('asset keys never carry local layout', () => {
     const { deps, fetchFn } = makeDeps();
     fetchFn.mockImplementation(async (input: URL | string) => {
       const url = String(input);
+
       if (url.endsWith('/api/v1/shares')) {
         return new Response(
           JSON.stringify({
@@ -560,6 +603,7 @@ describe('asset keys never carry local layout', () => {
           { status: 201 },
         );
       }
+
       return new Response('{}', { status: 200 });
     });
 

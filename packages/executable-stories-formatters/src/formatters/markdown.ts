@@ -164,7 +164,7 @@ export class MarkdownFormatter {
    * @returns Markdown string
    */
   format(run: TestRunResult): string {
-    const lines: string[] = [];
+    const lines: Array<string> = [];
 
     // Front-matter
     if (this.options.includeFrontMatter) {
@@ -204,6 +204,7 @@ export class MarkdownFormatter {
     // Custom footer
     if (this.options.customRenderers?.renderFooter) {
       const footer = this.options.customRenderers.renderFooter(run);
+
       if (footer) {
         lines.push("");
         lines.push(footer);
@@ -216,7 +217,7 @@ export class MarkdownFormatter {
   /**
    * Render YAML front-matter.
    */
-  private renderFrontMatter(lines: string[], run: TestRunResult): void {
+  private renderFrontMatter(lines: Array<string>, run: TestRunResult): void {
     const data: Record<string, unknown> = {
       title: this.options.title,
       generatedAt: new Date(run.startedAtMs).toISOString(),
@@ -228,15 +229,28 @@ export class MarkdownFormatter {
       pending: run.testCases.filter((tc) => tc.status === "pending").length,
     };
 
-    if (run.packageVersion) data.version = run.packageVersion;
-    if (run.gitSha) data.gitSha = run.gitSha.length > 7 ? run.gitSha.slice(0, 7) : run.gitSha;
-    if (run.coverage) data.coverage = run.coverage;
+    if (run.packageVersion) {
+      data.version = run.packageVersion;
+    }
+
+    if (run.gitSha) {
+      data.gitSha = run.gitSha.length > 7 ? run.gitSha.slice(0, 7) : run.gitSha;
+    }
+
+    if (run.coverage) {
+      data.coverage = run.coverage;
+    }
 
     lines.push("---");
+
     for (const [key, value] of Object.entries(data)) {
-      if (value === undefined) continue;
+      if (value === undefined) {
+        continue;
+      }
+
       if (typeof value === "object") {
         lines.push(`${key}:`);
+
         for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
           lines.push(`  ${k}: ${v}`);
         }
@@ -244,6 +258,7 @@ export class MarkdownFormatter {
         lines.push(`${key}: ${value}`);
       }
     }
+
     lines.push("---");
     lines.push("");
   }
@@ -251,7 +266,7 @@ export class MarkdownFormatter {
   /**
    * Render summary table.
    */
-  private renderSummaryTable(lines: string[], run: TestRunResult): void {
+  private renderSummaryTable(lines: Array<string>, run: TestRunResult): void {
     const totalScenarios = run.testCases.length;
     const totalSteps = run.testCases.reduce((acc, tc) => acc + tc.story.steps.length, 0);
     const passed = run.testCases.filter((tc) => tc.status === "passed").length;
@@ -268,15 +283,19 @@ export class MarkdownFormatter {
       lines.push("");
       lines.push("| Coverage | % |");
       lines.push("| --- | ---: |");
+
       if (run.coverage.statementsPct !== undefined) {
         lines.push(`| Statements | ${run.coverage.statementsPct}% |`);
       }
+
       if (run.coverage.branchesPct !== undefined) {
         lines.push(`| Branches | ${run.coverage.branchesPct}% |`);
       }
+
       if (run.coverage.functionsPct !== undefined) {
         lines.push(`| Functions | ${run.coverage.functionsPct}% |`);
       }
+
       if (run.coverage.linesPct !== undefined) {
         lines.push(`| Lines | ${run.coverage.linesPct}% |`);
       }
@@ -287,14 +306,17 @@ export class MarkdownFormatter {
    * Format duration in human-readable form.
    */
   private formatDuration(ms: number): string {
-    if (ms < 1000) return `${ms}ms`;
+    if (ms < 1000) {
+      return `${ms}ms`;
+    }
+
     return `${(ms / 1000).toFixed(2)}s`;
   }
 
   /**
    * Render metadata table.
    */
-  private renderMetadata(lines: string[], run: TestRunResult): void {
+  private renderMetadata(lines: Array<string>, run: TestRunResult): void {
     const rows: Array<[string, string]> = [];
 
     const startDate = new Date(run.startedAtMs);
@@ -312,6 +334,7 @@ export class MarkdownFormatter {
     // Say so when this is a composite. Without it the only explanation for a
     // scenario that did not just run lives in state the reader cannot see.
     const accumulated = summarizeAccumulation(run.testCases);
+
     if (accumulated) {
       const oldest = new Date(accumulated.oldestRunAtMs).toISOString();
       const newest = new Date(accumulated.newestRunAtMs).toISOString();
@@ -324,6 +347,7 @@ export class MarkdownFormatter {
     if (rows.length > 0) {
       lines.push("| Key | Value |");
       lines.push("| --- | --- |");
+
       for (const [key, value] of rows) {
         lines.push(`| ${key} | ${value} |`);
       }
@@ -334,9 +358,9 @@ export class MarkdownFormatter {
    * Render scenarios grouped by file.
    */
   private renderByFile(
-    lines: string[],
-    testCases: TestCaseResult[],
-    features?: FeatureDeclaration[]
+    lines: Array<string>,
+    testCases: Array<TestCaseResult>,
+    features?: Array<FeatureDeclaration>
   ): void {
     const byFile = groupBy(testCases, (tc) => tc.sourceFile);
     const declarations = new Map((features ?? []).map((f) => [f.sourceFile, f]));
@@ -359,7 +383,7 @@ export class MarkdownFormatter {
    * Render what a feature is for, ahead of the scenarios that prove it.
    */
   private renderFeatureDeclaration(
-    lines: string[],
+    lines: Array<string>,
     declared: FeatureDeclaration,
     file: string
   ): void {
@@ -375,6 +399,7 @@ export class MarkdownFormatter {
       for (const { term, definition } of declared.glossary) {
         lines.push(`- **${term}** — ${definition}`);
       }
+
       lines.push("");
     }
   }
@@ -382,7 +407,7 @@ export class MarkdownFormatter {
   /**
    * Render scenarios grouped by suite path.
    */
-  private renderBySuite(lines: string[], testCases: TestCaseResult[]): void {
+  private renderBySuite(lines: Array<string>, testCases: Array<TestCaseResult>): void {
     this.renderSuiteGroups(lines, testCases, 2);
   }
 
@@ -390,8 +415,8 @@ export class MarkdownFormatter {
    * Render suite groups.
    */
   private renderSuiteGroups(
-    lines: string[],
-    testCases: TestCaseResult[],
+    lines: Array<string>,
+    testCases: Array<TestCaseResult>,
     baseLevel: number
   ): void {
     const bySuite = groupBy(testCases, (tc) =>
@@ -408,6 +433,7 @@ export class MarkdownFormatter {
       }
 
       const sorted = this.sortScenarios(suiteTestCases);
+
       for (const tc of sorted) {
         this.renderScenario(lines, tc);
       }
@@ -417,8 +443,9 @@ export class MarkdownFormatter {
   /**
    * Render flat list of scenarios.
    */
-  private renderFlatList(lines: string[], testCases: TestCaseResult[]): void {
+  private renderFlatList(lines: Array<string>, testCases: Array<TestCaseResult>): void {
     const sorted = this.sortScenarios(testCases);
+
     for (const tc of sorted) {
       this.renderScenario(lines, tc);
     }
@@ -427,11 +454,12 @@ export class MarkdownFormatter {
   /**
    * Render a single scenario.
    */
-  private renderScenario(lines: string[], tc: TestCaseResult): void {
+  private renderScenario(lines: Array<string>, tc: TestCaseResult): void {
     // Stable deep-link target — an explicit anchor just above the heading, so a
     // fragment like `#scenario-foo` resolves regardless of how the renderer slugs
     // heading text. Opt-in (living-docs site only); see `scenarioAnchor` option.
     const anchorId = this.options.scenarioAnchor?.(tc);
+
     if (anchorId) {
       lines.push(`<a id="${anchorId}"></a>`);
       lines.push("");
@@ -440,11 +468,13 @@ export class MarkdownFormatter {
     // Check for custom scenario header renderer
     if (this.options.customRenderers?.renderScenarioHeader) {
       const custom = this.options.customRenderers.renderScenarioHeader(tc);
+
       if (custom !== null) {
         lines.push(custom);
         lines.push("");
         // Still render steps and docs after custom header
         this.renderScenarioBody(lines, tc);
+
         return;
       }
     }
@@ -453,6 +483,7 @@ export class MarkdownFormatter {
 
     // Status icon
     let icon = "";
+
     if (this.options.includeStatusIcons) {
       icon = this.getStatusIcon(tc.status) + " ";
     }
@@ -464,12 +495,14 @@ export class MarkdownFormatter {
 
     // What's-changed badge (opt-in) — sits directly under the heading.
     const badge = this.options.scenarioBadge?.(tc);
+
     if (badge) {
       lines.push(badge);
     }
 
     // Business-context link (opt-in) — points to the scenario's hand-written note.
     const noteLink = this.options.scenarioNoteLink?.(tc);
+
     if (noteLink) {
       lines.push(noteLink);
     }
@@ -481,31 +514,41 @@ export class MarkdownFormatter {
     }
 
     // Tags and tickets
-    const meta: string[] = [];
+    const meta: Array<string> = [];
+
     if (tc.tags.length > 0) {
       meta.push(`Tags: ${tc.tags.map((t) => `\`${t}\``).join(", ")}`);
     }
+
     if (tc.story.tickets && tc.story.tickets.length > 0) {
       const ticketTemplate = this.options.ticketUrlTemplate;
+
       const ticketLinks = tc.story.tickets.map((t) => {
         if (t.url) {
           return `[${t.id}](${t.url})`;
         }
+
         if (ticketTemplate) {
           return `[${t.id}](${ticketTemplate.replace("{ticket}", t.id)})`;
         }
+
         return `\`${t.id}\``;
       });
+
       meta.push(`Tickets: ${ticketLinks.join(", ")}`);
     }
+
     if (tc.rawStatus === "timeout" || tc.rawStatus === "interrupted") {
       meta.push(`Outcome: \`${tc.rawStatus}\``);
     }
+
     // Trace context (injected by OTel bridge in story.init())
     const otelMeta = (tc.story.meta as Record<string, unknown> | undefined)
       ?.otel as { traceId?: string } | undefined;
+
     if (otelMeta?.traceId) {
       const traceTemplate = this.options.traceUrlTemplate;
+
       if (traceTemplate) {
         const url = traceTemplate.replace(/\{traceId\}/g, otelMeta.traceId);
         meta.push(
@@ -528,7 +571,7 @@ export class MarkdownFormatter {
   /**
    * Render scenario body (docs, steps, errors).
    */
-  private renderScenarioBody(lines: string[], tc: TestCaseResult): void {
+  private renderScenarioBody(lines: Array<string>, tc: TestCaseResult): void {
     // State diffs are scoped to one scenario.
     this.stateLanes = new Map();
 
@@ -551,6 +594,7 @@ export class MarkdownFormatter {
         ? assertiveSteps(tc.story.steps)
         : []
     );
+
     for (const step of tc.story.steps) {
       this.renderStep(lines, step, unasserted.has(step));
     }
@@ -561,15 +605,23 @@ export class MarkdownFormatter {
       lines.push("");
       lines.push("```text");
       lines.push(tc.errorMessage);
+
       if (tc.errorStack) {
         lines.push("");
         lines.push(tc.errorStack);
       }
+
       lines.push("```");
       lines.push("");
       const { expected, actual } = failingComparison(tc);
-      if (expected !== undefined) lines.push("Expected:", "", "```text", expected, "```", "");
-      if (actual !== undefined) lines.push("Actual:", "", "```text", actual, "```", "");
+
+      if (expected !== undefined) {
+        lines.push("Expected:", "", "```text", expected, "```", "");
+      }
+
+      if (actual !== undefined) {
+        lines.push("Actual:", "", "```text", actual, "```", "");
+      }
     }
 
     lines.push("");
@@ -582,31 +634,37 @@ export class MarkdownFormatter {
     const base = this.options.permalinkBaseUrl!.replace(/\/$/, "");
     const file = tc.sourceFile;
     const line = tc.sourceLine > 0 ? `#L${tc.sourceLine}` : "";
+
     return `${base}/${file}${line}`;
   }
 
   /**
    * Render a step.
    */
-  private renderStep(lines: string[], step: StoryStep, unasserted = false): void {
+  private renderStep(lines: Array<string>, step: StoryStep, unasserted = false): void {
     // Check for custom step renderer
     if (this.options.customRenderers?.renderStep) {
       const custom = this.options.customRenderers.renderStep(step);
+
       if (custom !== null) {
         lines.push(custom);
+
         // Still render step docs
         if (step.docs && step.docs.length > 0) {
           const indent = this.options.stepStyle === "gherkin" ? "" : "    ";
+
           for (const doc of step.docs) {
             this.renderDocEntry(lines, doc, indent);
           }
         }
+
         return;
       }
     }
 
     // Mode indicator
     let modeIndicator = "";
+
     if (step.mode === "skip") {
       modeIndicator = " _(skipped)_";
     } else if (step.mode === "todo") {
@@ -614,9 +672,12 @@ export class MarkdownFormatter {
     } else if (step.mode === "fails") {
       modeIndicator = " _(expected to fail)_";
     }
+
     // Reads as part of the sentence rather than a badge: the claim itself has
     // to look unbacked, or the reader takes it at face value.
-    if (unasserted) modeIndicator += " _(no assertion)_";
+    if (unasserted) {
+      modeIndicator += " _(no assertion)_";
+    }
 
     if (this.options.stepStyle === "gherkin") {
       lines.push(`**${step.keyword}** ${step.text}${modeIndicator}`);
@@ -627,6 +688,7 @@ export class MarkdownFormatter {
     // Render step docs
     if (step.docs && step.docs.length > 0) {
       const indent = this.options.stepStyle === "gherkin" ? "" : "    ";
+
       for (const doc of step.docs) {
         this.renderDocEntry(lines, doc, indent);
       }
@@ -636,12 +698,14 @@ export class MarkdownFormatter {
   /**
    * Render a documentation entry.
    */
-  private renderDocEntry(lines: string[], entry: DocEntry, indent = ""): void {
+  private renderDocEntry(lines: Array<string>, entry: DocEntry, indent = ""): void {
     // Check for custom doc entry renderer
     if (this.options.customRenderers?.renderDocEntry) {
       const custom = this.options.customRenderers.renderDocEntry(entry);
+
       if (custom !== null) {
         lines.push(`${indent}${custom}`);
+
         return;
       }
     }
@@ -659,6 +723,7 @@ export class MarkdownFormatter {
         const val = typeof entry.value === "string"
           ? entry.value
           : JSON.stringify(entry.value);
+
         lines.push(`${indent}- **${entry.label}:** ${val}`);
         break;
       }
@@ -668,10 +733,13 @@ export class MarkdownFormatter {
           lines.push(`${indent}**${entry.label}**`);
           lines.push(`${indent}`);
         }
+
         lines.push(`${indent}\`\`\`${entry.lang ?? ""}`);
+
         for (const line of (entry.content ?? "").split("\n")) {
           lines.push(`${indent}${line}`);
         }
+
         lines.push(`${indent}\`\`\``);
         lines.push(`${indent}`);
         break;
@@ -681,11 +749,14 @@ export class MarkdownFormatter {
           lines.push(`${indent}**${entry.label}**`);
           lines.push(`${indent}`);
         }
+
         lines.push(`${indent}| ${entry.columns.join(" | ")} |`);
         lines.push(`${indent}| ${entry.columns.map(() => "---").join(" | ")} |`);
+
         for (const row of entry.rows) {
           lines.push(`${indent}| ${row.join(" | ")} |`);
         }
+
         lines.push(`${indent}`);
         break;
 
@@ -696,9 +767,11 @@ export class MarkdownFormatter {
       case "section":
         lines.push(`${indent}**${entry.title}**`);
         lines.push(`${indent}`);
+
         for (const line of dedentNarrative(entry.markdown ?? "").split("\n")) {
           lines.push(`${indent}${line}`);
         }
+
         lines.push(`${indent}`);
         break;
 
@@ -706,10 +779,13 @@ export class MarkdownFormatter {
         if (entry.title) {
           lines.push(`${indent}**${entry.title}**`);
         }
+
         lines.push(`${indent}\`\`\`mermaid`);
+
         for (const line of (entry.code ?? "").split("\n")) {
           lines.push(`${indent}${line}`);
         }
+
         lines.push(`${indent}\`\`\``);
         break;
 
@@ -721,6 +797,7 @@ export class MarkdownFormatter {
         } else {
           lines.push(`${indent}![${entry.alt ?? "Screenshot"}](${entry.path})`);
         }
+
         break;
 
       case "video": {
@@ -737,21 +814,25 @@ export class MarkdownFormatter {
             lines.push(`${indent}*Video unavailable${entry.caption ? ` — ${entry.caption}` : ""} (\`${entry.path}\` was not readable when the report was generated)*`);
             break;
           }
+
           // gh rewrites markdown image syntax, and GitHub plays an uploaded
           // clip from that same reference, so `<video>` is not the shape to
           // write here.
           lines.push(`${indent}![${entry.caption ?? "Video"}](${entry.path})`);
           break;
         }
+
         const poster = entry.poster ? ` poster="${entry.poster}"` : "";
         lines.push(`${indent}`);
         lines.push(`${indent}<video controls preload="metadata"${poster} class="doc-video">`);
         lines.push(`${indent}  <source src="${entry.path}" />`);
         lines.push(`${indent}</video>`);
+
         if (entry.caption) {
           lines.push(`${indent}`);
           lines.push(`${indent}*${entry.caption}*`);
         }
+
         lines.push(`${indent}`);
         break;
       }
@@ -762,17 +843,21 @@ export class MarkdownFormatter {
         // fenced block (dumping live HTML into MD is unpredictable across
         // renderers, and GitHub strips iframes anyway).
         const htmlLabel = entry.title ?? "Embedded HTML";
+
         if (entry.url !== undefined || entry.path !== undefined) {
           lines.push(`${indent}[${htmlLabel}](${entry.url ?? entry.path})`);
           break;
         }
+
         lines.push(`${indent}<details>`);
         lines.push(`${indent}<summary>${htmlLabel}</summary>`);
         lines.push(`${indent}`);
         lines.push(`${indent}\`\`\`html`);
+
         for (const line of (entry.content ?? "").split("\n")) {
           lines.push(`${indent}${line}`);
         }
+
         lines.push(`${indent}\`\`\``);
         lines.push(`${indent}`);
         lines.push(`${indent}</details>`);
@@ -783,19 +868,26 @@ export class MarkdownFormatter {
       case "state": {
         const lane = entry.label ?? "";
         lines.push(`${indent}**${entry.label ?? "State"}**`);
+
         if (this.stateLanes.has(lane)) {
           const summary = summarizeStateChanges(diffStateValues(this.stateLanes.get(lane), entry.value));
-          for (const line of summary) lines.push(`${indent}- ${line}`);
+
+          for (const line of summary) {
+            lines.push(`${indent}- ${line}`);
+          }
         }
+
         this.stateLanes.set(lane, entry.value);
         lines.push(`${indent}`);
         lines.push(`${indent}<details>`);
         lines.push(`${indent}<summary>snapshot</summary>`);
         lines.push(`${indent}`);
         lines.push(`${indent}\`\`\`json`);
+
         for (const line of JSON.stringify(entry.value ?? null, null, 2).split("\n")) {
           lines.push(`${indent}${line}`);
         }
+
         lines.push(`${indent}\`\`\``);
         lines.push(`${indent}`);
         lines.push(`${indent}</details>`);
@@ -808,18 +900,31 @@ export class MarkdownFormatter {
           const data = entry.data as Record<string, unknown>;
           const status = typeof data.status === "string" ? data.status : "unknown";
           lines.push(`${indent}**Visual Check** (${status})`);
-          if (typeof data.baseline === "string") lines.push(`${indent}- Baseline: ${data.baseline}`);
-          if (typeof data.actual === "string") lines.push(`${indent}- Actual: ${data.actual}`);
-          if (typeof data.diff === "string") lines.push(`${indent}- Diff: ${data.diff}`);
+
+          if (typeof data.baseline === "string") {
+            lines.push(`${indent}- Baseline: ${data.baseline}`);
+          }
+
+          if (typeof data.actual === "string") {
+            lines.push(`${indent}- Actual: ${data.actual}`);
+          }
+
+          if (typeof data.diff === "string") {
+            lines.push(`${indent}- Diff: ${data.diff}`);
+          }
+
           lines.push(`${indent}`);
           break;
         }
+
         lines.push(`${indent}**[${entry.type}]**`);
         lines.push(`${indent}`);
         lines.push(`${indent}\`\`\`json`);
+
         for (const line of JSON.stringify(entry.data ?? null, null, 2).split("\n")) {
           lines.push(`${indent}${line}`);
         }
+
         lines.push(`${indent}\`\`\``);
         lines.push(`${indent}`);
         break;
@@ -831,6 +936,7 @@ export class MarkdownFormatter {
     // Render children with increased indentation
     if (Array.isArray(entry.children) && entry.children.length > 0) {
       const childIndent = indent + "  ";
+
       for (const child of entry.children) {
         this.renderDocEntry(lines, child, childIndent);
       }
@@ -858,15 +964,17 @@ export class MarkdownFormatter {
   /**
    * Sort scenarios based on options.
    */
-  private sortScenarios(testCases: TestCaseResult[]): TestCaseResult[] {
+  private sortScenarios(testCases: Array<TestCaseResult>): Array<TestCaseResult> {
     if (this.options.sortScenarios === "alpha") {
       return [...testCases].sort((a, b) =>
         a.story.scenario.localeCompare(b.story.scenario)
       );
     }
+
     if (this.options.sortScenarios === "source") {
       return [...testCases].sort(bySourcePosition);
     }
+
     return testCases;
   }
 
@@ -874,16 +982,18 @@ export class MarkdownFormatter {
    * Sort suite groups.
    */
   private sortSuiteGroups(
-    entries: [string, TestCaseResult[]][]
-  ): [string, TestCaseResult[]][] {
+    entries: Array<[string, Array<TestCaseResult>]>
+  ): Array<[string, Array<TestCaseResult>]> {
     if (this.options.sortScenarios === "alpha") {
       return entries.sort(([a], [b]) => a.localeCompare(b));
     }
+
     if (this.options.sortScenarios === "source") {
       return entries.sort(([, a], [, b]) => {
         return earliestSourceLine(a) - earliestSourceLine(b);
       });
     }
+
     return entries;
   }
 }
@@ -891,17 +1001,20 @@ export class MarkdownFormatter {
 /**
  * Group array items by a key function.
  */
-function groupBy<T, K>(items: T[], keyFn: (item: T) => K): Map<K, T[]> {
-  const map = new Map<K, T[]>();
+function groupBy<T, K>(items: Array<T>, keyFn: (item: T) => K): Map<K, Array<T>> {
+  const map = new Map<K, Array<T>>();
+
   for (const item of items) {
     const key = keyFn(item);
     const existing = map.get(key);
+
     if (existing) {
       existing.push(item);
     } else {
       map.set(key, [item]);
     }
   }
+
   return map;
 }
 
@@ -920,6 +1033,7 @@ function formatFeatureHeading(declared: FeatureDeclaration): string {
       : declared.kind === "business-need"
         ? "Business Need"
         : "Feature";
+
   return `${label}: ${declared.title}`;
 }
 
@@ -932,10 +1046,13 @@ function formatFeatureHeading(declared: FeatureDeclaration): string {
  */
 function dedentNarrative(narrative: string): string {
   const lines = narrative.replace(/\t/g, "  ").split("\n");
+
   const indents = lines
     .filter((line) => line.trim().length > 0)
     .map((line) => line.length - line.trimStart().length);
+
   const shortest = indents.length > 0 ? Math.min(...indents) : 0;
+
   return lines
     .map((line) => line.slice(shortest))
     .join("\n")

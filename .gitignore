@@ -70,7 +70,8 @@ skills-lock.json
 .worktrees/
 .playwright-cli
 storybook-static/
-.claude/
+.claude/*
+!.claude/settings.json
 
 # Local design/planning docs (not committed)
 .plans/

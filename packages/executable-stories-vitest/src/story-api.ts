@@ -59,7 +59,7 @@ interface TaskLike {
   meta: any;
   suite?: VitestSuite;
   file?: { name?: string };
-  result?: { errors?: unknown[] };
+  result?: { errors?: Array<unknown> };
 }
 
 // ============================================================================
@@ -102,7 +102,7 @@ interface StoryContext {
   /** Deterministic step counter (resets per test case) */
   stepCounter: number;
   /** Collected attachments with step scope */
-  attachments: ScopedAttachment[];
+  attachments: Array<ScopedAttachment>;
   /** Active timers keyed by token */
   activeTimers: Map<number, TimerEntry>;
   /** Monotonic timer token counter */
@@ -143,6 +143,7 @@ function getContext(): StoryContext {
       "story.init(task) must be called first. Use: it('name', ({ task }) => { story.init(task); ... });",
     );
   }
+
   return activeContext;
 }
 
@@ -168,7 +169,10 @@ function applyTraceToMeta(
 ): void {
   const existing = (meta.meta as { otel?: { traceId?: string } } | undefined)
     ?.otel;
-  if (existing?.traceId) return;
+
+  if (existing?.traceId) {
+    return;
+  }
 
   meta.meta = { ...meta.meta, otel: { traceId, spanId } };
   meta.docs = meta.docs ?? [];
@@ -179,6 +183,7 @@ function applyTraceToMeta(
     phase: "runtime",
   });
   const url = resolveTraceUrl(template, traceId);
+
   if (url) {
     meta.docs.push({ kind: "link", label: "View Trace", url, phase: "runtime" });
   }
@@ -192,23 +197,36 @@ function applyTraceToMeta(
  * Check if a name looks like a file path (to filter out from suite paths).
  */
 function looksLikeFilePath(name: string): boolean {
-  if (name.includes('/') || name.includes('\\')) return true;
-  if (name.includes('.spec.') || name.includes('.test.')) return true;
-  if (/\.(spec|test)\.(ts|js|mjs|cjs)$/.test(name)) return true;
-  if (/\.(ts|js|mjs|cjs)$/.test(name)) return true;
+  if (name.includes('/') || name.includes('\\')) {
+    return true;
+  }
+
+  if (name.includes('.spec.') || name.includes('.test.')) {
+    return true;
+  }
+
+  if (/\.(spec|test)\.(ts|js|mjs|cjs)$/.test(name)) {
+    return true;
+  }
+
+  if (/\.(ts|js|mjs|cjs)$/.test(name)) {
+    return true;
+  }
+
   return false;
 }
 
 /**
  * Extract the suite path (parent describe names) from a Vitest task object.
  */
-function extractSuitePath(task: TaskLike): string[] | undefined {
-  const path: string[] = [];
+function extractSuitePath(task: TaskLike): Array<string> | undefined {
+  const path: Array<string> = [];
   const fileName = task.file?.name;
   let current: VitestSuite | undefined = task.suite;
 
   while (current) {
     const name = current.name;
+
     if (
       name &&
       name.trim() !== '' &&
@@ -218,6 +236,7 @@ function extractSuitePath(task: TaskLike): string[] | undefined {
     ) {
       path.unshift(name);
     }
+
     current = current.suite;
   }
 
@@ -228,10 +247,14 @@ function extractSuitePath(task: TaskLike): string[] | undefined {
  * Normalize ticket option to array of NormalizedTicket objects.
  */
 function normalizeTickets(
-  ticket: TicketInput | TicketInput[] | undefined,
-): NormalizedTicket[] | undefined {
-  if (!ticket) return undefined;
+  ticket: TicketInput | Array<TicketInput> | undefined,
+): Array<NormalizedTicket> | undefined {
+  if (!ticket) {
+    return undefined;
+  }
+
   const arr = Array.isArray(ticket) ? ticket : [ticket];
+
   return arr.map((t) => (typeof t === 'string' ? { id: t } : t));
 }
 
@@ -239,8 +262,8 @@ function normalizeTickets(
  * Convert StoryDocs inline options to DocEntry array.
  * Matches the standalone DocApi method signatures.
  */
-function convertStoryDocsToEntries(docs: StoryDocs): DocEntry[] {
-  const entries: DocEntry[] = [];
+function convertStoryDocsToEntries(docs: StoryDocs): Array<DocEntry> {
+  const entries: Array<DocEntry> = [];
 
   // note(text)
   if (docs.note) {
@@ -437,11 +460,16 @@ function feature(input: FeatureInput): void {
 let declaredFeature: { input: FeatureInput; file?: string } | null = null;
 
 function attachFeature(task: TaskLike): void {
-  if (!declaredFeature) return;
+  if (!declaredFeature) {
+    return;
+  }
 
   const file = task.file?.name;
   declaredFeature.file ??= file;
-  if (declaredFeature.file !== file) return;
+
+  if (declaredFeature.file !== file) {
+    return;
+  }
 
   task.meta.storyFeature = { ...declaredFeature.input, sourceFile: file };
 }
@@ -462,7 +490,9 @@ function init(task: TaskLike, options?: StoryOptions): void {
   // OTel bridge: detect active span, flow data bidirectionally
   const traceUrlTemplate =
     options?.traceUrlTemplate ?? process.env.OTEL_TRACE_URL_TEMPLATE;
+
   const otelCtx = tryGetActiveOtelContext();
+
   if (otelCtx) {
     // OTel -> Story: capture traceId + docs from the active span.
     applyTraceToMeta(meta, otelCtx.traceId, otelCtx.spanId, traceUrlTemplate);
@@ -471,12 +501,18 @@ function init(task: TaskLike, options?: StoryOptions): void {
     try {
       const reqUrl = import.meta.url
         ?? (typeof __filename !== 'undefined' ? `file://${__filename}` : undefined);
+
       const req = createRequire(reqUrl!);
       const api = req('@opentelemetry/api');
       const span = api.trace?.getActiveSpan?.();
+
       if (span) {
         span.setAttribute('story.scenario', task.name);
-        if (options?.tags?.length) span.setAttribute('story.tags', options.tags);
+
+        if (options?.tags?.length) {
+          span.setAttribute('story.tags', options.tags);
+        }
+
         if (options?.ticket) {
           const tickets = Array.isArray(options.ticket) ? options.ticket : [options.ticket];
           span.setAttribute('story.tickets', tickets.map((t) => typeof t === 'string' ? t : t.id));
@@ -510,9 +546,11 @@ function init(task: TaskLike, options?: StoryOptions): void {
   // is only final at the end of the test. Registered first, so LIFO ordering
   // runs it after any cleanup the test adds, and the reporter reads the total.
   const ctx = activeContext;
+
   try {
     onTestFinished(() => {
       flushPendingAssertions(ctx);
+
       // Spans Vitest's OpenTelemetry instrumentation produced during this test,
       // claimed by the trace id init() captured. Written through `ctx.taskMeta`,
       // the object `story.attachSpans` writes to and the reporter reads. Empty
@@ -520,22 +558,31 @@ function init(task: TaskLike, options?: StoryOptions): void {
       // attached itself.
       const traceId = (ctx.meta.meta as { otel?: { traceId?: string } } | undefined)
         ?.otel?.traceId;
+
       if (traceId && ctx.taskMeta && !ctx.taskMeta.otelSpans) {
         const collected = takeCollectedSpans(traceId);
-        if (collected.length > 0) ctx.taskMeta.otelSpans = collected;
+
+        if (collected.length > 0) {
+          ctx.taskMeta.otelSpans = collected;
+        }
       }
+
       task.meta.story = ctx.meta;
     });
   } catch {
     // Outside a running test (or a framework without the hook) there is nothing
     // to flush against; wrapped steps still measure themselves precisely.
   }
+
   try {
     onTestFailed(({ task: failed }) => {
       claimErrors(ctx, lastMarker(ctx));
       const trail = formatStepTrail(ctx);
+
       for (const err of failed.result?.errors ?? []) {
-        if (typeof err.message === 'string' && !err.message.includes(STEP_TRAIL_MARKER)) err.message += trail;
+        if (typeof err.message === 'string' && !err.message.includes(STEP_TRAIL_MARKER)) {
+          err.message += trail;
+        }
       }
     });
   } catch {
@@ -551,7 +598,11 @@ function init(task: TaskLike, options?: StoryOptions): void {
  */
 function claimErrors(ctx: StoryContext, step: StoryStep | undefined): void {
   const count = ctx.task.result?.errors?.length ?? 0;
-  if (count > ctx.errorsSeen && step) ctx.failedSteps.add(step);
+
+  if (count > ctx.errorsSeen && step) {
+    ctx.failedSteps.add(step);
+  }
+
   ctx.errorsSeen = count;
 }
 
@@ -572,6 +623,7 @@ function markThrown(ctx: StoryContext, step: StoryStep): void {
 /** The last step, when it is a marker: the code after it is checking its claim. */
 function lastMarker(ctx: StoryContext): StoryStep | undefined {
   const last = ctx.meta.steps[ctx.meta.steps.length - 1];
+
   return last && !last.wrapped ? last : undefined;
 }
 
@@ -582,11 +634,23 @@ function lastMarker(ctx: StoryContext): StoryStep | undefined {
  */
 function formatStepTrail(ctx: StoryContext): string {
   const steps = ctx.meta.steps;
-  if (steps.length === 0) return '';
+
+  if (steps.length === 0) {
+    return '';
+  }
+
   const failed = new Set(ctx.failedSteps);
-  if (ctx.thrownStep) failed.add(ctx.thrownStep);
+
+  if (ctx.thrownStep) {
+    failed.add(ctx.thrownStep);
+  }
+
   const lines = steps.map((s) => `  ${failed.has(s) ? '✗' : '✓'} ${s.keyword} ${s.text}`);
-  if (failed.size === 0) lines.push('  ✗ (failed after the last step)');
+
+  if (failed.size === 0) {
+    lines.push('  ✗ (failed after the last step)');
+  }
+
   return STEP_TRAIL_MARKER + lines.join('\n');
 }
 
@@ -601,9 +665,17 @@ function flushPendingAssertions(ctx: StoryContext): void {
   const before = ctx.pendingFrom;
   ctx.pendingStep = null;
   ctx.pendingFrom = undefined;
-  if (!step || before === undefined) return;
+
+  if (!step || before === undefined) {
+    return;
+  }
+
   const after = readAssertionCount();
-  if (after === undefined) return;
+
+  if (after === undefined) {
+    return;
+  }
+
   step.assertions = after - before;
 }
 
@@ -622,6 +694,7 @@ function readAssertionCount(): number | undefined {
     const state = (expect as unknown as {
       getState?: () => { assertionCalls?: number };
     }).getState?.();
+
     return typeof state?.assertionCalls === 'number' ? state.assertionCalls : undefined;
   } catch {
     return undefined;
@@ -630,9 +703,16 @@ function readAssertionCount(): number | undefined {
 
 /** Record how many assertions ran between `before` and now. */
 function recordAssertions(step: StoryStep, before: number | undefined): void {
-  if (before === undefined) return;
+  if (before === undefined) {
+    return;
+  }
+
   const after = readAssertionCount();
-  if (after === undefined) return;
+
+  if (after === undefined) {
+    return;
+  }
+
   step.assertions = after - before;
 }
 
@@ -641,9 +721,9 @@ function recordAssertions(step: StoryStep, before: number | undefined): void {
  */
 function createStepMarker(keyword: StepKeyword) {
   function stepMarker(text: string, docs?: StoryDocs): void;
-  function stepMarker(text: string, children: DocEntry[]): void;
+  function stepMarker(text: string, children: Array<DocEntry>): void;
   function stepMarker<T>(text: string, body: () => T): T;
-  function stepMarker<T>(text: string, docsOrBody?: StoryDocs | DocEntry[] | (() => T)): T | void {
+  function stepMarker<T>(text: string, docsOrBody?: StoryDocs | Array<DocEntry> | (() => T)): T | void {
     const ctx = getContext();
     const isCallback = typeof docsOrBody === 'function';
     const isChildrenArray = Array.isArray(docsOrBody);
@@ -654,7 +734,8 @@ function createStepMarker(keyword: StepKeyword) {
         ? 'And'
         : keyword;
 
-    let stepDocs: DocEntry[] = [];
+    let stepDocs: Array<DocEntry> = [];
+
     if (!isCallback && !isChildrenArray && docsOrBody) {
       stepDocs = convertStoryDocsToEntries(docsOrBody as StoryDocs);
     }
@@ -674,32 +755,41 @@ function createStepMarker(keyword: StepKeyword) {
 
     ctx.meta.steps.push(step);
     ctx.currentStep = step;
+
     if (!isCallback) {
       ctx.pendingStep = step;
       ctx.pendingFrom = readAssertionCount();
     }
+
     syncMetaToTask();
 
     // Handle DocEntry[] children: attach as step docs and deduplicate from story-level
     if (isChildrenArray) {
-      const children = docsOrBody as DocEntry[];
+      const children = docsOrBody as Array<DocEntry>;
+
       if (children.length > 0) {
         const childSet = new Set<DocEntry>(children);
         // Deduplicate from story-level docs
         ctx.meta.docs = (ctx.meta.docs ?? []).filter((d) => !childSet.has(d));
+
         // Deduplicate from step docs of earlier steps
         for (const prevStep of ctx.meta.steps) {
           if (prevStep !== step && prevStep.docs) {
             prevStep.docs = prevStep.docs.filter((d) => !childSet.has(d));
           }
         }
+
         step.docs = [...(step.docs ?? []), ...children];
       }
+
       syncMetaToTask();
+
       return;
     }
 
-    if (!isCallback) return;
+    if (!isCallback) {
+      return;
+    }
 
     const body = docsOrBody as () => T;
     const start = performance.now();
@@ -707,16 +797,21 @@ function createStepMarker(keyword: StepKeyword) {
 
     try {
       const result = body();
+
       if (result instanceof Promise) {
         return result.then(
-          (val) => { step.durationMs = performance.now() - start; claimErrors(ctx, step); recordAssertions(step, assertionsBefore); syncMetaToTask(); return val; },
+          (val) => { step.durationMs = performance.now() - start; claimErrors(ctx, step); recordAssertions(step, assertionsBefore); syncMetaToTask();
+
+ return val; },
           (err) => { step.durationMs = performance.now() - start; claimErrors(ctx, step); recordAssertions(step, assertionsBefore); markThrown(ctx, step); syncMetaToTask(); throw err; },
         ) as T;
       }
+
       step.durationMs = performance.now() - start;
       claimErrors(ctx, step);
       recordAssertions(step, assertionsBefore);
       syncMetaToTask();
+
       return result;
     } catch (err) {
       step.durationMs = performance.now() - start;
@@ -727,6 +822,7 @@ function createStepMarker(keyword: StepKeyword) {
       throw err;
     }
   }
+
   return stepMarker;
 }
 
@@ -737,7 +833,7 @@ function createStepMarker(keyword: StepKeyword) {
 /**
  * Add a free-text note to the current step or story-level if before any step.
  */
-function note(text: string, children?: DocEntry[]): DocEntry {
+function note(text: string, children?: Array<DocEntry>): DocEntry {
   return attachDoc({ kind: 'note', text, phase: 'runtime' }, children);
 }
 
@@ -773,8 +869,8 @@ interface CodeOptions {
 /** Options for table() - markdown table */
 interface TableOptions {
   label: string;
-  columns: string[];
-  rows: string[][];
+  columns: Array<string>;
+  rows: Array<Array<string>>;
 }
 
 /** Options for link() - hyperlink */
@@ -832,18 +928,23 @@ interface CustomOptions {
 // Helper to attach doc entry to current step or story-level
 // ============================================================================
 
-function attachDoc(entry: DocEntry, children?: DocEntry[]): DocEntry {
+function attachDoc(entry: DocEntry, children?: Array<DocEntry>): DocEntry {
   const ctx = getContext();
+
   if (children && children.length > 0) {
     entry.children = children;
     const childSet = new Set<DocEntry>(children);
-    const filterDocs = (docs: DocEntry[]) => docs.filter((d) => !childSet.has(d));
+    const filterDocs = (docs: Array<DocEntry>) => docs.filter((d) => !childSet.has(d));
     // Remove children from ALL containers (story-level + every step)
     ctx.meta.docs = filterDocs(ctx.meta.docs ?? []);
+
     for (const step of ctx.meta.steps) {
-      if (step.docs) step.docs = filterDocs(step.docs);
+      if (step.docs) {
+        step.docs = filterDocs(step.docs);
+      }
     }
   }
+
   if (ctx.currentStep) {
     ctx.currentStep.docs ??= [];
     ctx.currentStep.docs.push(entry);
@@ -851,7 +952,9 @@ function attachDoc(entry: DocEntry, children?: DocEntry[]): DocEntry {
     ctx.meta.docs ??= [];
     ctx.meta.docs.push(entry);
   }
+
   syncMetaToTask();
+
   return entry;
 }
 
@@ -863,7 +966,7 @@ function attachDoc(entry: DocEntry, children?: DocEntry[]): DocEntry {
  * Add a key-value pair to the current step or story-level.
  * @example story.kv({ label: 'Payment ID', value: 'pay_123' })
  */
-function kv(options: KvOptions, children?: DocEntry[]): DocEntry {
+function kv(options: KvOptions, children?: Array<DocEntry>): DocEntry {
   return attachDoc({
     kind: 'kv',
     label: options.label,
@@ -876,8 +979,9 @@ function kv(options: KvOptions, children?: DocEntry[]): DocEntry {
  * Add a JSON code block to the current step or story-level.
  * @example story.json({ label: 'Order', value: { id: 123 } })
  */
-function json(options: JsonOptions, children?: DocEntry[]): DocEntry {
+function json(options: JsonOptions, children?: Array<DocEntry>): DocEntry {
   const content = JSON.stringify(options.value, null, 2);
+
   return attachDoc({
     kind: 'code',
     label: options.label,
@@ -891,6 +995,7 @@ function json(options: JsonOptions, children?: DocEntry[]): DocEntry {
 function warnIfLargeState(label: string | undefined, value: unknown): void {
   try {
     const length = JSON.stringify(value)?.length ?? 0;
+
     if (length > 100_000) {
       console.warn(
         `[executable-stories] state "${label ?? 'state'}" is ${Math.round(length / 1024)}KB — consider capturing a projection of the entity instead of the whole thing`,
@@ -913,8 +1018,9 @@ function warnIfLargeState(label: string | undefined, value: unknown): void {
  * story.state({ label: 'Basket', value: { items: ['widget'], total: 49.99 } });
  * ```
  */
-function state(options: StateOptions, children?: DocEntry[]): DocEntry {
+function state(options: StateOptions, children?: Array<DocEntry>): DocEntry {
   warnIfLargeState(options.label, options.value);
+
   return attachDoc({
     kind: 'state',
     label: options.label,
@@ -927,7 +1033,7 @@ function state(options: StateOptions, children?: DocEntry[]): DocEntry {
  * Add a code block with optional language to the current step or story-level.
  * @example story.code({ label: 'Config', content: 'port: 3000', lang: 'yaml' })
  */
-function code(options: CodeOptions, children?: DocEntry[]): DocEntry {
+function code(options: CodeOptions, children?: Array<DocEntry>): DocEntry {
   return attachDoc({
     kind: 'code',
     label: options.label,
@@ -941,7 +1047,7 @@ function code(options: CodeOptions, children?: DocEntry[]): DocEntry {
  * Add a markdown table to the current step or story-level.
  * @example story.table({ label: 'Users', columns: ['Name', 'Role'], rows: [['Alice', 'Admin']] })
  */
-function table(options: TableOptions, children?: DocEntry[]): DocEntry {
+function table(options: TableOptions, children?: Array<DocEntry>): DocEntry {
   return attachDoc({
     kind: 'table',
     label: options.label,
@@ -955,7 +1061,7 @@ function table(options: TableOptions, children?: DocEntry[]): DocEntry {
  * Add a hyperlink to the current step or story-level.
  * @example story.link({ label: 'API Docs', url: 'https://docs.example.com' })
  */
-function link(options: LinkOptions, children?: DocEntry[]): DocEntry {
+function link(options: LinkOptions, children?: Array<DocEntry>): DocEntry {
   return attachDoc({
     kind: 'link',
     label: options.label,
@@ -968,7 +1074,7 @@ function link(options: LinkOptions, children?: DocEntry[]): DocEntry {
  * Add a titled section with markdown content to the current step or story-level.
  * @example story.section({ title: 'Details', markdown: 'This is **important**' })
  */
-function section(options: SectionOptions, children?: DocEntry[]): DocEntry {
+function section(options: SectionOptions, children?: Array<DocEntry>): DocEntry {
   return attachDoc({
     kind: 'section',
     title: options.title,
@@ -981,7 +1087,7 @@ function section(options: SectionOptions, children?: DocEntry[]): DocEntry {
  * Add a Mermaid diagram to the current step or story-level.
  * @example story.mermaid({ code: 'graph LR; A-->B', title: 'Flow' })
  */
-function mermaid(options: MermaidOptions, children?: DocEntry[]): DocEntry {
+function mermaid(options: MermaidOptions, children?: Array<DocEntry>): DocEntry {
   return attachDoc({
     kind: 'mermaid',
     code: options.code,
@@ -994,7 +1100,7 @@ function mermaid(options: MermaidOptions, children?: DocEntry[]): DocEntry {
  * Add a screenshot reference to the current step or story-level.
  * @example story.screenshot({ path: '/screenshots/result.png', alt: 'Final result' })
  */
-function screenshot(options: ScreenshotOptions, children?: DocEntry[]): DocEntry {
+function screenshot(options: ScreenshotOptions, children?: Array<DocEntry>): DocEntry {
   return attachDoc({
     kind: 'screenshot',
     path: options.path,
@@ -1007,7 +1113,7 @@ function screenshot(options: ScreenshotOptions, children?: DocEntry[]): DocEntry
  * Add a video reference to the current step or story-level.
  * @example story.video({ path: '/videos/run.mp4', caption: 'Full run', poster: '/videos/run.jpg' })
  */
-function video(options: VideoOptions, children?: DocEntry[]): DocEntry {
+function video(options: VideoOptions, children?: Array<DocEntry>): DocEntry {
   return attachDoc({
     kind: 'video',
     path: options.path,
@@ -1027,7 +1133,7 @@ function video(options: VideoOptions, children?: DocEntry[]): DocEntry {
  * @example story.html({ url: 'https://dash.example.com/run/42', height: 600 })
  * @example story.html({ content: chartHtml, title: 'Latency chart' })
  */
-function html(options: HtmlOptions, children?: DocEntry[]): DocEntry {
+function html(options: HtmlOptions, children?: Array<DocEntry>): DocEntry {
   return attachDoc(buildHtmlDocEntry(options), children);
 }
 
@@ -1035,8 +1141,9 @@ function html(options: HtmlOptions, children?: DocEntry[]): DocEntry {
  * Add tag(s) to the current step or story-level.
  * @example story.tag('admin') or story.tag(['admin', 'security'])
  */
-function tag(name: string | string[], children?: DocEntry[]): DocEntry {
+function tag(name: string | Array<string>, children?: Array<DocEntry>): DocEntry {
   const names = Array.isArray(name) ? name : [name];
+
   return attachDoc({ kind: 'tag', names, phase: 'runtime' }, children);
 }
 
@@ -1044,7 +1151,7 @@ function tag(name: string | string[], children?: DocEntry[]): DocEntry {
  * Add a custom documentation entry for use with custom renderers.
  * @example story.custom({ type: 'myType', data: { foo: 'bar' } })
  */
-function custom(options: CustomOptions, children?: DocEntry[]): DocEntry {
+function custom(options: CustomOptions, children?: Array<DocEntry>): DocEntry {
   return attachDoc({
     kind: 'custom',
     type: options.type,
@@ -1063,14 +1170,17 @@ function custom(options: CustomOptions, children?: DocEntry[]): DocEntry {
  */
 function attach(options: AttachmentOptions): void {
   const ctx = getContext();
+
   const stepIndex = ctx.currentStep
     ? ctx.meta.steps.indexOf(ctx.currentStep)
     : undefined;
+
   ctx.attachments.push({
     ...options,
     stepIndex: stepIndex !== undefined && stepIndex >= 0 ? stepIndex : undefined,
     stepId: ctx.currentStep?.id,
   });
+
   // Store attachments on task.meta so reporter can read them
   if (ctx.taskMeta) {
     ctx.taskMeta.storyAttachments = ctx.attachments;
@@ -1087,15 +1197,18 @@ function attach(options: AttachmentOptions): void {
 function startTimer(): number {
   const ctx = getContext();
   const token = ctx.timerCounter++;
+
   const stepIndex = ctx.currentStep
     ? ctx.meta.steps.indexOf(ctx.currentStep)
     : undefined;
+
   ctx.activeTimers.set(token, {
     start: performance.now(),
     stepIndex: stepIndex !== undefined && stepIndex >= 0 ? stepIndex : undefined,
     stepId: ctx.currentStep?.id,
     consumed: false,
   });
+
   return token;
 }
 
@@ -1105,15 +1218,20 @@ function startTimer(): number {
 function endTimer(token: number): void {
   const ctx = getContext();
   const entry = ctx.activeTimers.get(token);
-  if (!entry || entry.consumed) return;
+
+  if (!entry || entry.consumed) {
+    return;
+  }
 
   entry.consumed = true;
   const durationMs = performance.now() - entry.start;
 
   let step: StoryStep | undefined;
+
   if (entry.stepId) {
     step = ctx.meta.steps.find((s) => s.id === entry.stepId);
   }
+
   if (!step && entry.stepIndex !== undefined) {
     step = ctx.meta.steps[entry.stepIndex];
   }
@@ -1145,6 +1263,7 @@ function endTimer(token: number): void {
  */
 function fn<T>(keyword: StepKeyword, text: string, body: () => T): T {
   const ctx = getContext();
+
   const resolvedKeyword: StepKeyword =
     (keyword === 'Given' || keyword === 'When' || keyword === 'Then') &&
     ctx.meta.steps.some((s) => s.keyword === keyword)
@@ -1177,6 +1296,7 @@ function fn<T>(keyword: StepKeyword, text: string, body: () => T): T {
           step.durationMs = performance.now() - start;
           claimErrors(ctx, step);
           syncMetaToTask();
+
           return val;
         },
         (err) => {
@@ -1193,6 +1313,7 @@ function fn<T>(keyword: StepKeyword, text: string, body: () => T): T {
 
     claimErrors(ctx, step);
     syncMetaToTask();
+
     return result;
   } catch (err) {
     step.durationMs = performance.now() - start;
@@ -1251,9 +1372,11 @@ function attachSpans(
   options?: { traceId?: string; spanId?: string },
 ): void {
   const ctx = getContext();
+
   if (ctx.taskMeta) {
     ctx.taskMeta.otelSpans = spans;
   }
+
   if (options?.traceId) {
     applyTraceToMeta(
       ctx.meta,

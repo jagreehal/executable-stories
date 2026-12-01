@@ -7,8 +7,10 @@ import { createHash } from "node:crypto";
 // Re-exported so it stays beside `behaviourFingerprint`, whose "" contract it
 // honours. It lives in its own module because this one is Node-only.
 export { pairByFingerprint } from "./pair-by-fingerprint.js";
+
 // Browser-safe, so it lives outside this Node-only module.
 export { slugify, scenarioSlug } from "../../utils/slug.js";
+
 import { slugify } from "../../utils/slug.js";
 
 /**
@@ -20,6 +22,7 @@ import { slugify } from "../../utils/slug.js";
  */
 export function generateTestCaseId(sourceFile: string, scenario: string): string {
   const input = `${sourceFile}::${scenario}`;
+
   return createHash("sha1").update(input).digest("hex").slice(0, 12);
 }
 
@@ -32,6 +35,7 @@ export function generateTestCaseId(sourceFile: string, scenario: string): string
  */
 export function generateRunId(startedAtMs: number, projectRoot: string): string {
   const input = `${startedAtMs}::${projectRoot}`;
+
   return createHash("sha1").update(input).digest("hex").slice(0, 16);
 }
 
@@ -47,6 +51,7 @@ export function generateRunId(startedAtMs: number, projectRoot: string): string 
 export function generateFeatureId(uri: string): string {
   // Use full path without extension for uniqueness
   const pathWithoutExt = uri.replace(/\.[^.]+$/, "");
+
   return slugify(pathWithoutExt);
 }
 
@@ -79,7 +84,7 @@ export interface BehaviourIdentityInput {
   /** Ordered BDD steps (keyword + text) — the most intent-bearing content. */
   steps: ReadonlyArray<{ keyword: string; text: string }>;
   /** Product-code paths/globs this scenario covers (optional; strengthens identity). */
-  covers?: readonly string[];
+  covers?: ReadonlyArray<string>;
 }
 
 /** Lowercase, strip punctuation, collapse whitespace. */
@@ -91,8 +96,9 @@ function normalizeText(text: string): string {
     .trim();
 }
 
-function tokenize(text: string): string[] {
+function tokenize(text: string): Array<string> {
   const normalized = normalizeText(text);
+
   return normalized.length === 0 ? [] : normalized.split(" ");
 }
 
@@ -108,28 +114,49 @@ export function behaviourFingerprint(input: BehaviourIdentityInput): string {
   const steps = input.steps
     .map((step) => `${step.keyword.toLowerCase()}:${normalizeText(step.text)}`)
     .join("\n");
+
   const covers = [...(input.covers ?? [])]
     .map((path) => path.trim())
     .filter(Boolean)
     .sort()
     .join(",");
-  if (steps.length === 0 && covers.length === 0) return "";
+
+  if (steps.length === 0 && covers.length === 0) {
+    return "";
+  }
+
   return createHash("sha1").update(`${steps}\u0000${covers}`).digest("hex").slice(0, 16);
 }
 
 function jaccard(a: Set<string>, b: Set<string>): number {
-  if (a.size === 0 && b.size === 0) return 1;
-  if (a.size === 0 || b.size === 0) return 0;
+  if (a.size === 0 && b.size === 0) {
+    return 1;
+  }
+
+  if (a.size === 0 || b.size === 0) {
+    return 0;
+  }
+
   let intersection = 0;
-  for (const value of a) if (b.has(value)) intersection += 1;
+
+  for (const value of a) {
+    if (b.has(value)) {
+      intersection += 1;
+    }
+  }
+
   return intersection / (a.size + b.size - intersection);
 }
 
 function stepTokens(steps: BehaviourIdentityInput["steps"]): Set<string> {
   const tokens = new Set<string>();
+
   for (const step of steps) {
-    for (const token of tokenize(step.text)) tokens.add(token);
+    for (const token of tokenize(step.text)) {
+      tokens.add(token);
+    }
   }
+
   return tokens;
 }
 
@@ -144,11 +171,16 @@ export function behaviourSimilarity(
 ): number {
   const aSteps = stepTokens(a.steps);
   const bSteps = stepTokens(b.steps);
+
   // With no step content on either side there is no behavioural signal to compare — the id
   // hash already encoded title + file, so a content-less pair stays add/remove (conservative,
   // avoids pairing unrelated scenarios that merely share a common title word).
-  if (aSteps.size === 0 || bSteps.size === 0) return 0;
+  if (aSteps.size === 0 || bSteps.size === 0) {
+    return 0;
+  }
+
   const stepScore = jaccard(aSteps, bSteps);
   const titleScore = jaccard(new Set(tokenize(a.scenario)), new Set(tokenize(b.scenario)));
+
   return stepScore * 0.7 + titleScore * 0.3;
 }

@@ -30,7 +30,7 @@ export interface SummaryCounts {
  */
 export function summaryLine(
   counts: SummaryCounts,
-  files: string[],
+  files: Array<string>,
   durationMs: number,
   options: { ranCount?: number; unasserted?: number } = {}
 ): string {
@@ -39,17 +39,28 @@ export function summaryLine(
   // Passed is always shown (so "0 passed" is visible); the rest only when
   // non-zero, to keep the common all-green line short.
   const parts = [`${passed} passed`];
-  if (failed > 0) parts.push(`${failed} failed`);
-  if (skipped > 0) parts.push(`${skipped} skipped`);
-  if (pending > 0) parts.push(`${pending} pending`);
+
+  if (failed > 0) {
+    parts.push(`${failed} failed`);
+  }
+
+  if (skipped > 0) {
+    parts.push(`${skipped} skipped`);
+  }
+
+  if (pending > 0) {
+    parts.push(`${pending} pending`);
+  }
+
   const icon = failed > 0 ? "✖" : "✔";
   const scenarios = `${total} scenario${total === 1 ? "" : "s"}`;
   const written = files.length > 0 ? ` → ${files.join(", ")}` : "";
   const line = `${icon} ${scenarios} (${parts.join(", ")})${written} in ${durationMs}ms`;
 
-  const notes: string[] = [];
+  const notes: Array<string> = [];
 
   const ran = options.ranCount;
+
   if (ran !== undefined && ran < total) {
     notes.push(`${ran} from this run, ${total - ran} carried over from earlier runs`);
   }
@@ -58,12 +69,16 @@ export function summaryLine(
   // there is, and the one most easily missed. Left unsaid when no adapter could
   // observe assertions: silence is honest, a zero would be a claim.
   const unasserted = options.unasserted;
+
   if (unasserted !== undefined && unasserted > 0) {
     notes.push(
       `${unasserted} scenario${unasserted === 1 ? "" : "s"} asserted nothing`
     );
   }
 
-  if (notes.length === 0) return line;
+  if (notes.length === 0) {
+    return line;
+  }
+
   return `${line}\n  ${notes.join("; ")}`;
 }

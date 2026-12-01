@@ -49,14 +49,16 @@ export class JUnitFormatter {
     // Calculate totals
     const tests = run.testCases.length;
     const failures = run.testCases.filter((tc) => tc.status === "failed").length;
+
     const skipped = run.testCases.filter(
       (tc) => tc.status === "skipped" || tc.status === "pending"
     ).length;
+
     const errors = 0; // We don't distinguish errors from failures
     const time = (run.durationMs / 1000).toFixed(3);
 
     // Build XML
-    const lines: string[] = [];
+    const lines: Array<string> = [];
     lines.push('<?xml version="1.0" encoding="UTF-8"?>');
     lines.push(
       `<testsuites name="${escapeXml(this.options.suiteName)}" tests="${tests}" failures="${failures}" errors="${errors}" skipped="${skipped}" time="${time}">`
@@ -79,16 +81,18 @@ export class JUnitFormatter {
    */
   private buildTestSuite(
     file: string,
-    testCases: TestCaseResult[],
+    testCases: Array<TestCaseResult>,
     indent: string
-  ): string[] {
-    const lines: string[] = [];
+  ): Array<string> {
+    const lines: Array<string> = [];
 
     const tests = testCases.length;
     const failures = testCases.filter((tc) => tc.status === "failed").length;
+
     const skipped = testCases.filter(
       (tc) => tc.status === "skipped" || tc.status === "pending"
     ).length;
+
     const time = testCases
       .reduce((sum, tc) => sum + tc.durationMs, 0) / 1000;
 
@@ -111,8 +115,8 @@ export class JUnitFormatter {
   /**
    * Build a testcase element.
    */
-  private buildTestCase(tc: TestCaseResult, indent: string): string[] {
-    const lines: string[] = [];
+  private buildTestCase(tc: TestCaseResult, indent: string): Array<string> {
+    const lines: Array<string> = [];
 
     // Build classname from titlePath or sourceFile
     // Normalize path separators (Windows backslashes and Unix forward slashes)
@@ -139,14 +143,18 @@ export class JUnitFormatter {
         const message = tc.errorMessage
           ? escapeXml(tc.errorMessage.split("\n")[0])
           : "Test failed";
+
         lines.push(`${indent}${indent}<failure message="${message}">`);
+
         if (tc.errorMessage) {
           lines.push(escapeXml(tc.errorMessage));
         }
+
         if (tc.errorStack) {
           lines.push("");
           lines.push(escapeXml(tc.errorStack));
         }
+
         lines.push(`${indent}${indent}</failure>`);
       } else if (hasSkipped) {
         const message = tc.status === "pending" ? "Test pending" : "Test skipped";
@@ -174,13 +182,14 @@ export class JUnitFormatter {
    * Build system-out content with steps and docs.
    */
   private buildSystemOut(tc: TestCaseResult): string {
-    const outputLines: string[] = [];
+    const outputLines: Array<string> = [];
 
     // Story-level docs
     if (tc.story.docs && tc.story.docs.length > 0) {
       for (const doc of tc.story.docs) {
         outputLines.push(this.renderDocEntry(doc));
       }
+
       outputLines.push("");
     }
 
@@ -196,13 +205,14 @@ export class JUnitFormatter {
    * Render a step with its docs.
    */
   private renderStep(step: StoryStep): string {
-    const lines: string[] = [];
+    const lines: Array<string> = [];
     lines.push(`${step.keyword} ${step.text}`);
 
     // Step docs
     if (step.docs && step.docs.length > 0) {
       for (const doc of step.docs) {
         const rendered = this.renderDocEntry(doc, "  ");
+
         if (rendered) {
           lines.push(rendered);
         }
@@ -227,6 +237,7 @@ export class JUnitFormatter {
         const val = typeof entry.value === "string"
           ? entry.value
           : JSON.stringify(entry.value);
+
         return `${indent}${entry.label}: ${val}`;
       }
 
@@ -234,19 +245,24 @@ export class JUnitFormatter {
         const langLabel = entry.lang ? ` (${entry.lang})` : "";
         const header = entry.label ? `${indent}${entry.label}${langLabel}:\n` : "";
         const codeLines = entry.content.split("\n").map((l) => `${indent}  ${l}`).join("\n");
+
         return `${header}${codeLines}`;
       }
 
       case "table": {
-        const lines: string[] = [];
+        const lines: Array<string> = [];
+
         if (entry.label) {
           lines.push(`${indent}${entry.label}:`);
         }
+
         lines.push(`${indent}| ${entry.columns.join(" | ")} |`);
         lines.push(`${indent}| ${entry.columns.map(() => "---").join(" | ")} |`);
+
         for (const row of entry.rows) {
           lines.push(`${indent}| ${row.join(" | ")} |`);
         }
+
         return lines.join("\n");
       }
 
@@ -254,22 +270,27 @@ export class JUnitFormatter {
         return `${indent}${entry.label}: ${entry.url}`;
 
       case "section": {
-        const lines: string[] = [];
+        const lines: Array<string> = [];
         lines.push(`${indent}${entry.title}:`);
+
         for (const line of entry.markdown.split("\n")) {
           lines.push(`${indent}  ${line}`);
         }
+
         return lines.join("\n");
       }
 
       case "mermaid": {
-        const lines: string[] = [];
+        const lines: Array<string> = [];
+
         if (entry.title) {
           lines.push(`${indent}${entry.title}:`);
         }
+
         for (const line of entry.code.split("\n")) {
           lines.push(`${indent}  ${line}`);
         }
+
         return lines.join("\n");
       }
 
@@ -290,11 +311,13 @@ export class JUnitFormatter {
 
       case "custom": {
         const dataStr = JSON.stringify(entry.data, null, 2);
-        const lines: string[] = [];
+        const lines: Array<string> = [];
         lines.push(`${indent}[${entry.type}]:`);
+
         for (const line of dataStr.split("\n")) {
           lines.push(`${indent}  ${line}`);
         }
+
         return lines.join("\n");
       }
     }
@@ -318,16 +341,19 @@ function escapeXml(str: string): string {
 /**
  * Group array items by a key function.
  */
-function groupBy<T, K>(items: T[], keyFn: (item: T) => K): Map<K, T[]> {
-  const map = new Map<K, T[]>();
+function groupBy<T, K>(items: Array<T>, keyFn: (item: T) => K): Map<K, Array<T>> {
+  const map = new Map<K, Array<T>>();
+
   for (const item of items) {
     const key = keyFn(item);
     const existing = map.get(key);
+
     if (existing) {
       existing.push(item);
     } else {
       map.set(key, [item]);
     }
   }
+
   return map;
 }

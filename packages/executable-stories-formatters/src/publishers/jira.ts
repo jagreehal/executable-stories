@@ -49,6 +49,7 @@ export interface PublishJiraResult {
 /** Parse ADF and return the object (Jira accepts the full JSON object, not a string). */
 function parseAdf(adf: string): Record<string, unknown> {
   let parsed: unknown;
+
   try {
     parsed = JSON.parse(adf);
   } catch (err) {
@@ -56,6 +57,7 @@ function parseAdf(adf: string): Record<string, unknown> {
       cause: err,
     });
   }
+
   if (
     !parsed ||
     typeof parsed !== "object" ||
@@ -66,15 +68,18 @@ function parseAdf(adf: string): Record<string, unknown> {
       `ADF payload must be an object with { version, type: "doc", content: [...] }`,
     );
   }
+
   return parsed as Record<string, unknown>;
 }
 
 function basicAuthHeader(auth: JiraAuth): string {
   const raw = `${auth.email}:${auth.token}`;
+
   const encoded =
     typeof Buffer !== "undefined"
       ? Buffer.from(raw, "utf8").toString("base64")
       : btoa(raw);
+
   return `Basic ${encoded}`;
 }
 
@@ -83,6 +88,7 @@ async function parseErrorBody(resp: {
 }): Promise<string> {
   try {
     const body = await resp.text();
+
     return body ? body.slice(0, 800) : "";
   } catch {
     return "";
@@ -98,12 +104,14 @@ export async function publishJiraIssue(
   deps: PublishJiraDeps,
 ): Promise<PublishJiraResult> {
   const adfObject = parseAdf(args.adf);
+
   if (!args.issueKey) {
     throw new Error("publishJiraIssue requires an issueKey, e.g. PROJ-123");
   }
 
   const base = args.baseUrl.replace(/\/$/, "");
   const fetchFn: FetchFn = deps.fetch ?? (globalThis.fetch as unknown as FetchFn);
+
   if (!fetchFn) {
     throw new Error("No fetch implementation available (Node >= 22 expected)");
   }
@@ -115,9 +123,11 @@ export async function publishJiraIssue(
   };
 
   const mode = args.mode ?? "comment";
+
   if (mode === "description") {
     return updateDescription(args.issueKey, base, adfObject, headers, fetchFn);
   }
+
   return addComment(args.issueKey, base, adfObject, headers, fetchFn);
 }
 
@@ -129,19 +139,23 @@ async function addComment(
   fetchFn: FetchFn,
 ): Promise<PublishJiraResult> {
   const url = `${base}/rest/api/3/issue/${encodeURIComponent(issueKey)}/comment`;
+
   const resp = await fetchFn(url, {
     method: "POST",
     headers,
     body: JSON.stringify({ body: adf }),
   });
+
   if (!resp.ok) {
     const body = await parseErrorBody(resp);
     throw new Error(
       `POST ${url} failed with ${resp.status} ${resp.statusText}${body ? `: ${body}` : ""}`,
     );
   }
+
   const comment = (await resp.json()) as { id: string };
   const issueUrl = `${base}/browse/${encodeURIComponent(issueKey)}`;
+
   return {
     issueKey,
     action: "comment-added",
@@ -158,11 +172,13 @@ async function updateDescription(
   fetchFn: FetchFn,
 ): Promise<PublishJiraResult> {
   const url = `${base}/rest/api/3/issue/${encodeURIComponent(issueKey)}`;
+
   const resp = await fetchFn(url, {
     method: "PUT",
     headers,
     body: JSON.stringify({ fields: { description: adf } }),
   });
+
   // Jira returns 204 No Content on a successful PUT.
   if (!resp.ok) {
     const body = await parseErrorBody(resp);
@@ -170,6 +186,7 @@ async function updateDescription(
       `PUT ${url} failed with ${resp.status} ${resp.statusText}${body ? `: ${body}` : ""}`,
     );
   }
+
   return {
     issueKey,
     action: "description-updated",

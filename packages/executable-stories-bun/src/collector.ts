@@ -20,7 +20,7 @@ import type { StoryMeta, StoryStep } from "executable-stories-core/types/story";
 /** One `test(...)` registered through this package. */
 export interface TestRecord {
   title: string;
-  suitePath: string[];
+  suitePath: Array<string>;
   /** Absolute path of the file that called `test(...)`. */
   file: string;
   line: number;
@@ -43,7 +43,7 @@ export interface TestRecord {
 }
 
 interface CollectorState {
-  records: TestRecord[];
+  records: Array<TestRecord>;
   startedAtMs: number;
   /** Matchers run since the current test's first beforeEach; reset by the preload. */
   assertions: number;
@@ -59,6 +59,7 @@ const KEY = Symbol.for("executable-stories-bun.collector");
 
 export function collector(): CollectorState {
   const g = globalThis as { [KEY]?: CollectorState };
+
   return (g[KEY] ??= {
     records: [],
     startedAtMs: Date.now(),
@@ -88,8 +89,11 @@ function toPosix(file: string, root: string): string {
 
 function gitSha(root: string): string | undefined {
   for (const key of ["GITHUB_SHA", "GIT_COMMIT", "CI_COMMIT_SHA"]) {
-    if (process.env[key]) return process.env[key];
+    if (process.env[key]) {
+      return process.env[key];
+    }
   }
+
   try {
     return execFileSync("git", ["rev-parse", "HEAD"], {
       cwd: root,
@@ -106,6 +110,7 @@ function gitSha(root: string): string | undefined {
 function packageVersion(root: string): string | undefined {
   try {
     const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8")) as { version?: unknown };
+
     return typeof pkg.version === "string" ? pkg.version : undefined;
   } catch {
     return undefined;
@@ -116,8 +121,9 @@ function packageVersion(root: string): string | undefined {
  * Markers don't wrap code, so the step running when the test threw is the last
  * one started. Saying so stops the formatter guessing from the error text.
  */
-function failedStepEvents(story: StoryMeta, errorMessage?: string): RawStepEvent[] {
+function failedStepEvents(story: StoryMeta, errorMessage?: string): Array<RawStepEvent> {
   const last = story.steps.length - 1;
+
   return story.steps.map((step, index) => ({
     index,
     stepId: step.id,
@@ -128,7 +134,7 @@ function failedStepEvents(story: StoryMeta, errorMessage?: string): RawStepEvent
 
 /** Build this process's share of the run from its records. Pure apart from git/package lookups. */
 export function buildRun(
-  records: TestRecord[],
+  records: Array<TestRecord>,
   args: {
     root: string;
     startedAtMs: number;
@@ -138,27 +144,37 @@ export function buildRun(
 ): RawRunFile {
   const { root } = args;
   let filtered = false;
-  const testCases: RawTestCase[] = [];
+  const testCases: Array<RawTestCase> = [];
   const incomplete = new Set<string>();
 
   for (const r of records) {
     const sourceFile = toPosix(r.file, root);
+
     if (!r.ran && r.status !== "skip" && r.status !== "todo") {
       // Registered but never run: `-t`, `.only`, or a hook that stopped it.
       filtered = true;
       continue;
     }
+
     // Ran but never settled: bun timed it out. A concurrent pass the flush cannot confirm is "unknown".
     const unconfirmed = r.concurrent && !args.concurrentConfirmed;
     const status: RawStatus = unconfirmed ? "unknown" : (r.status ?? "timeout");
+
     const error = unconfirmed
       ? { message: "ran concurrently in a run where an afterEach hook failed or a test declared expect.assertions(), so the result belongs to no single test" }
       : r.error;
+
     if (!r.story) {
       // A failure before `story.init()` hides a scenario; mark the file incomplete so it is not read as deleted.
-      if (r.ran && status !== "pass") incomplete.add(sourceFile);
-      if (r.ran) continue;
+      if (r.ran && status !== "pass") {
+        incomplete.add(sourceFile);
+      }
+
+      if (r.ran) {
+        continue;
+      }
     }
+
     const story: StoryMeta = r.story ?? { scenario: r.title, steps: [], suitePath: r.suitePath.length ? r.suitePath : undefined };
     testCases.push({
       title: r.title,
@@ -176,6 +192,7 @@ export function buildRun(
   }
 
   const coveredSourceFiles = [...new Set(records.map((r) => toPosix(r.file, root)))].sort();
+
   return {
     schemaVersion: 1,
     testCases,
@@ -194,11 +211,13 @@ export function buildRun(
 /** Fold a later file's share into what earlier files of the same run wrote. */
 export function mergeRuns(prev: RawRunFile, next: RawRunFile): RawRunFile {
   const replaced = new Set(next.coveredSourceFiles ?? []);
-  const union = (a?: string[], b?: string[]) => [...new Set([...(a ?? []), ...(b ?? [])])].sort();
+  const union = (a?: Array<string>, b?: Array<string>) => [...new Set([...(a ?? []), ...(b ?? [])])].sort();
+
   const incomplete = union(
     prev.incompleteSourceFiles?.filter((f) => !replaced.has(f)),
     next.incompleteSourceFiles,
   );
+
   return {
     ...next,
     testCases: [...prev.testCases.filter((t) => !replaced.has(t.sourceFile ?? "")), ...next.testCases],
@@ -228,16 +247,21 @@ function readRun(file: string): RawRunFile | undefined {
 function withLock(file: string, fn: () => void): void {
   const lock = `${file}.lock`;
   const deadline = Date.now() + 5000;
+
   for (;;) {
     try {
       fs.mkdirSync(lock);
       break;
     } catch {
       // A lock older than 5s belongs to a worker that exited: take it over.
-      if (Date.now() > deadline) break;
+      if (Date.now() > deadline) {
+        break;
+      }
+
       Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20);
     }
   }
+
   try {
     fn();
   } finally {
@@ -248,7 +272,11 @@ function withLock(file: string, fn: () => void): void {
 /** Write everything recorded so far and forget it. Called from the preload's `afterAll`. */
 export function flush(): void {
   const state = collector();
-  if (state.records.length === 0) return;
+
+  if (state.records.length === 0) {
+    return;
+  }
+
   const records = state.records.splice(0);
   const { hookRuns, declaredAssertions } = state;
   const concurrentConfirmed = hookRuns.before === hookRuns.after && !declaredAssertions;

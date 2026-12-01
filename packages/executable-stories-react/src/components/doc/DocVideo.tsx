@@ -24,6 +24,7 @@ export function DocVideo({ entry }: { entry: ReportDocVideo }) {
 
   const src = safeUrl(entry.path);
   const poster = safeUrl(entry.poster);
+
   return (
     <figure className="my-3">
       <video

@@ -32,10 +32,12 @@ const MERMAID_ESM = "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.mi
  */
 function cachedCdnModule<T>(url: string): () => Promise<T> {
   let loader: Promise<T> | undefined;
+
   return () => {
     // Intentional runtime dynamic import of a CDN URL (not bundled into the island).
-    // eslint-disable-next-line no-restricted-syntax
+    // oxlint-disable-next-line stories/no-dynamic-import
     loader ??= import(/* @vite-ignore */ /* webpackIgnore: true */ url).then((m) => (m.default ?? m) as T);
+
     return loader;
   };
 }
@@ -47,6 +49,7 @@ interface Hljs {
   highlightAuto(code: string): { value: string };
   getLanguage(name: string): unknown;
 }
+
 const loadHljs = cachedCdnModule<Hljs>(HLJS_ESM);
 
 /**
@@ -63,14 +66,21 @@ function CdnHighlightedCode({ entry }: { entry: ReportDocCode }) {
       try {
         const hljs = await loadHljs();
         const lang = entry.lang && hljs.getLanguage(entry.lang) ? entry.lang : undefined;
+
         const result = lang
           ? hljs.highlight(entry.content, { language: lang, ignoreIllegals: true })
           : hljs.highlightAuto(entry.content);
-        if (!cancelled) setHtml(result.value);
+
+        if (!cancelled) {
+          setHtml(result.value);
+        }
       } catch {
-        if (!cancelled) setHtml(null);
+        if (!cancelled) {
+          setHtml(null);
+        }
       }
     })();
+
     return () => {
       cancelled = true;
     };
@@ -101,11 +111,14 @@ export interface IslandRendererOptions {
  */
 export function buildIslandRenderers(opts: IslandRendererOptions): BuiltinRenderers {
   const renderers: BuiltinRenderers = {};
+
   if (opts.mermaid) {
     renderers.mermaid = (entry) => createElement(MermaidView, { entry, load: loadMermaidFromCdn });
   }
+
   if (opts.syntaxHighlighting) {
     renderers.code = (entry) => createElement(CdnHighlightedCode, { entry });
   }
+
   return renderers;
 }

@@ -18,11 +18,17 @@ import * as path from "node:path";
 export function readGitSha(cwd: string = process.cwd()): string | undefined {
   // Check CI environment variables first
   const envSha = process.env.GITHUB_SHA || process.env.GIT_COMMIT || process.env.CI_COMMIT_SHA;
-  if (envSha) return envSha;
+
+  if (envSha) {
+    return envSha;
+  }
 
   // Find .git directory
   const gitDir = findGitDir(cwd);
-  if (!gitDir) return undefined;
+
+  if (!gitDir) {
+    return undefined;
+  }
 
   try {
     const headPath = path.join(gitDir, "HEAD");
@@ -43,12 +49,20 @@ export function readGitSha(cwd: string = process.cwd()): string | undefined {
 
     // Check packed-refs
     const packedRefs = path.join(gitDir, "packed-refs");
+
     if (fs.existsSync(packedRefs)) {
       const content = fs.readFileSync(packedRefs, "utf8");
+
       for (const line of content.split("\n")) {
-        if (!line || line.startsWith("#") || line.startsWith("^")) continue;
+        if (!line || line.startsWith("#") || line.startsWith("^")) {
+          continue;
+        }
+
         const [sha, ref] = line.split(" ");
-        if (ref === refPath) return sha;
+
+        if (ref === refPath) {
+          return sha;
+        }
       }
     }
 
@@ -66,22 +80,32 @@ export function readGitSha(cwd: string = process.cwd()): string | undefined {
  */
 export function findGitDir(start: string): string | undefined {
   let current = start;
+
   while (true) {
     const candidate = path.join(current, ".git");
+
     if (fs.existsSync(candidate)) {
       // Handle git worktrees where .git is a file
       const stat = fs.statSync(candidate);
+
       if (stat.isFile()) {
         const content = fs.readFileSync(candidate, "utf8").trim();
         const match = content.match(/^gitdir: (.+)$/);
+
         if (match) {
           return path.resolve(current, match[1]);
         }
       }
+
       return candidate;
     }
+
     const parent = path.dirname(current);
-    if (parent === current) return undefined;
+
+    if (parent === current) {
+      return undefined;
+    }
+
     current = parent;
   }
 }
@@ -95,10 +119,16 @@ export function findGitDir(start: string): string | undefined {
 export function readBranchName(cwd: string = process.cwd()): string | undefined {
   // Check CI environment variables first
   const envBranch = process.env.GITHUB_REF_NAME || process.env.CI_COMMIT_REF_NAME;
-  if (envBranch) return envBranch;
+
+  if (envBranch) {
+    return envBranch;
+  }
 
   const gitDir = findGitDir(cwd);
-  if (!gitDir) return undefined;
+
+  if (!gitDir) {
+    return undefined;
+  }
 
   try {
     const headPath = path.join(gitDir, "HEAD");
@@ -108,6 +138,7 @@ export function readBranchName(cwd: string = process.cwd()): string | undefined 
       const refPath = head.replace("ref:", "").trim();
       // Extract branch name from refs/heads/branch-name
       const match = refPath.match(/^refs\/heads\/(.+)$/);
+
       return match ? match[1] : refPath;
     }
 

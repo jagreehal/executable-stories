@@ -56,9 +56,14 @@ Useful commands (all take \`raw-run.json\`):
 export function writeArtifactsReadme(outputDir: string): boolean {
   try {
     const target = path.join(outputDir, "README.md");
-    if (fs.existsSync(target)) return false;
+
+    if (fs.existsSync(target)) {
+      return false;
+    }
+
     fs.mkdirSync(outputDir, { recursive: true });
     fs.writeFileSync(target, README, "utf8");
+
     return true;
   } catch {
     // A missing README must never fail a report run.

@@ -40,16 +40,23 @@ function reportSlug(text: string): string {
 }
 
 function toRelativeSourceFile(sourceFile: string, projectRoot: string): string {
-  if (!sourceFile) return sourceFile;
+  if (!sourceFile) {
+    return sourceFile;
+  }
+
   const normalized = sourceFile.split(path.sep).join('/');
   const root = projectRoot.split(path.sep).join('/').replace(/\/$/, '');
-  if (root && normalized.startsWith(root + '/'))
+
+  if (root && normalized.startsWith(root + '/')) {
     return normalized.slice(root.length + 1);
+  }
+
   return normalized;
 }
 
 function fileBasenameTitle(sourceFile: string): string {
   const base = sourceFile.split('/').pop() ?? sourceFile;
+
   return base
     .replace(/\.(story\.)?(test|spec)\.[tj]sx?$/, '')
     .replace(/\.[tj]sx?$/, '');
@@ -86,8 +93,11 @@ function isKeyword(value: string): value is StepKeyword {
   );
 }
 
-function copyDocEntries(entries: DocEntry[] | undefined): ReportDocEntry[] {
-  if (!entries || entries.length === 0) return [];
+function copyDocEntries(entries: Array<DocEntry> | undefined): Array<ReportDocEntry> {
+  if (!entries || entries.length === 0) {
+    return [];
+  }
+
   return entries.map(copyDocEntry);
 }
 
@@ -95,6 +105,7 @@ function copyDocEntry(entry: DocEntry): ReportDocEntry {
   const children = entry.children
     ? { children: copyDocEntries(entry.children) }
     : {};
+
   switch (entry.kind) {
     case 'note':
       return {
@@ -221,7 +232,7 @@ function buildStep(args: {
   expected?: string;
   actual?: string;
   mode?: ReportStep['mode'];
-  docEntries: ReportDocEntry[];
+  docEntries: Array<ReportDocEntry>;
 }): ReportStep {
   const step: ReportStep = {
     id: `${args.scenarioId}--step-${args.index}`,
@@ -232,28 +243,49 @@ function buildStep(args: {
     durationMs: args.durationMs,
     docEntries: args.docEntries,
   };
-  if (args.startedAtMs !== undefined) step.startedAtMs = args.startedAtMs;
-  if (args.errorMessage !== undefined) step.errorMessage = args.errorMessage;
-  if (args.expected !== undefined) step.expected = args.expected;
-  if (args.actual !== undefined) step.actual = args.actual;
-  if (args.assertions !== undefined) step.assertions = args.assertions;
-  if (args.mode !== undefined) step.mode = args.mode;
+
+  if (args.startedAtMs !== undefined) {
+    step.startedAtMs = args.startedAtMs;
+  }
+
+  if (args.errorMessage !== undefined) {
+    step.errorMessage = args.errorMessage;
+  }
+
+  if (args.expected !== undefined) {
+    step.expected = args.expected;
+  }
+
+  if (args.actual !== undefined) {
+    step.actual = args.actual;
+  }
+
+  if (args.assertions !== undefined) {
+    step.assertions = args.assertions;
+  }
+
+  if (args.mode !== undefined) {
+    step.mode = args.mode;
+  }
+
   return step;
 }
 
-function buildSteps(scenarioId: string, tc: TestCaseResult): ReportStep[] {
+function buildSteps(scenarioId: string, tc: TestCaseResult): Array<ReportStep> {
   const declared = tc.story.steps ?? [];
   const results = tc.stepResults;
   const max = Math.max(declared.length, results.length);
-  const steps: ReportStep[] = [];
+  const steps: Array<ReportStep> = [];
 
   for (let i = 0; i < max; i++) {
     const decl = declared[i];
     const res = results[i];
 
     const keywordSource = decl?.keyword;
+
     const keyword: StepKeyword =
       keywordSource && isKeyword(keywordSource) ? keywordSource : 'Given';
+
     const text = decl?.text ?? '';
     const status: TestStatus = res?.status ?? 'pending';
     const durationMs = res?.durationMs ?? decl?.durationMs ?? 0;
@@ -287,7 +319,7 @@ function buildSteps(scenarioId: string, tc: TestCaseResult): ReportStep[] {
   return steps;
 }
 
-function buildAttachments(tc: TestCaseResult): ReportAttachment[] {
+function buildAttachments(tc: TestCaseResult): Array<ReportAttachment> {
   return tc.attachments.map((a) => ({
     name: a.name,
     mediaType: a.mediaType,
@@ -320,15 +352,30 @@ function buildScenario(
     attachments: buildAttachments(tc),
   };
 
-  if (tc.sourceLine && tc.sourceLine > 0) scenario.sourceLine = tc.sourceLine;
-  if (tc.story.startedAtMs !== undefined) scenario.startedAtMs = tc.story.startedAtMs;
-  if (tc.errorMessage !== undefined) scenario.errorMessage = tc.errorMessage;
-  if (tc.errorStack !== undefined) scenario.errorStack = tc.errorStack;
+  if (tc.sourceLine && tc.sourceLine > 0) {
+    scenario.sourceLine = tc.sourceLine;
+  }
+
+  if (tc.story.startedAtMs !== undefined) {
+    scenario.startedAtMs = tc.story.startedAtMs;
+  }
+
+  if (tc.errorMessage !== undefined) {
+    scenario.errorMessage = tc.errorMessage;
+  }
+
+  if (tc.errorStack !== undefined) {
+    scenario.errorStack = tc.errorStack;
+  }
+
   // Canonical status collapses todo → pending; keep "planned, not yet
   // implemented" as a first-class presentation signal for formatters.
-  if (tc.rawStatus === 'todo') scenario.planned = true;
+  if (tc.rawStatus === 'todo') {
+    scenario.planned = true;
+  }
 
   const tickets = tc.story.tickets;
+
   if (tickets && tickets.length > 0) {
     // A ticket the adapter gave a URL keeps it; the template fills in the rest,
     // here rather than in one formatter so every surface that reads a
@@ -336,6 +383,7 @@ function buildScenario(
     const template = options?.ticketUrlTemplate;
     scenario.tickets = tickets.map((t) => {
       const url = t.url ?? (template ? template.replace('{ticket}', t.id) : undefined);
+
       return url ? { id: t.id, url } : { id: t.id };
     });
   }
@@ -345,7 +393,10 @@ function buildScenario(
   }
 
   const traceId = (tc.story.meta as { otel?: { traceId?: unknown } } | undefined)?.otel?.traceId;
-  if (typeof traceId === 'string' && traceId) scenario.traceId = traceId;
+
+  if (typeof traceId === 'string' && traceId) {
+    scenario.traceId = traceId;
+  }
 
   if (tc.story.otelSpans && tc.story.otelSpans.length > 0) {
     scenario.otelSpans = tc.story.otelSpans;
@@ -355,34 +406,48 @@ function buildScenario(
     scenario.otelLogs = tc.story.otelLogs;
   }
 
-  if (tc.lastRunAtMs !== undefined) scenario.lastRunAtMs = tc.lastRunAtMs;
-  if (tc.lastRunGitSha !== undefined) scenario.lastRunGitSha = tc.lastRunGitSha;
+  if (tc.lastRunAtMs !== undefined) {
+    scenario.lastRunAtMs = tc.lastRunAtMs;
+  }
+
+  if (tc.lastRunGitSha !== undefined) {
+    scenario.lastRunGitSha = tc.lastRunGitSha;
+  }
 
   scenarioRefs?.set(tc.id, scenario);
+
   return scenario;
 }
 
 function deriveFeatureTitle(
-  group: TestCaseResult[],
+  group: Array<TestCaseResult>,
   relSourceFile: string,
 ): string {
   for (const tc of group) {
     const head = tc.titlePath?.[0];
-    if (head && head.trim()) return head.trim();
+
+    if (head && head.trim()) {
+      return head.trim();
+    }
   }
+
   return fileBasenameTitle(relSourceFile);
 }
 
 function compareScenarios(a: ReportScenario, b: ReportScenario): number {
   const aLine = a.sourceLine ?? Number.POSITIVE_INFINITY;
   const bLine = b.sourceLine ?? Number.POSITIVE_INFINITY;
-  if (aLine !== bLine) return aLine - bLine;
+
+  if (aLine !== bLine) {
+    return aLine - bLine;
+  }
+
   return a.title.localeCompare(b.title);
 }
 
 function buildFeature(
   relSourceFile: string,
-  group: TestCaseResult[],
+  group: Array<TestCaseResult>,
   scenarioRefs?: Map<string, ReportScenario>,
   declaration?: FeatureDeclaration,
   options?: StoryReportOptions,
@@ -390,7 +455,7 @@ function buildFeature(
   const id = `feature-${reportSlug(relSourceFile.replace(/\.[^.]+$/, '')) || 'untitled'}`;
   const title = declaration?.title ?? deriveFeatureTitle(group, relSourceFile);
   const summary = emptySummary();
-  const scenarios: ReportScenario[] = [];
+  const scenarios: Array<ReportScenario> = [];
 
   for (const tc of group) {
     const scenario = buildScenario(tc, id, scenarioRefs, options);
@@ -407,35 +472,52 @@ function buildFeature(
     summary,
     scenarios,
   };
+
   if (declaration) {
     feature.kind = declaration.kind;
-    if (declaration.narrative) feature.narrative = declaration.narrative;
-    if (declaration.glossary?.length) feature.glossary = declaration.glossary;
+
+    if (declaration.narrative) {
+      feature.narrative = declaration.narrative;
+    }
+
+    if (declaration.glossary?.length) {
+      feature.glossary = declaration.glossary;
+    }
   }
 
   return feature;
 }
 
-function ensureUniqueFeatureIds(features: ReportFeature[]): void {
+function ensureUniqueFeatureIds(features: Array<ReportFeature>): void {
   const seen = new Map<string, number>();
+
   for (const f of features) {
     const count = seen.get(f.id) ?? 0;
-    if (count > 0) f.id = `${f.id}-${count + 1}`;
+
+    if (count > 0) {
+      f.id = `${f.id}-${count + 1}`;
+    }
+
     seen.set(f.id, count + 1);
   }
 }
 
 function ensureUniqueScenarioIds(feature: ReportFeature): void {
   const seen = new Map<string, number>();
+
   for (const s of feature.scenarios) {
     const count = seen.get(s.id) ?? 0;
+
     if (count > 0) {
       const newId = `${s.id}-${count + 1}`;
+
       for (const step of s.steps) {
         step.id = step.id.replace(s.id, newId);
       }
+
       s.id = newId;
     }
+
     seen.set(s.id, count + 1);
   }
 }
@@ -482,16 +564,22 @@ export function toStoryReportWithIndex(
   report: StoryReport;
   index: StoryReportIndex;
 } {
-  const groups = new Map<string, TestCaseResult[]>();
+  const groups = new Map<string, Array<TestCaseResult>>();
 
   for (const tc of run.testCases) {
     const rel = toRelativeSourceFile(tc.sourceFile, run.projectRoot);
     const existing = groups.get(rel);
-    if (existing) existing.push(tc);
-    else groups.set(rel, [tc]);
+
+    if (existing) {
+      existing.push(tc);
+    }
+    else {
+      groups.set(rel, [tc]);
+    }
   }
 
   const declarations = new Map<string, FeatureDeclaration>();
+
   for (const declaration of run.features ?? []) {
     declarations.set(
       toRelativeSourceFile(declaration.sourceFile, run.projectRoot),
@@ -500,7 +588,8 @@ export function toStoryReportWithIndex(
   }
 
   const scenarioRefs = new Map<string, ReportScenario>();
-  const features: ReportFeature[] = [];
+  const features: Array<ReportFeature> = [];
+
   for (const [rel, group] of groups) {
     features.push(
       buildFeature(rel, group, scenarioRefs, declarations.get(rel), options),
@@ -509,9 +598,13 @@ export function toStoryReportWithIndex(
 
   features.sort((a, b) => a.title.localeCompare(b.title));
   ensureUniqueFeatureIds(features);
-  for (const f of features) ensureUniqueScenarioIds(f);
+
+  for (const f of features) {
+    ensureUniqueScenarioIds(f);
+  }
 
   const summary = emptySummary();
+
   for (const f of features) {
     summary.total += f.summary.total;
     summary.passed += f.summary.passed;
@@ -532,31 +625,64 @@ export function toStoryReportWithIndex(
     features,
   };
 
-  if (run.packageVersion) report.packageVersion = run.packageVersion;
-  if (run.gitSha) report.gitSha = run.gitSha;
+  if (run.packageVersion) {
+    report.packageVersion = run.packageVersion;
+  }
+
+  if (run.gitSha) {
+    report.gitSha = run.gitSha;
+  }
+
   if (run.ci) {
     const ci: StoryReport['ci'] = { name: run.ci.name };
-    if (run.ci.url) ci.url = run.ci.url;
-    if (run.ci.buildNumber) ci.buildNumber = run.ci.buildNumber;
-    if (run.ci.branch) ci.branch = run.ci.branch;
-    if (run.ci.commitSha) ci.commitSha = run.ci.commitSha;
-    if (run.ci.prNumber) ci.prNumber = run.ci.prNumber;
+
+    if (run.ci.url) {
+      ci.url = run.ci.url;
+    }
+
+    if (run.ci.buildNumber) {
+      ci.buildNumber = run.ci.buildNumber;
+    }
+
+    if (run.ci.branch) {
+      ci.branch = run.ci.branch;
+    }
+
+    if (run.ci.commitSha) {
+      ci.commitSha = run.ci.commitSha;
+    }
+
+    if (run.ci.prNumber) {
+      ci.prNumber = run.ci.prNumber;
+    }
+
     report.ci = ci;
   }
+
   if (run.coverage) {
     const cov: NonNullable<StoryReport['coverage']> = {};
-    if (run.coverage.linesPct !== undefined)
+
+    if (run.coverage.linesPct !== undefined) {
       cov.linesPct = run.coverage.linesPct;
-    if (run.coverage.branchesPct !== undefined)
+    }
+
+    if (run.coverage.branchesPct !== undefined) {
       cov.branchesPct = run.coverage.branchesPct;
-    if (run.coverage.functionsPct !== undefined)
+    }
+
+    if (run.coverage.functionsPct !== undefined) {
       cov.functionsPct = run.coverage.functionsPct;
-    if (run.coverage.statementsPct !== undefined)
+    }
+
+    if (run.coverage.statementsPct !== undefined) {
       cov.statementsPct = run.coverage.statementsPct;
+    }
+
     report.coverage = cov;
   }
 
   const scenarioIdByTestCaseId: Record<string, string> = {};
+
   for (const [tcId, scenario] of scenarioRefs) {
     scenarioIdByTestCaseId[tcId] = scenario.id;
   }

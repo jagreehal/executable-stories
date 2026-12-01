@@ -74,7 +74,8 @@ interface StepResultAccumulator {
  */
 export function parseNdjson(ndjson: string): TestRunResult {
   const lines = ndjson.trim().split("\n").filter(Boolean);
-  const envelopes: Envelope[] = lines.map((line) => JSON.parse(line));
+  const envelopes: Array<Envelope> = lines.map((line) => JSON.parse(line));
+
   return parseEnvelopes(envelopes);
 }
 
@@ -84,7 +85,7 @@ export function parseNdjson(ndjson: string): TestRunResult {
  * @param envelopes - Array of Cucumber Messages envelopes
  * @returns TestRunResult reconstructed from the envelopes
  */
-export function parseEnvelopes(envelopes: Envelope[]): TestRunResult {
+export function parseEnvelopes(envelopes: Array<Envelope>): TestRunResult {
   // Indexes for cross-referencing
   const sources = new Map<string, Source>();             // uri → Source
   const gherkinDocs = new Map<string, GherkinDocument>(); // uri → GherkinDocument
@@ -92,9 +93,9 @@ export function parseEnvelopes(envelopes: Envelope[]): TestRunResult {
   const testCases = new Map<string, TestCaseIndex>();     // testCaseId → { testCase, pickleId }
   const testCaseStarteds = new Map<string, TestCaseStartedIndex>(); // testCaseStartedId → { ... }
   const testCaseFinisheds = new Map<string, TestCaseFinishedIndex>(); // testCaseStartedId → { ... }
-  const testCaseIdToStartedIds = new Map<string, string[]>(); // testCaseId → testCaseStartedId[]
-  const stepResults = new Map<string, StepResultAccumulator[]>();   // testCaseStartedId → step results
-  const attachments = new Map<string, CucumberAttachment[]>();      // testCaseStartedId → attachments
+  const testCaseIdToStartedIds = new Map<string, Array<string>>(); // testCaseId → testCaseStartedId[]
+  const stepResults = new Map<string, Array<StepResultAccumulator>>();   // testCaseStartedId → step results
+  const attachments = new Map<string, Array<CucumberAttachment>>();      // testCaseStartedId → attachments
 
   let startedAtMs = 0;
   let finishedAtMs = 0;
@@ -150,6 +151,7 @@ export function parseEnvelopes(envelopes: Envelope[]): TestRunResult {
     if ("testStepFinished" in envelope) {
       const tsf = envelope.testStepFinished;
       const results = stepResults.get(tsf.testCaseStartedId);
+
       if (results) {
         results.push({
           testStepId: tsf.testStepId,
@@ -163,6 +165,7 @@ export function parseEnvelopes(envelopes: Envelope[]): TestRunResult {
     if ("attachment" in envelope) {
       const att = envelope.attachment;
       const list = attachments.get(att.testCaseStartedId);
+
       if (list) {
         list.push(att);
       }
@@ -178,18 +181,24 @@ export function parseEnvelopes(envelopes: Envelope[]): TestRunResult {
   }
 
   // Reconstruct TestCaseResults (one per TestCase, grouping retries)
-  const testCaseResults: TestCaseResult[] = [];
+  const testCaseResults: Array<TestCaseResult> = [];
 
   for (const [testCaseId, tcIndex] of testCases) {
     const pickleIndex = pickles.get(tcIndex.pickleId);
-    if (!pickleIndex) continue;
+
+    if (!pickleIndex) {
+      continue;
+    }
 
     const pickle = pickleIndex.pickle;
     const uri = pickleIndex.uri;
 
     // Get all started IDs for this test case (sorted by attempt number)
     const startedIds = testCaseIdToStartedIds.get(testCaseId) ?? [];
-    if (startedIds.length === 0) continue;
+
+    if (startedIds.length === 0) {
+      continue;
+    }
 
     // Sort by attempt number
     const sortedStarteds = startedIds
@@ -203,6 +212,7 @@ export function parseEnvelopes(envelopes: Envelope[]): TestRunResult {
 
     // Build step-to-result mapping via testStepId
     const testStepIdToIndex = new Map<string, number>();
+
     for (let i = 0; i < tcIndex.testCase.testSteps.length; i++) {
       testStepIdToIndex.set(tcIndex.testCase.testSteps[i].id, i);
     }
@@ -215,7 +225,7 @@ export function parseEnvelopes(envelopes: Envelope[]): TestRunResult {
     const tcAttachments = attachments.get(finalStartedId) ?? [];
 
     // Reconstruct StepResults in order
-    const orderedStepResults: StepResult[] = storySteps.map((_, i) => ({
+    const orderedStepResults: Array<StepResult> = storySteps.map((_, i) => ({
       index: i,
       status: "passed" as TestStatus,
       durationMs: 0,
@@ -223,6 +233,7 @@ export function parseEnvelopes(envelopes: Envelope[]): TestRunResult {
 
     for (const sr of tcStepResults) {
       const stepIndex = testStepIdToIndex.get(sr.testStepId);
+
       if (stepIndex !== undefined && stepIndex < orderedStepResults.length) {
         orderedStepResults[stepIndex] = {
           index: stepIndex,
@@ -235,6 +246,7 @@ export function parseEnvelopes(envelopes: Envelope[]): TestRunResult {
 
     // Derive overall status from step results
     const overallStatus = deriveOverallStatus(orderedStepResults);
+
     const totalDurationMs = orderedStepResults.reduce(
       (sum, sr) => sum + sr.durationMs,
       0
@@ -244,7 +256,7 @@ export function parseEnvelopes(envelopes: Envelope[]): TestRunResult {
     const tags = pickle.tags.map((t) => t.name.replace(/^@/, ""));
 
     // Reconstruct attachments (from final attempt)
-    const resolvedAttachments: Attachment[] = tcAttachments.map((att) => ({
+    const resolvedAttachments: Array<Attachment> = tcAttachments.map((att) => ({
       name: att.mediaType,
       mediaType: att.mediaType,
       body: att.body,
@@ -253,6 +265,7 @@ export function parseEnvelopes(envelopes: Envelope[]): TestRunResult {
 
     // Extract titlePath from feature name + scenario name
     const featureName = extractFeatureName(uri, gherkinDocs);
+
     const titlePath = featureName
       ? [featureName, pickle.name]
       : [pickle.name];
@@ -268,18 +281,23 @@ export function parseEnvelopes(envelopes: Envelope[]): TestRunResult {
     const failedStep = orderedStepResults.find((sr) => sr.status === "failed");
 
     // Build attempts array if there are retries
-    let attempts: TestCaseAttempt[] | undefined;
+    let attempts: Array<TestCaseAttempt> | undefined;
+
     if (sortedStarteds.length > 1) {
       attempts = sortedStarteds.map((started) => {
         const sId = started.testCaseStarted.id;
         const sStepResults = stepResults.get(sId) ?? [];
+
         const attemptStatus = deriveOverallStatus(
           buildOrderedStepResults(sStepResults, testStepIdToIndex, storySteps.length)
         );
+
         const attemptDurationMs = sStepResults.reduce(
           (sum, sr) => sum + sr.durationMs, 0
         );
+
         const attemptFailedStep = sStepResults.find((sr) => sr.status === "failed");
+
         return {
           attempt: started.testCaseStarted.attempt,
           status: attemptStatus,
@@ -360,14 +378,16 @@ function reconstructStorySteps(
   pickle: Pickle,
   uri: string,
   gherkinDocs: Map<string, GherkinDocument>
-): StoryStep[] {
+): Array<StoryStep> {
   const doc = gherkinDocs.get(uri);
 
   // Build AST step ID → keyword map from GherkinDocument
   const astStepKeywords = new Map<string, string>();
+
   if (doc) {
     for (const child of doc.feature.children) {
       const scenario = child.scenario ?? child.background;
+
       if (scenario) {
         for (const step of scenario.steps) {
           astStepKeywords.set(step.id, step.keyword.trim());
@@ -379,8 +399,10 @@ function reconstructStorySteps(
   return pickle.steps.map((ps) => {
     // Look up the keyword from the AST step
     let keyword: StepKeyword = "Given";
+
     if (ps.astNodeIds.length > 0) {
       const astKeyword = astStepKeywords.get(ps.astNodeIds[0]);
+
       if (astKeyword && isStepKeyword(astKeyword)) {
         keyword = astKeyword;
       }
@@ -398,6 +420,7 @@ function reconstructStorySteps(
 
     // Reconstruct docs from pickle step argument
     const docs = pickleStepArgumentToDocs(ps);
+
     if (docs.length > 0) {
       step.docs = docs;
     }
@@ -430,17 +453,31 @@ function extractFeatureName(
   gherkinDocs: Map<string, GherkinDocument>
 ): string | undefined {
   const doc = gherkinDocs.get(uri);
+
   if (doc) {
     return doc.feature.name;
   }
+
   return undefined;
 }
 
-function deriveOverallStatus(stepResults: StepResult[]): TestStatus {
-  if (stepResults.some((sr) => sr.status === "failed")) return "failed";
-  if (stepResults.every((sr) => sr.status === "skipped")) return "skipped";
-  if (stepResults.some((sr) => sr.status === "pending")) return "pending";
-  if (stepResults.every((sr) => sr.status === "passed")) return "passed";
+function deriveOverallStatus(stepResults: Array<StepResult>): TestStatus {
+  if (stepResults.some((sr) => sr.status === "failed")) {
+    return "failed";
+  }
+
+  if (stepResults.every((sr) => sr.status === "skipped")) {
+    return "skipped";
+  }
+
+  if (stepResults.some((sr) => sr.status === "pending")) {
+    return "pending";
+  }
+
+  if (stepResults.every((sr) => sr.status === "passed")) {
+    return "passed";
+  }
+
   return "passed";
 }
 
@@ -448,11 +485,11 @@ function deriveOverallStatus(stepResults: StepResult[]): TestStatus {
  * Build ordered step results from accumulated results for a specific attempt.
  */
 function buildOrderedStepResults(
-  accumulators: StepResultAccumulator[],
+  accumulators: Array<StepResultAccumulator>,
   testStepIdToIndex: Map<string, number>,
   stepCount: number
-): StepResult[] {
-  const results: StepResult[] = Array.from({ length: stepCount }, (_, i) => ({
+): Array<StepResult> {
+  const results: Array<StepResult> = Array.from({ length: stepCount }, (_, i) => ({
     index: i,
     status: "passed" as TestStatus,
     durationMs: 0,
@@ -460,6 +497,7 @@ function buildOrderedStepResults(
 
   for (const sr of accumulators) {
     const stepIndex = testStepIdToIndex.get(sr.testStepId);
+
     if (stepIndex !== undefined && stepIndex < results.length) {
       results[stepIndex] = {
         index: stepIndex,
@@ -476,13 +514,17 @@ function buildOrderedStepResults(
 /**
  * Convert a pickle step's argument (DocString/DataTable) back to DocEntry[].
  */
-function pickleStepArgumentToDocs(ps: PickleStep): DocEntry[] {
-  if (!ps.argument) return [];
-  const docs: DocEntry[] = [];
+function pickleStepArgumentToDocs(ps: PickleStep): Array<DocEntry> {
+  if (!ps.argument) {
+    return [];
+  }
+
+  const docs: Array<DocEntry> = [];
   const phase: DocPhase = "static";
 
   if (ps.argument.dataTable) {
     const table = ps.argument.dataTable;
+
     if (table.rows.length > 0) {
       const columns = table.rows[0].cells.map((c) => c.value);
       const rows = table.rows.slice(1).map((r) => r.cells.map((c) => c.value));

@@ -4,7 +4,7 @@ import { ReportLastRunDelta } from "./ReportLastRunDelta";
 import { failedScenario, featureFixture, passedScenario, reportFixture, summaryOf } from "../test/fixtures";
 import type { ScenarioRunEvent } from "../lib/run-history";
 
-function events(...statuses: Array<ScenarioRunEvent["status"]>): ScenarioRunEvent[] {
+function events(...statuses: Array<ScenarioRunEvent["status"]>): Array<ScenarioRunEvent> {
   return statuses.map((status, i) => ({ timestamp: 1_700_000_000_000 + i * 1000, status }));
 }
 
@@ -12,6 +12,7 @@ const broke = failedScenario({ id: "checkout-declined", title: "Checkout is bloc
 const fixed = passedScenario({ id: "checkout-saved-card", title: "A returning customer checks out with a saved card" });
 const fresh = passedScenario({ id: "checkout-gift-card", title: "A gift card covers the whole order" });
 const scenarios = [broke, fixed, fresh];
+
 const report = reportFixture({
   features: [featureFixture({ scenarios, summary: summaryOf(scenarios) })],
   summary: summaryOf(scenarios),
@@ -21,6 +22,7 @@ const meta: Meta<typeof ReportLastRunDelta> = {
   title: "Interactive/ReportLastRunDelta",
   component: ReportLastRunDelta,
 };
+
 export default meta;
 
 type Story = StoryObj<typeof ReportLastRunDelta>;

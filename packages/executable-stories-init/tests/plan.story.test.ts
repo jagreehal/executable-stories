@@ -29,6 +29,7 @@ describe('resolvePlan', () => {
     story.init(task);
 
     story.given('a single-package repo and Vitest selected');
+
     const flags: ResolvedFlags = {
       targets: ['/repo'],
       frameworks: ['vitest'],
@@ -48,6 +49,7 @@ describe('resolvePlan', () => {
     story.then('install op contains vitest deps');
     const install = plan.ops.find((o) => o.kind === 'install');
     expect(install).toBeDefined();
+
     if (install?.kind === 'install') {
       expect(install.deps).toContain('vitest');
       expect(install.deps).toContain('executable-stories-vitest');
@@ -57,6 +59,7 @@ describe('resolvePlan', () => {
     story.then('patch sets test script');
     const patch = plan.ops.find((o) => o.kind === 'patch-package-json');
     expect(patch).toBeDefined();
+
     if (patch?.kind === 'patch-package-json') {
       expect(patch.scripts.test).toBe('vitest run');
     }
@@ -69,6 +72,7 @@ describe('resolvePlan', () => {
     story.init(task);
 
     story.given('Playwright selected as the only framework');
+
     const flags: ResolvedFlags = {
       targets: ['/repo'],
       frameworks: ['playwright'],
@@ -82,6 +86,7 @@ describe('resolvePlan', () => {
     story.then('install op contains @playwright/test but not vitest');
     const install = plan.ops.find((o) => o.kind === 'install');
     expect(install).toBeDefined();
+
     if (install?.kind === 'install') {
       expect(install.deps).toContain('@playwright/test');
       expect(install.deps).not.toContain('vitest');
@@ -92,6 +97,7 @@ describe('resolvePlan', () => {
     story.init(task);
 
     story.given('a repo with an existing vitest.config.ts and force=false');
+
     const flags: ResolvedFlags = {
       targets: ['/repo'],
       frameworks: ['vitest'],
@@ -100,6 +106,7 @@ describe('resolvePlan', () => {
     };
 
     story.when('we resolve the plan against facts that report an existing config');
+
     const plan = await resolvePlan({
       facts: fakeFacts({ hasExistingVitestConfig: () => true }),
       flags,
@@ -114,6 +121,7 @@ describe('resolvePlan', () => {
     story.init(task);
 
     story.given('a repo where all vitest bootstrap dependencies already exist');
+
     const flags: ResolvedFlags = {
       targets: ['/repo'],
       frameworks: ['vitest'],
@@ -122,6 +130,7 @@ describe('resolvePlan', () => {
     };
 
     story.when('we resolve the plan');
+
     const plan = await resolvePlan({
       facts: fakeFacts({ hasDependency: () => true }),
       flags,
@@ -145,11 +154,13 @@ describe('resolvePlan', () => {
     const plan = await resolvePlan({ facts: fakeFacts(), flags }, {});
     const install = plan.ops.find((o) => o.kind === 'install');
     expect(install?.kind).toBe('install');
+
     if (install?.kind === 'install') {
       expect(install.deps).toContain('jest');
       expect(install.deps).toContain('ts-jest');
       expect(install.deps).toContain('executable-stories-jest');
     }
+
     expect(
       plan.ops.some((o) => o.kind === 'write' && o.path.endsWith('jest.config.mjs'))
     ).toBe(true);
@@ -158,6 +169,7 @@ describe('resolvePlan', () => {
     ).toBe(true);
     const patch = plan.ops.find((o) => o.kind === 'patch-package-json');
     expect(patch?.kind).toBe('patch-package-json');
+
     if (patch?.kind === 'patch-package-json') {
       expect(patch.scripts.test).toBe('jest --config jest.config.mjs');
     }
@@ -176,10 +188,12 @@ describe('resolvePlan', () => {
     const plan = await resolvePlan({ facts: fakeFacts(), flags }, {});
     const install = plan.ops.find((o) => o.kind === 'install');
     expect(install?.kind).toBe('install');
+
     if (install?.kind === 'install') {
       expect(install.deps).toContain('cypress');
       expect(install.deps).toContain('executable-stories-cypress');
     }
+
     expect(
       plan.ops.some((o) => o.kind === 'write' && o.path.endsWith('cypress.config.ts'))
     ).toBe(true);
@@ -191,6 +205,7 @@ describe('resolvePlan', () => {
     ).toBe(true);
     const patch = plan.ops.find((o) => o.kind === 'patch-package-json');
     expect(patch?.kind).toBe('patch-package-json');
+
     if (patch?.kind === 'patch-package-json') {
       expect(patch.scripts['test:e2e']).toBe('cypress run');
     }
@@ -207,11 +222,14 @@ describe('resolvePlan', () => {
     };
 
     const plan = await resolvePlan({ facts: fakeFacts(), flags }, {});
+
     const patchOps = plan.ops.filter((o): o is Extract<typeof plan.ops[number], { kind: 'patch-package-json' }> => (
       o.kind === 'patch-package-json'
     ));
+
     const mergedScripts = patchOps.reduce<Record<string, string>>((acc, op) => {
       Object.assign(acc, op.scripts);
+
       return acc;
     }, {});
 
@@ -229,6 +247,7 @@ describe('resolvePlan', () => {
     const writePaths = plan.ops
       .filter((o): o is Extract<typeof plan.ops[number], { kind: 'write' }> => o.kind === 'write')
       .map((o) => o.path);
+
     expect(writePaths).toContain('/repo/src/example.vitest.story.test.ts');
     expect(writePaths).toContain('/repo/src/example.jest.story.test.ts');
     expect(writePaths).not.toContain('/repo/src/example.story.test.ts');

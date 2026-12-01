@@ -18,16 +18,21 @@ export function ReportMeta() {
   if (report.startedAtMs) {
     items.push({ label: "Started", value: new Date(report.startedAtMs).toLocaleString() });
   }
+
   if (report.durationMs) {
     items.push({ label: "Duration", value: formatDuration(report.durationMs) });
   }
+
   if (report.packageVersion) {
     items.push({ label: "Version", value: report.packageVersion });
   }
+
   if (report.ci?.branch) {
     items.push({ label: "Branch", value: report.ci.branch });
   }
+
   const sha = report.ci?.commitSha ?? report.gitSha;
+
   if (sha) {
     const url = commitUrl(report.ci, report.gitSha);
     const short = sha.slice(0, 8);
@@ -42,6 +47,7 @@ export function ReportMeta() {
       ),
     });
   }
+
   if (report.ci) {
     items.push({
       label: "CI",
@@ -55,6 +61,7 @@ export function ReportMeta() {
       ),
     });
   }
+
   if (report.ci?.prNumber) {
     const url = prUrl(report.ci);
     const label = `#${report.ci.prNumber}`;
@@ -75,7 +82,9 @@ export function ReportMeta() {
   const slowest = slowestScenarios(report, 5);
   const showSlowest = slowest.length >= 3;
 
-  if (items.length === 0 && !showSlowest) return null;
+  if (items.length === 0 && !showSlowest) {
+    return null;
+  }
 
   return (
     // Run metadata is useful but secondary to "what failed" — tuck it into a

@@ -9,7 +9,11 @@ import type { StoryMeta } from "../types";
 
 function getStoryMeta(testInfo: { annotations: Array<{ type: string; description?: string }> }): StoryMeta | undefined {
   const annotation = testInfo.annotations.find((a) => a.type === "story-meta");
-  if (!annotation?.description) return undefined;
+
+  if (!annotation?.description) {
+    return undefined;
+  }
+
   return JSON.parse(annotation.description);
 }
 
@@ -196,7 +200,7 @@ test.describe("doc method edge cases", () => {
     story.table({ label: "Empty", columns: ["A", "B"], rows: [] });
 
     const meta = getStoryMeta(testInfo);
-    const entry = meta!.steps[0].docs![0] as { kind: "table"; rows: string[][] };
+    const entry = meta!.steps[0].docs![0] as { kind: "table"; rows: Array<Array<string>> };
     expect(entry.rows).toEqual([]);
   });
 

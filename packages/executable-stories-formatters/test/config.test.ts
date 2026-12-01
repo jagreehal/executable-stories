@@ -44,6 +44,7 @@ describe("loadConfig", () => {
     // (source/sources, never formatters). Running the CLI next to one must
     // not treat it as plugin config.
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "es-site-config-"));
+
     try {
       const file = path.join(tmpDir, "executable-stories.config.mjs");
       fs.writeFileSync(
@@ -71,6 +72,7 @@ describe("loadConfig", () => {
       tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "es-json-config-"));
       const file = path.join(tmpDir, "executable-stories.config.json");
       fs.writeFileSync(file, contents);
+
       return file;
     }
 
@@ -78,6 +80,7 @@ describe("loadConfig", () => {
       const file = writeConfig(
         JSON.stringify({ sync: { testrail: { url: "https://acme.testrail.io", projectId: 7 } } }),
       );
+
       const config = await loadConfig(file);
       expect(config.sync?.testrail?.projectId).toBe(7);
     });
@@ -99,6 +102,7 @@ describe("loadConfig", () => {
 
     afterEach(() => {
       process.chdir(originalCwd);
+
       if (tmpDir) {
         fs.rmSync(tmpDir, { recursive: true, force: true });
         tmpDir = undefined;
@@ -138,7 +142,7 @@ describe("resolveConfigDefaults", () => {
 
   const resolve = (
     defaults: Record<string, unknown> | undefined,
-    typed: string[] = [],
+    typed: Array<string> = [],
   ) => resolveConfigDefaults({ defaults, options: OPTIONS, typed: new Set(typed) });
 
   it("stands in for a flag the user did not type", () => {
@@ -204,7 +208,7 @@ describe("resolveConfigDefaults", () => {
 
 describe("resolveSynthesizeStories", () => {
   const resolve = (
-    typed: string[],
+    typed: Array<string>,
     positive?: unknown,
     negative?: unknown,
   ) => resolveSynthesizeStories({ typed, positive, negative });

@@ -7,6 +7,7 @@ const meta: Meta<typeof ReportSteps> = {
   title: "Report/Steps",
   component: ReportSteps,
 };
+
 export default meta;
 
 type Story = StoryObj<typeof ReportSteps>;
@@ -41,6 +42,7 @@ export const WithExpectedActual: Story = {
   args: {
     scenario: (() => {
       const scenario = failedScenario();
+
       return {
         ...scenario,
         steps: scenario.steps.map((step) =>

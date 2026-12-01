@@ -22,6 +22,7 @@ describe("detectPerformanceTrend", () => {
       entry(200),
       entry(200),
     ];
+
     const result = detectPerformanceTrend({ entries });
 
     expect(result.trend).toBe("regressing");
@@ -38,6 +39,7 @@ describe("detectPerformanceTrend", () => {
       entry(100),
       entry(100),
     ];
+
     const result = detectPerformanceTrend({ entries });
 
     expect(result.trend).toBe("improving");
@@ -53,6 +55,7 @@ describe("detectPerformanceTrend", () => {
       entry(100),
       entry(100),
     ];
+
     const result = detectPerformanceTrend({ entries });
 
     expect(result.trend).toBe("stable");
@@ -77,6 +80,7 @@ describe("detectPerformanceTrend", () => {
       entry(100),
       entry(100),
     ];
+
     const result = detectPerformanceTrend({ entries });
 
     expect(result.trend).toBe("stable");
@@ -100,6 +104,7 @@ describe("detectPerformanceTrend", () => {
       entry(108),
       entry(108),
     ];
+
     const result = detectPerformanceTrend({ entries });
 
     expect(result.trend).toBe("stable");

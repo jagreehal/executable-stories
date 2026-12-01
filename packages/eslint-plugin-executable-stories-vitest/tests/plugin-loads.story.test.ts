@@ -11,6 +11,7 @@ describe("ESLint Plugin: executable-stories-vitest", () => {
     const linter = new Linter({ configType: "flat" });
 
     story.when("the recommended config is applied");
+
     const config = [
       {
         plugins: {

@@ -30,7 +30,7 @@ export type RecordingClip = VideoManifest & {
 export type RecordingVideoProps = {
   /** Title card before the first clip; leave it out to start on the first clip. */
   title?: string;
-  clips: RecordingClip[];
+  clips: Array<RecordingClip>;
   /** How far the camera zooms toward a click. */
   zoom?: number;
   /** Draw a pointer gliding to each click, for recordings without one (showcase draws its own). */
@@ -127,7 +127,11 @@ export function RecordingPlayer({
 /** The dimmed picture with a lens lifted over the click, showing it larger (`magnifyAt`). */
 function Lens({ clip, ms, zoom }: { clip: RecordingClip; ms: number; zoom?: number }) {
   const lens = magnifyAt(clip.clicks, ms, clip, zoom);
-  if (lens.strength <= 0) return null;
+
+  if (lens.strength <= 0) {
+    return null;
+  }
+
   const pct = (v: number, of: number) => `${(v / of) * 100}%`;
 
   return (
@@ -172,7 +176,11 @@ function Lens({ clip, ms, zoom }: { clip: RecordingClip; ms: number; zoom?: numb
  */
 function Fingertip({ clip, ms }: { clip: RecordingClip; ms: number }) {
   const tap = touchAt(clip.clicks, ms);
-  if (!tap) return null;
+
+  if (!tap) {
+    return null;
+  }
+
   const size = (100 / 9) * (1 - 0.12 * tap.press);
 
   return (
@@ -197,7 +205,10 @@ function Fingertip({ clip, ms }: { clip: RecordingClip; ms: number }) {
 /** An arrow pointer from the click log, a share of the displayed width, dipping as each click lands. */
 function Pointer({ clip, ms }: { clip: RecordingClip; ms: number }) {
   const { x, y, press, opacity } = cursorAt(clip.clicks, ms, clip);
-  if (opacity === 0) return null;
+
+  if (opacity === 0) {
+    return null;
+  }
 
   return (
     <svg
@@ -244,10 +255,12 @@ function RecordingCard({
 }) {
   const { width, height } = useVideoConfig();
   const bar = chrome && clip.pages?.length ? BAR : 0;
+
   const fit = Math.min(
     (width * 0.86) / clip.width,
     (height * (0.86 - below)) / (clip.height + clip.width * bar),
   );
+
   const cardWidth = clip.width * fit;
 
   return (
@@ -364,11 +377,12 @@ export function RecordingScene({
 }
 
 /** The step showing at `ms`: the last one that has begun, or the first before any has. */
-export const stepAt = (steps: ManifestStep[], ms: number) =>
+export const stepAt = (steps: Array<ManifestStep>, ms: number) =>
   steps.reduce<number>((at, s, i) => (s.t <= ms ? i : at), 0);
 
 /** A step on screen for less than this cannot be read before it goes. */
 const MIN_CAPTION_MS = 1000;
+
 /** However quick the steps, a caption holds no more lines than this. */
 const MAX_CAPTION_LINES = 3;
 
@@ -377,23 +391,26 @@ const MAX_CAPTION_LINES = 3;
  * burst of quick steps reads as one caption of up to three lines instead of flashing past. The
  * later lines show a little early rather than too briefly to read.
  */
-export function captionGroups(steps: ManifestStep[], durationMs: number): number[][] {
-  const groups: number[][] = [];
-  let group: number[] = [];
+export function captionGroups(steps: Array<ManifestStep>, durationMs: number): Array<Array<number>> {
+  const groups: Array<Array<number>> = [];
+  let group: Array<number> = [];
   steps.forEach((s, i) => {
     group.push(i);
     const window = (steps[i + 1]?.t ?? durationMs) - s.t;
+
     if (window >= MIN_CAPTION_MS || group.length === MAX_CAPTION_LINES || i === steps.length - 1) {
       groups.push(group);
       group = [];
     }
   });
+
   return groups;
 }
 
 /** The caption showing at `ms`: the steps in the last group that has begun, or the first. */
-export const captionAt = (steps: ManifestStep[], ms: number, durationMs: number) => {
+export const captionAt = (steps: Array<ManifestStep>, ms: number, durationMs: number) => {
   const groups = captionGroups(steps, durationMs);
+
   return groups.findLast((g) => steps[g[0]!]!.t <= ms) ?? groups[0] ?? [];
 };
 
@@ -496,9 +513,9 @@ export const recordingFrames = (
  * in what `executable-stories video` wrote (its `<output-dir>/video`).
  */
 export async function loadClips(
-  scenarios: { name: string; caption?: string }[],
+  scenarios: Array<{ name: string; caption?: string }>,
   dir = 'recordings',
-): Promise<RecordingClip[]> {
+): Promise<Array<RecordingClip>> {
   return Promise.all(
     scenarios.map(async ({ name, caption }) => {
       const response = await fetch(staticFile(`${dir}/${name}.video.json`));

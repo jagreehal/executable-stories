@@ -18,19 +18,25 @@ const packageDir = resolve(testDir, '..');
 const packagedCliPath = resolve(packageDir, 'dist/cli.js');
 
 function ensurePackagedCliBuilt(): void {
-  if (fs.existsSync(packagedCliPath)) return;
+  if (fs.existsSync(packagedCliPath)) {
+    return;
+  }
+
   execFileSync('pnpm', ['build'], { cwd: packageDir, stdio: 'pipe' });
 }
 
-const made: string[] = [];
+const made: Array<string> = [];
+
 afterEach(() => {
-  for (const dir of made.splice(0))
+  for (const dir of made.splice(0)) {
     fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 function tmp(): string {
   const dir = fs.mkdtempSync(join(os.tmpdir(), 'es-cli-config-defaults-'));
   made.push(dir);
+
   return dir;
 }
 
@@ -72,16 +78,18 @@ const RAW_RUN_WITH_PLAIN_TEST = {
 function project(config?: unknown, rawRun: unknown = RAW_RUN): string {
   const dir = tmp();
   fs.writeFileSync(join(dir, 'raw-run.json'), JSON.stringify(rawRun));
+
   if (config !== undefined) {
     fs.writeFileSync(
       join(dir, 'executable-stories.config.json'),
       JSON.stringify(config, null, 2),
     );
   }
+
   return dir;
 }
 
-function run(dir: string, extra: string[] = []) {
+function run(dir: string, extra: Array<string> = []) {
   return spawnSync(
     'node',
     [packagedCliPath, 'format', 'raw-run.json', ...extra],
@@ -92,6 +100,7 @@ function run(dir: string, extra: string[] = []) {
 describe('config file defaults', () => {
   it('stands in for flags nobody typed', () => {
     ensurePackagedCliBuilt();
+
     const dir = project({
       defaults: {
         'output-dir': 'docs',
@@ -112,6 +121,7 @@ describe('config file defaults', () => {
 
   it('lets the command line win over the file', () => {
     ensurePackagedCliBuilt();
+
     const dir = project({
       defaults: { 'output-dir': 'docs', 'html-title': 'From config' },
     });
@@ -181,6 +191,7 @@ describe('link templates', () => {
       '--ticket-url-template',
       'https://jira.example.com/browse/{ticket}',
     ]);
+
     expect(result.status, result.stderr).toBe(0);
 
     const url = 'https://jira.example.com/browse/PAY-1042';
@@ -190,11 +201,13 @@ describe('link templates', () => {
     expect(fs.readFileSync(join(dir, 'reports/index.md'), 'utf8')).toContain(
       `[PAY-1042](${url})`,
     );
+
     // The contract an agent reads carries the same URL as the page a person
     // opens, rather than the id alone.
     const report = JSON.parse(
       fs.readFileSync(join(dir, 'reports/index.story-report.json'), 'utf8'),
     );
+
     expect(report.features[0].scenarios[0].tickets).toEqual([{ id: 'PAY-1042', url }]);
   });
 
@@ -208,6 +221,7 @@ describe('link templates', () => {
     const report = JSON.parse(
       fs.readFileSync(join(dir, 'reports/index.story-report.json'), 'utf8'),
     );
+
     expect(report.features[0].scenarios[0].tickets).toEqual([{ id: 'PAY-1042' }]);
   });
 
@@ -221,6 +235,7 @@ describe('link templates', () => {
       '--permalink-base-url',
       'https://github.com/org/repo/blob/main',
     ]);
+
     expect(result.status, result.stderr).toBe(0);
 
     expect(fs.readFileSync(join(dir, 'reports/index.md'), 'utf8')).toContain(
@@ -230,6 +245,7 @@ describe('link templates', () => {
 
   it('takes the templates from the config file like any other flag', () => {
     ensurePackagedCliBuilt();
+
     const dir = project({
       defaults: { 'ticket-url-template': 'https://linear.app/team/issue/{ticket}' },
     });
@@ -240,6 +256,7 @@ describe('link templates', () => {
     const report = JSON.parse(
       fs.readFileSync(join(dir, 'reports/index.story-report.json'), 'utf8'),
     );
+
     expect(report.features[0].scenarios[0].tickets[0].url).toBe(
       'https://linear.app/team/issue/PAY-1042',
     );
@@ -252,6 +269,7 @@ describe('story synthesis, however it is spelled', () => {
     const report = JSON.parse(
       fs.readFileSync(join(dir, 'reports/index.story-report.json'), 'utf8'),
     );
+
     return report.summary.total;
   }
 
@@ -306,9 +324,11 @@ describe('story synthesis, however it is spelled', () => {
 
   it('refuses a config that sets both spellings against each other', () => {
     ensurePackagedCliBuilt();
+
     const dir = withPlainTest({
       defaults: { 'synthesize-stories': true, 'no-synthesize-stories': true },
     });
+
     const result = run(dir, JSON_FORMAT);
     expect(result.status).toBe(4);
     expect(result.stderr).toContain('contradict each other');

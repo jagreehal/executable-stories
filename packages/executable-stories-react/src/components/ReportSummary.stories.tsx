@@ -7,6 +7,7 @@ const meta: Meta<typeof ReportSummaryView> = {
   title: "Report/Summary",
   component: ReportSummaryView,
 };
+
 export default meta;
 
 type Story = StoryObj<typeof ReportSummaryView>;

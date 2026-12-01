@@ -75,6 +75,7 @@ export type {
   OutputRule,
   FormatterOptions,
 } from './reporter';
+
 export { createStoryReporter } from './reporter';
 
 const STORY_REPORTER_GUARD_MSG =

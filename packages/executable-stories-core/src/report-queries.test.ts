@@ -47,6 +47,7 @@ function scenario(overrides: Partial<ReportScenario> = {}): ReportScenario {
 
 function feature(overrides: Partial<ReportFeature> = {}): ReportFeature {
   const scenarios = overrides.scenarios ?? [scenario()];
+
   return {
     id: "f1",
     title: "Checkout",
@@ -105,6 +106,7 @@ describe("listScenarioSummaries", () => {
         ],
       }),
     );
+
     expect(summaries[0]?.docKinds).toEqual(["note"]);
     expect(summaries[0]?.steps[0]?.text).toBe("the cart holds one item");
     expect(JSON.stringify(summaries)).not.toContain("secret");
@@ -126,6 +128,7 @@ describe("listScenarioSummaries", () => {
         ],
       }),
     );
+
     expect(summaries[0]?.error).toEqual({
       message: "expected 2 to be 3",
       stack: "at checkout.ts:12",
@@ -147,6 +150,7 @@ describe("listScenarioSummaries", () => {
         }),
       ],
     });
+
     expect(listScenarioSummaries(r, { statuses: ["failed"] }).map((s) => s.id)).toEqual(["s2"]);
   });
 
@@ -162,6 +166,7 @@ describe("listScenarioSummaries", () => {
         }),
       ],
     });
+
     expect(listScenarioSummaries(r, { tags: ["checkout", "search"] }).map((s) => s.id)).toEqual([
       "s1",
       "s2",
@@ -184,6 +189,7 @@ describe("listScenarioSummaries", () => {
         }),
       ],
     });
+
     expect(
       listScenarioSummaries(r, { statuses: ["failed"], tags: ["search"] }).map((s) => s.id),
     ).toEqual(["s2"]);
@@ -241,6 +247,7 @@ describe("assertion evidence", () => {
         ],
       }),
     )[0]?.assertionState;
+
     expect(state).toBe("unasserted");
   });
 
@@ -261,6 +268,7 @@ describe("assertion evidence", () => {
         ],
       }),
     )[0]?.steps;
+
     expect(steps?.[0]?.assertions).toBe(3);
     expect(steps?.[1]).not.toHaveProperty("assertions", 0);
     expect(steps?.[1]?.assertions).toBeUndefined();
@@ -300,6 +308,7 @@ describe("getScenario", () => {
         }),
       ],
     });
+
     expect(getScenario(r, "second")?.scenario.id).toBe("second");
   });
 
@@ -314,6 +323,7 @@ describe("getScenario", () => {
         }),
       ],
     });
+
     expect(getScenario(r, "shared")?.scenario.id).toBe("first");
   });
 });
@@ -330,6 +340,7 @@ describe("getFeatureSummary", () => {
         }),
       ],
     });
+
     expect(getFeatureSummary(r)).toEqual([
       {
         id: "f1",
@@ -361,6 +372,7 @@ describe("runProvenance", () => {
       gitSha: "local",
       ci: { name: "github", commitSha: "ci-sha", branch: "main" },
     });
+
     expect(runProvenance(r, 0)).toMatchObject({ gitSha: "ci-sha", branch: "main" });
   });
 
@@ -408,6 +420,7 @@ describe("slowestScenarios", () => {
     const pendingOnly = report({
       features: [feature({ scenarios: [scenario({ id: "todo", status: "pending", durationMs: 0 })] })],
     });
+
     expect(slowestScenarios(pendingOnly, 5)).toEqual([]);
   });
 });
@@ -424,6 +437,7 @@ describe("isPassed", () => {
 describe("docsOf", () => {
   it("collects one kind from the scenario, its steps and nested children, in order", () => {
     const table = (label: string) => ({ kind: "table" as const, label, columns: ["a"], rows: [["1"]], phase: "runtime" as const });
+
     const found = docsOf(
       scenario({
         docEntries: [table("story"), { kind: "note", text: "n", phase: "runtime" }],
@@ -434,6 +448,7 @@ describe("docsOf", () => {
       }),
       "table",
     );
+
     expect(found.map((t) => t.label)).toEqual(["story", "nested", "step"]);
   });
 });

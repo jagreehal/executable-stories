@@ -57,7 +57,7 @@ export interface GenerateDeps {
   /** Read a file. Throws when it is not there, like `fs.readFileSync`. */
   readFile: (filePath: string) => string;
   /** List a directory's entries, or undefined when it is not one. */
-  listDir: (dir: string) => string[] | undefined;
+  listDir: (dir: string) => Array<string> | undefined;
   /** True when the path is present in the working tree. */
   fileExists: (filePath: string) => boolean;
   /** Delete a file. Absent paths are not an error. */
@@ -88,10 +88,10 @@ const EXECUTION_FORMATS: ReadonlySet<OutputFormat> = new Set<OutputFormat>([
 ]);
 
 /** Result of generate function: Map of format to array of file paths */
-export type GenerateResult = Map<OutputFormat, string[]>;
+export type GenerateResult = Map<OutputFormat, Array<string>>;
 
 export interface GenerateCompareResult {
-  files: string[];
+  files: Array<string>;
   diff: RunDiffResult;
 }
 
@@ -131,6 +131,7 @@ const FORMAT_EXTENSIONS: Record<OutputFormat, string> = {
  */
 export function joinNameAndExt(name: string, ext: string): string {
   const stutter = `.${name}.`;
+
   return ext.startsWith(stutter) ? `${name}.${ext.slice(stutter.length)}` : `${name}${ext}`;
 }
 
@@ -155,13 +156,14 @@ const TEST_EXTENSIONS = [
  */
 function findMatchingRule(
   sourceFile: string,
-  rules: OutputRule[]
+  rules: Array<OutputRule>
 ): OutputRule | undefined {
   for (const rule of rules) {
     if (matchesPattern(rule.match, sourceFile)) {
       return rule;
     }
   }
+
   return undefined;
 }
 
@@ -176,6 +178,7 @@ function effectiveOutputMode(
 ): OutputMode {
   const rule = findMatchingRule(sourceFile, options.output.rules);
   const mode = rule?.mode ?? options.output.mode;
+
   return mode === "colocated" && sourceFile === "unknown" ? "aggregated" : mode;
 }
 
@@ -240,13 +243,13 @@ function computeOutputPath(
  * Group test cases by their computed output path.
  */
 function groupTestCasesByOutput(
-  testCases: TestCaseResult[],
+  testCases: Array<TestCaseResult>,
   format: OutputFormat,
   options: ResolvedFormatterOptions,
   logger: Logger,
   outputNameSuffix?: string
-): Map<string, TestCaseResult[]> {
-  const groups = new Map<string, TestCaseResult[]>();
+): Map<string, Array<TestCaseResult>> {
+  const groups = new Map<string, Array<TestCaseResult>>();
   const rules = options.output.rules;
   const defaultMode = options.output.mode;
   const defaultColocatedStyle = options.output.colocatedStyle;
@@ -305,6 +308,7 @@ function groupTestCasesByOutput(
     );
 
     const existing = groups.get(outputPath);
+
     if (existing) {
       existing.push(tc);
     } else {
@@ -339,7 +343,7 @@ let astroAliasWarned = false;
  * process — so programmatic/config callers passing `"astro"` keep working
  * instead of throwing, matching the CLI's deprecation behaviour.
  */
-export function normalizeFormats(formats: ReadonlyArray<FormatInput>): OutputFormat[] {
+export function normalizeFormats(formats: ReadonlyArray<FormatInput>): Array<OutputFormat> {
   return formats.map((f) => {
     if (f === "astro") {
       if (!astroAliasWarned) {
@@ -349,8 +353,10 @@ export function normalizeFormats(formats: ReadonlyArray<FormatInput>): OutputFor
             "will be removed in a future major; use 'astro-markdown'.",
         );
       }
+
       return "astro-markdown";
     }
+
     return f;
   });
 }
@@ -539,6 +545,7 @@ export class ReportGenerator {
     // both from one path made reading a directory destroy the freshness data
     // the whole design exists to protect.
     const persist = options.persist ?? true;
+
     const accumulated = persist
       ? await updateFileReports({ run, outputDir: this.options.outputDir }, this.deps)
       : run;
@@ -594,9 +601,13 @@ export class ReportGenerator {
     // when the global mode is aggregated (writeColocatedIndex filters to the
     // colocated groups and returns undefined when there are none).
     const htmlPaths = results.get("html") ?? [];
+
     if (this.hasColocatedOutput() && htmlPaths.length > 0) {
       const indexPath = await this.writeColocatedIndex(filteredRun, htmlPaths);
-      if (indexPath) results.set("html", [...htmlPaths, indexPath]);
+
+      if (indexPath) {
+        results.set("html", [...htmlPaths, indexPath]);
+      }
     }
 
     if (this.options.assetMode === "copy") {
@@ -607,6 +618,7 @@ export class ReportGenerator {
       // paths in both the static markup and the embedded report JSON the
       // interactive island re-renders from.
       const htmlPaths = results.get("html");
+
       if (htmlPaths) {
         for (const htmlPath of htmlPaths) {
           bundleAssets(htmlPath, { allowMissing: this.options.allowMissingAssets });
@@ -636,20 +648,24 @@ export class ReportGenerator {
    * because colocated output writes one per source file.
    */
   private async bundleMarkdownAssets(
-    markdownPaths: string[] | undefined,
+    markdownPaths: Array<string> | undefined,
     target: (markdownDir: string) => { assetsDir: string; assetsBaseUrl: string },
   ): Promise<void> {
-    if (!markdownPaths) return;
+    if (!markdownPaths) {
+      return;
+    }
 
     for (const markdownPath of markdownPaths) {
       const markdown = await fsPromises.readFile(markdownPath, "utf8");
       const markdownDir = path.dirname(markdownPath);
+
       const result = copyMarkdownAssets({
         markdown,
         markdownDir,
         allowMissing: this.options.allowMissingAssets,
         ...target(markdownDir),
       });
+
       if (result.copiedCount > 0 || result.missingCount > 0) {
         await this.deps.writeFile(markdownPath, result.markdown);
       }
@@ -677,11 +693,12 @@ export class ReportGenerator {
    */
   private async writeColocatedIndex(
     run: TestRunResult,
-    htmlPaths: string[]
+    htmlPaths: Array<string>
   ): Promise<string | undefined> {
     const outputNameSuffix = this.options.outputNameTimestamp
       ? `-${Math.floor(run.startedAtMs / 1000)}`
       : undefined;
+
     // Recompute the same grouping generateFormat used so the index links
     // exactly the files that were written (deterministic, so this cannot drift).
     const groups = groupTestCasesByOutput(
@@ -691,24 +708,38 @@ export class ReportGenerator {
       this.deps.logger,
       outputNameSuffix,
     );
+
     const bySourceFile = new Map<string, string>();
+
     for (const [outputPath, testCases] of groups) {
       const sourceFile = testCases[0]?.sourceFile;
-      if (!sourceFile) continue;
+
+      if (!sourceFile) {
+        continue;
+      }
+
       // Index colocated groups only. An aggregated group covers many source
       // files in one report — it is its own front door, and mapping it to
       // testCases[0].sourceFile would list it as if it belonged to that one
       // file while hiding the rest.
-      if (effectiveOutputMode(sourceFile, this.options) !== "colocated") continue;
+      if (effectiveOutputMode(sourceFile, this.options) !== "colocated") {
+        continue;
+      }
+
       bySourceFile.set(sourceFile, outputPath);
     }
-    if (bySourceFile.size === 0) return undefined;
+
+    if (bySourceFile.size === 0) {
+      return undefined;
+    }
 
     const indexPath = toPosix(path.join(this.options.outputDir, "index.html"));
+
     if (htmlPaths.some((p) => toPosix(p) === indexPath)) {
       this.deps.logger.warn?.(
         `Skipping colocated index: a report already occupies ${indexPath}.`,
       );
+
       return undefined;
     }
 
@@ -716,6 +747,7 @@ export class ReportGenerator {
     const html = renderColocatedIndex(entries, this.options.html.title);
     await fsPromises.mkdir(path.dirname(indexPath), { recursive: true });
     await this.deps.writeFile(indexPath, html);
+
     return indexPath;
   }
 
@@ -725,7 +757,7 @@ export class ReportGenerator {
   private async generateFormat(
     run: TestRunResult,
     format: OutputFormat
-  ): Promise<string[]> {
+  ): Promise<Array<string>> {
     const outputNameSuffix = this.options.outputNameTimestamp
       ? `-${Math.floor(run.startedAtMs / 1000)}`
       : undefined;
@@ -745,14 +777,19 @@ export class ReportGenerator {
       const effectiveName = this.options.outputName + (outputNameSuffix ?? "");
       const outputPath = toPosix(path.join(this.options.outputDir, joinNameAndExt(effectiveName, ext)));
       const content = await this.formatContent(run, format, outputPath);
-      if (content === "" && SKIP_WHEN_EMPTY.has(format)) return [];
+
+      if (content === "" && SKIP_WHEN_EMPTY.has(format)) {
+        return [];
+      }
+
       const dir = path.dirname(outputPath);
       await fsPromises.mkdir(dir, { recursive: true });
       await this.deps.writeFile(outputPath, content);
+
       return [outputPath];
     }
 
-    const writtenPaths: string[] = [];
+    const writtenPaths: Array<string> = [];
 
     for (const [outputPath, testCases] of groups) {
       // Create a run with just these test cases
@@ -763,10 +800,13 @@ export class ReportGenerator {
 
       // Format content
       const content = await this.formatContent(groupRun, format, outputPath);
+
       // A format that has nothing to say writes nothing: span-graph on an
       // uninstrumented suite would otherwise leave a page saying "no diagram"
       // in every report forever.
-      if (content === "" && SKIP_WHEN_EMPTY.has(format)) continue;
+      if (content === "" && SKIP_WHEN_EMPTY.has(format)) {
+        continue;
+      }
 
       // Ensure directory exists
       const dir = path.dirname(outputPath);
@@ -789,6 +829,7 @@ export class ReportGenerator {
         const formatter = new CucumberJsonFormatter({
           pretty: this.options.cucumberJson.pretty,
         });
+
         return formatter.formatToString(run);
       }
 
@@ -809,6 +850,7 @@ export class ReportGenerator {
             meta: this.options.cucumberMessages.meta,
           },
         });
+
         return formatter.formatToString(run);
       }
 
@@ -817,6 +859,7 @@ export class ReportGenerator {
           suiteName: this.options.junit.suiteName,
           includeOutput: this.options.junit.includeOutput,
         });
+
         return formatter.format(run);
       }
 
@@ -827,6 +870,7 @@ export class ReportGenerator {
           idSalt: this.options.cucumberMessages.idSalt,
           meta: this.options.cucumberMessages.meta,
         });
+
         return formatter.formatToString(run);
       }
 
@@ -837,6 +881,7 @@ export class ReportGenerator {
           perFileTitle: this.options.output.mode === "colocated",
           markdown: this.options.astro.markdown,
         });
+
         return formatter.format(run);
       }
 
@@ -854,6 +899,7 @@ export class ReportGenerator {
           permalinkBaseUrl: this.options.confluence.permalinkBaseUrl,
           ticketUrlTemplate: this.options.confluence.ticketUrlTemplate,
         });
+
         return formatter.format(run);
       }
 
@@ -877,21 +923,25 @@ export class ReportGenerator {
           customRenderers: this.options.markdown.customRenderers,
           attachImages: this.options.markdown.attachImages,
         });
+
         return formatter.format(run);
       }
 
       case "release-manifest": {
         const formatter = new ReleaseManifestFormatter();
+
         return formatter.format(run);
       }
 
       case "traceability-matrix": {
         const formatter = new TraceabilityMatrixFormatter();
+
         return formatter.format(run);
       }
 
       case "traceability-csv": {
         const formatter = new TraceabilityCsvFormatter();
+
         return formatter.format(run);
       }
 
@@ -900,6 +950,7 @@ export class ReportGenerator {
           pretty: this.options.storyReportJson.pretty,
           ticketUrlTemplate: this.options.ticketUrlTemplate,
         });
+
         return formatter.format(run);
       }
 
@@ -907,6 +958,7 @@ export class ReportGenerator {
         const formatter = new ScenarioIndexJsonFormatter({
           pretty: this.options.scenarioIndexJson.pretty,
         });
+
         return formatter.format(run);
       }
 
@@ -914,16 +966,19 @@ export class ReportGenerator {
         const formatter = new BehaviorManifestJsonFormatter({
           pretty: this.options.behaviorManifestJson.pretty,
         });
+
         return formatter.format(run);
       }
 
       case "agent-text": {
         const formatter = new AgentTextFormatter();
+
         return formatter.format(run);
       }
 
       case "span-graph": {
         const formatter = new SpanGraphFormatter(this.options.spanGraph);
+
         return formatter.format(run);
       }
 
@@ -941,31 +996,54 @@ export class ReportGenerator {
   private async formatHtmlReact(run: TestRunResult, outputPath: string): Promise<string> {
     // Lazy on purpose (see above): a static import would pull React into every
     // bundle that touches this module, HTML output requested or not.
-    // eslint-disable-next-line no-restricted-syntax
+    // oxlint-disable-next-line stories/no-dynamic-import
     const { renderReportToHtml } = await import("executable-stories-react/ssr");
+
     const { report, index } = toStoryReportWithIndex(run, {
       ticketUrlTemplate: this.options.ticketUrlTemplate,
     });
 
     // Join the run-keyed history store onto report scenario ids so the
     // interactive report can render a per-scenario run timeline.
-    let scenarioHistory: Record<string, ScenarioRunEvent[]> | undefined;
+    let scenarioHistory: Record<string, Array<ScenarioRunEvent>> | undefined;
     const store = this.options.historyStore;
+
     if (store) {
       scenarioHistory = {};
+
       for (const [tcId, scenarioId] of Object.entries(index.scenarioIdByTestCaseId)) {
         const entries = store.tests[tcId]?.entries;
-        if (!entries || entries.length === 0) continue;
+
+        if (!entries || entries.length === 0) {
+          continue;
+        }
+
         scenarioHistory[scenarioId] = entries.map((e) => {
           const event: ScenarioRunEvent = { timestamp: e.timestamp, status: e.status };
-          if (e.runId) event.runId = e.runId;
-          if (e.durationMs !== undefined) event.durationMs = e.durationMs;
-          if (e.ci?.commitSha) event.commitSha = e.ci.commitSha;
-          if (e.ci?.branch) event.branch = e.ci.branch;
+
+          if (e.runId) {
+            event.runId = e.runId;
+          }
+
+          if (e.durationMs !== undefined) {
+            event.durationMs = e.durationMs;
+          }
+
+          if (e.ci?.commitSha) {
+            event.commitSha = e.ci.commitSha;
+          }
+
+          if (e.ci?.branch) {
+            event.branch = e.ci.branch;
+          }
+
           return event;
         });
       }
-      if (Object.keys(scenarioHistory).length === 0) scenarioHistory = undefined;
+
+      if (Object.keys(scenarioHistory).length === 0) {
+        scenarioHistory = undefined;
+      }
     }
 
     return renderReportToHtml(report, {

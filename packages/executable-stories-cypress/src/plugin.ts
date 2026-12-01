@@ -29,7 +29,7 @@ export interface PluginEvents {
 /** Argument for getStoredMeta task (used by tests to assert on recorded meta). */
 export interface GetStoredMetaArg {
   specRelative: string;
-  titlePath: string[];
+  titlePath: Array<string>;
 }
 
 /**
@@ -48,8 +48,10 @@ export function registerExecutableStoriesPlugin<C extends { env?: Record<string,
     [TASK_NAME]: (payload: unknown) => recordMeta(payload as import("./types").RecordMetaPayload),
     [GET_STORED_META_TASK]: (arg: unknown) => {
       const { specRelative, titlePath } = arg as GetStoredMetaArg;
+
       return getMeta(specRelative, titlePath) ?? null;
     },
   });
+
   return config && { ...config, env: { ...config.env, [RUN_ENV]: storeDir(process.ppid) } };
 }

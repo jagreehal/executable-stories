@@ -20,7 +20,7 @@ export interface BehaviorDiff {
     changed: number;
     unchanged: number;
   };
-  scenarios: BehaviorDiffEntry[];
+  scenarios: Array<BehaviorDiffEntry>;
 }
 
 /**
@@ -31,11 +31,26 @@ export function classifyStatusChange(
   baseline: TestStatus | undefined,
   current: TestStatus | undefined,
 ): ScenarioChangeKind {
-  if (baseline === undefined) return "added";
-  if (current === undefined) return "removed";
-  if (baseline === current) return "unchanged";
-  if (baseline === "passed" && current === "failed") return "regressed";
-  if (baseline === "failed" && current === "passed") return "fixed";
+  if (baseline === undefined) {
+    return "added";
+  }
+
+  if (current === undefined) {
+    return "removed";
+  }
+
+  if (baseline === current) {
+    return "unchanged";
+  }
+
+  if (baseline === "passed" && current === "failed") {
+    return "regressed";
+  }
+
+  if (baseline === "failed" && current === "passed") {
+    return "fixed";
+  }
+
   return "changed";
 }
 
@@ -43,11 +58,13 @@ function scenarioMap(
   report: StoryReport,
 ): Map<string, { scenario: ReportScenario; sourceFile: string }> {
   const map = new Map<string, { scenario: ReportScenario; sourceFile: string }>();
+
   for (const feature of report.features) {
     for (const scenario of feature.scenarios) {
       map.set(scenario.id, { scenario, sourceFile: feature.sourceFile });
     }
   }
+
   return map;
 }
 
@@ -61,11 +78,12 @@ export function diffStoryReports(baseline: StoryReport, current: StoryReport): B
   const curr = scenarioMap(current);
   const ids = [...new Set([...base.keys(), ...curr.keys()])];
 
-  const scenarios: BehaviorDiffEntry[] = ids.map((id) => {
+  const scenarios: Array<BehaviorDiffEntry> = ids.map((id) => {
     const b = base.get(id);
     const c = curr.get(id);
     const kind = classifyStatusChange(b?.scenario.status, c?.scenario.status);
     const meta = c ?? b!;
+
     return {
       id,
       title: meta.scenario.title,
@@ -77,10 +95,14 @@ export function diffStoryReports(baseline: StoryReport, current: StoryReport): B
   });
 
   const summary = { added: 0, removed: 0, regressed: 0, fixed: 0, changed: 0, unchanged: 0 };
+
   for (const s of scenarios) {
     // This status-only diff is keyed by scenario id and never re-identifies renames/moves
     // (that is the full compare engine's job), so those kinds cannot occur here.
-    if (s.kind === "renamed" || s.kind === "moved") continue;
+    if (s.kind === "renamed" || s.kind === "moved") {
+      continue;
+    }
+
     summary[s.kind] += 1;
   }
 

@@ -7,12 +7,14 @@ const meta: Meta<typeof Checkbox> = {
   title: "UI/Checkbox",
   component: Checkbox,
 };
+
 export default meta;
 
 type Story = StoryObj<typeof Checkbox>;
 
 function Demo() {
   const [on, setOn] = useState(true);
+
   return (
     <div className="es-report-island flex items-center gap-2">
       <Checkbox id="demo" checked={on} onCheckedChange={setOn} />

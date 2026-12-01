@@ -37,6 +37,7 @@ export async function runStep<T>(
   fixtures: Record<string, unknown>,
 ): Promise<T> {
   const page = fixtures.page as Record<string, unknown> | undefined;
+
   // Derive context from fixtures or from page.context() (Playwright sync method)
   const context =
     (fixtures.context as Record<string, unknown> | undefined) ??
@@ -50,6 +51,7 @@ export async function runStep<T>(
   const screencast = page?.screencast as
     | { showChapter?: (label: string) => Promise<void> }
     | undefined;
+
   if (screencast?.showChapter) {
     try {
       await screencast.showChapter(label);
@@ -71,14 +73,19 @@ export async function runStep<T>(
       // Track whether body was invoked to avoid double-execution
       // when body throws inside tracing.group
       let bodyInvoked = false;
+
       try {
         return await tracing.group(label, async () => {
           bodyInvoked = true;
+
           return body(fixtures, stepInfo);
         });
       } catch (e) {
         // If body was invoked, it threw - re-throw (don't retry)
-        if (bodyInvoked) throw e;
+        if (bodyInvoked) {
+          throw e;
+        }
+
         // Otherwise, tracing.group itself threw (e.g., tracing not recording)
         // Fall back to calling body without tracing.group
         return body(fixtures, stepInfo);

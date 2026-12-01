@@ -13,6 +13,7 @@ describe("buildGoal", () => {
     const run = stubs.testRunResult({
       testCases: [tc({ status: "passed" }), tc({ status: "passed" })],
     });
+
     const report = buildGoal({
       run,
       requireTags: [],
@@ -22,6 +23,7 @@ describe("buildGoal", () => {
       enforceRatchet: false,
       format: "text",
     });
+
     expect(report.met).toBe(true);
     expect(report.requirements[0].selector).toBe("all scenarios");
   });
@@ -34,6 +36,7 @@ describe("buildGoal", () => {
         tc({ status: "passed", tags: ["other"], story: stubs.storyMeta({ scenario: "C", tags: ["other"], steps: [] }) }),
       ],
     });
+
     const report = buildGoal({
       run,
       requireTags: ["US-101"],
@@ -43,6 +46,7 @@ describe("buildGoal", () => {
       enforceRatchet: false,
       format: "text",
     });
+
     expect(report.met).toBe(false);
     const req = report.requirements[0];
     expect(req).toMatchObject({ selector: "tag:US-101", matched: 2, passed: 1, met: false });
@@ -51,6 +55,7 @@ describe("buildGoal", () => {
 
   it("is not met when a required selector matches no scenario (no proof)", () => {
     const run = stubs.testRunResult({ testCases: [tc({ status: "passed" })] });
+
     const report = buildGoal({
       run,
       requireTags: [],
@@ -60,6 +65,7 @@ describe("buildGoal", () => {
       enforceRatchet: false,
       format: "text",
     });
+
     expect(report.met).toBe(false);
     expect(report.requirements[0].matched).toBe(0);
     expect(renderGoal(report, "text")).toContain("no matching scenario (no proof)");
@@ -69,9 +75,11 @@ describe("buildGoal", () => {
     const run = stubs.testRunResult({
       testCases: [tc({ id: "a", status: "failed", story: stubs.storyMeta({ scenario: "A", steps: [] }) })],
     });
+
     const baseline = stubs.testRunResult({
       testCases: [tc({ id: "a", status: "passed", story: stubs.storyMeta({ scenario: "A", steps: [] }) })],
     });
+
     const report = buildGoal({
       run,
       baseline,
@@ -82,6 +90,7 @@ describe("buildGoal", () => {
       enforceRatchet: false,
       format: "text",
     });
+
     expect(report.met).toBe(false);
     expect(report.regressions).toEqual([{ id: "a", title: "A" }]);
   });
@@ -94,6 +103,7 @@ describe("buildGoal", () => {
         tc({ id: "weak", status: "passed", story: stubs.storyMeta({ scenario: "Weak", steps: [{ keyword: "Given", text: "x" }, { keyword: "Then", text: "y" }] }) }),
       ],
     });
+
     const run = stubs.testRunResult({
       testCases: [
         // "removed" is gone
@@ -101,6 +111,7 @@ describe("buildGoal", () => {
         tc({ id: "weak", status: "passed", story: stubs.storyMeta({ scenario: "Weak", steps: [{ keyword: "Given", text: "x" }] }) }),
       ],
     });
+
     const report = buildGoal({
       run,
       baseline,
@@ -111,6 +122,7 @@ describe("buildGoal", () => {
       enforceRatchet: true,
       format: "text",
     });
+
     expect(report.met).toBe(false);
     const kinds = report.ratchet.violations.map((v) => v.kind).sort();
     expect(kinds).toEqual(["disabled", "removed", "weakened"]);
@@ -121,9 +133,11 @@ describe("buildGoal", () => {
       { keyword: "Given" as const, text: "a cart" },
       { keyword: "Then" as const, text: "the total is £30", assertions },
     ];
+
     const baseline = stubs.testRunResult({
       testCases: [tc({ id: "total", status: "passed", sourceFile: "cart.story.test.ts", sourceLine: 4, story: stubs.storyMeta({ scenario: "Total", steps: steps(2) }) })],
     });
+
     const run = (status: "passed" | "failed") =>
       stubs.testRunResult({
         testCases: [tc({ id: "total", status, sourceFile: "cart.story.test.ts", sourceLine: 4, story: stubs.storyMeta({ scenario: "Total", steps: steps(1) }) })],
@@ -140,9 +154,11 @@ describe("buildGoal", () => {
     const baseline = stubs.testRunResult({
       testCases: [tc({ id: "a", status: "passed", story: stubs.storyMeta({ scenario: "A", steps: [{ keyword: "Then", text: "y", assertions: 3 }] }) })],
     });
+
     const run = stubs.testRunResult({
       testCases: [tc({ id: "a", status: "passed", story: stubs.storyMeta({ scenario: "A", steps: [{ keyword: "Then", text: "y" }] }) })],
     });
+
     expect(ratchet(baseline, run).violations).toEqual([]);
   });
 
@@ -152,17 +168,21 @@ describe("buildGoal", () => {
       { keyword: "When" as const, text: "they open settings" },
       { keyword: "Then" as const, text: "they see their email", assertions: 2 },
     ];
+
     const baseline = stubs.testRunResult({
       testCases: [tc({ id: "old", status: "passed", sourceFile: "settings.story.test.ts", story: stubs.storyMeta({ scenario: "Settings shows email", steps }) })],
     });
+
     const run = stubs.testRunResult({
       testCases: [tc({ id: "new", status: "passed", sourceFile: "settings.story.test.ts", story: stubs.storyMeta({ scenario: "Settings page shows the email", steps }) })],
     });
+
     expect(ratchet(baseline, run).violations).toEqual([]);
   });
 
   it("a filtered run's missing scenarios are unchecked, not removed; a skip in it still counts; an incomplete file blocks the goal", () => {
     const steps = [{ keyword: "Given" as const, text: "x" }];
+
     const baseline = stubs.testRunResult({
       testCases: [
         tc({ id: "untouched", sourceFile: "src/a.test.ts", status: "passed", story: stubs.storyMeta({ scenario: "Untouched", steps }) }),
@@ -170,6 +190,7 @@ describe("buildGoal", () => {
         tc({ id: "broken", sourceFile: "src/c.test.ts", status: "passed", story: stubs.storyMeta({ scenario: "Broken", steps }) }),
       ],
     });
+
     const goal = (over: Partial<Parameters<typeof stubs.testRunResult>[0]>) =>
       buildGoal({
         run: stubs.testRunResult({ testCases: [tc({ id: "target", sourceFile: "src/b.test.ts", status: "skipped", story: stubs.storyMeta({ scenario: "Target", steps }) })], ...over }),
@@ -205,11 +226,13 @@ describe("buildGoal", () => {
       enforceRatchet: false,
       format: "text",
     });
+
     expect(onlyBroken.met).toBe(false);
   });
 
   it("renders a met verdict", () => {
     const run = stubs.testRunResult({ testCases: [tc({ status: "passed" })] });
+
     const report = buildGoal({
       run,
       requireTags: [],
@@ -219,6 +242,7 @@ describe("buildGoal", () => {
       enforceRatchet: false,
       format: "text",
     });
+
     expect(renderGoal(report, "text")).toContain("GOAL: met");
   });
 });

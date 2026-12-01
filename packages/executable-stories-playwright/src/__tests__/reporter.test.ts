@@ -19,7 +19,7 @@ interface MockAnnotation {
 }
 
 interface MockTestCase {
-  annotations: MockAnnotation[];
+  annotations: Array<MockAnnotation>;
   location?: { file: string; line?: number };
   id?: string;
 }
@@ -35,7 +35,7 @@ interface MockTestResult {
   status: 'passed' | 'failed' | 'skipped' | 'timedOut' | 'interrupted';
   errors?: Array<{ message?: string }>;
   duration?: number;
-  attachments?: MockAttachment[];
+  attachments?: Array<MockAttachment>;
 }
 
 // Temp directory for test outputs (using os.tmpdir for ES modules compatibility)
@@ -824,9 +824,9 @@ test.describe('StoryReporter', () => {
 
   test.describe('debug logging', () => {
     test('does not emit debug logs by default', async () => {
-      const logs: string[] = [];
+      const logs: Array<string> = [];
       const original = console.error;
-      console.error = (...args: unknown[]) =>
+      console.error = (...args: Array<unknown>) =>
         logs.push(args.map(String).join(' '));
 
       try {
@@ -837,16 +837,19 @@ test.describe('StoryReporter', () => {
           output: { mode: 'aggregated' },
           markdown: { includeMetadata: false },
         });
+
         const meta: StoryMeta = {
           scenario: 'debug-off scenario',
           steps: [{ keyword: 'Given', text: 'something', docs: [] }],
         };
+
         const mockTestCase: MockTestCase = {
           annotations: [
             { type: 'story-meta', description: JSON.stringify(meta) },
           ],
           location: { file: 'test.spec.ts' },
         };
+
         reporter.onBegin({} as Parameters<typeof reporter.onBegin>[0]);
         reporter.onTestEnd(
           mockTestCase as unknown as Parameters<typeof reporter.onTestEnd>[0],
@@ -864,6 +867,7 @@ test.describe('StoryReporter', () => {
       const debugLogs = logs.filter((l) =>
         l.includes('[executable-stories-playwright][debug]'),
       );
+
       expect(debugLogs).toHaveLength(0);
     });
   });
@@ -1085,6 +1089,7 @@ test.describe('StoryReporter', () => {
 
       const ansiMessage =
         '[2mexpect([22m[31mreceived[39m[2m).[22mtoBe([32m"weather:Bristol"[39m)';
+
       const ansiStack = '    at [34m/runner/work/foo/spec.ts:533:26[39m';
 
       reporter.onBegin({} as Parameters<typeof reporter.onBegin>[0]);
@@ -1121,10 +1126,12 @@ test.describe('StoryReporter', () => {
         output: { mode: 'aggregated' },
         markdown: { includeMetadata: false, includeErrors: true },
       });
+
       const meta: StoryMeta = {
         scenario: 'failing assertion',
         steps: [{ keyword: 'Then', text: 'it fails', docs: [] }],
       };
+
       const trail = '\n\nStory steps:\n  ✗ Then it fails';
 
       reporter.onBegin({} as Parameters<typeof reporter.onBegin>[0]);
@@ -1167,11 +1174,13 @@ test.describe('StoryReporter', () => {
       const sourceDir = await fs.promises.mkdtemp(
         path.join(os.tmpdir(), 'es-attach-src-'),
       );
+
       const screenshotPath = path.join(sourceDir, 'small.png');
       const screenshotBytes = Buffer.from([0x89, 0x50, 0x4e, 0x47]);
       await fs.promises.writeFile(screenshotPath, screenshotBytes);
 
       const rawRunPath = path.join(TEMP_DIR, 'attach-inline.raw.json');
+
       const reporter = new StoryReporter({
         formats: [],
         outputDir: TEMP_DIR,
@@ -1181,6 +1190,7 @@ test.describe('StoryReporter', () => {
       });
 
       const meta = makeMeta('test with small screenshot');
+
       const mockTestCase: MockTestCase = {
         id: 'test-small-1',
         annotations: [
@@ -1223,6 +1233,7 @@ test.describe('StoryReporter', () => {
       const sourceDir = await fs.promises.mkdtemp(
         path.join(os.tmpdir(), 'es-attach-src-'),
       );
+
       const videoPath = path.join(sourceDir, 'video.webm');
       const videoBytes = Buffer.alloc(8 * 1024);
       videoBytes.write('WEBMHEAD', 0, 'ascii');
@@ -1230,6 +1241,7 @@ test.describe('StoryReporter', () => {
 
       const attachmentDir = path.join(TEMP_DIR, 'persisted-attachments');
       const rawRunPath = path.join(TEMP_DIR, 'attach-copy.raw.json');
+
       const reporter = new StoryReporter({
         formats: [],
         outputDir: TEMP_DIR,
@@ -1240,6 +1252,7 @@ test.describe('StoryReporter', () => {
       });
 
       const meta = makeMeta('test with large video');
+
       const mockTestCase: MockTestCase = {
         id: 'test-large-1',
         annotations: [
@@ -1279,6 +1292,7 @@ test.describe('StoryReporter', () => {
 
     test('preserves original path when source file is missing', async () => {
       const rawRunPath = path.join(TEMP_DIR, 'attach-missing.raw.json');
+
       const reporter = new StoryReporter({
         formats: [],
         outputDir: TEMP_DIR,
@@ -1288,6 +1302,7 @@ test.describe('StoryReporter', () => {
       });
 
       const meta = makeMeta('test with vanished video');
+
       const mockTestCase: MockTestCase = {
         id: 'test-missing-1',
         annotations: [
@@ -1323,10 +1338,12 @@ test.describe('StoryReporter', () => {
       const sourceDir = await fs.promises.mkdtemp(
         path.join(os.tmpdir(), 'es-attach-src-'),
       );
+
       const filePath = path.join(sourceDir, 'foo.png');
       await fs.promises.writeFile(filePath, Buffer.from([0x00, 0x01]));
 
       const rawRunPath = path.join(TEMP_DIR, 'attach-disabled.raw.json');
+
       const reporter = new StoryReporter({
         formats: [],
         outputDir: TEMP_DIR,
@@ -1337,6 +1354,7 @@ test.describe('StoryReporter', () => {
       });
 
       const meta = makeMeta('legacy disabled');
+
       const mockTestCase: MockTestCase = {
         id: 'test-disabled-1',
         annotations: [
@@ -1370,6 +1388,7 @@ test.describe('StoryReporter', () => {
 
     test('keeps inline body when attachment supplies bytes directly', async () => {
       const rawRunPath = path.join(TEMP_DIR, 'attach-body.raw.json');
+
       const reporter = new StoryReporter({
         formats: [],
         outputDir: TEMP_DIR,
@@ -1379,6 +1398,7 @@ test.describe('StoryReporter', () => {
       });
 
       const meta = makeMeta('inline body');
+
       const mockTestCase: MockTestCase = {
         id: 'test-body-1',
         annotations: [
@@ -1426,6 +1446,7 @@ test.describe('name-filtered runs', () => {
   /** Run the reporter once under the given config, return the raw run it wrote. */
   async function rawRunFor(config: unknown) {
     const rawRunPath = path.join(FILTER_DIR, 'raw-run.json');
+
     const reporter = new StoryReporter({
       formats: [],
       outputDir: FILTER_DIR,
@@ -1437,6 +1458,7 @@ test.describe('name-filtered runs', () => {
       scenario: 'refuses a negative amount',
       steps: [{ keyword: 'Given', text: 'an amount', docs: [] }],
     };
+
     const mockTestCase: MockTestCase = {
       annotations: [{ type: 'story-meta', description: JSON.stringify(meta) }],
       location: { file: 'pay.story.spec.ts', line: 1 },
@@ -1495,16 +1517,19 @@ test.describe('name-filtered runs', () => {
     // is the hook not running at all. Nothing was inspected, so nothing is
     // claimed, and consumers keep what this run did not report.
     const rawRunPath = path.join(FILTER_DIR, 'no-begin.json');
+
     const reporter = new StoryReporter({
       formats: [],
       outputDir: FILTER_DIR,
       outputName: 'out',
       rawRunPath,
     });
+
     const meta: StoryMeta = {
       scenario: 'refuses a negative amount',
       steps: [],
     };
+
     reporter.onTestEnd(
       {
         annotations: [
@@ -1523,6 +1548,7 @@ test.describe('name-filtered runs', () => {
     const run = JSON.parse(fs.readFileSync(rawRunPath, 'utf8')) as {
       runScope?: string;
     };
+
     expect(run.runScope).toBeUndefined();
   });
 });
@@ -1537,14 +1563,17 @@ test.describe('relative output paths', () => {
    */
   async function runWithRoots(
     options: Record<string, unknown>,
-    attachments: { name: string; contentType: string; path: string }[] = [],
-  ): Promise<{ cwdDir: string; rootDir: string; rawRun?: { testCases: { attachments: { path?: string }[] }[] } }> {
+    attachments: Array<{ name: string; contentType: string; path: string }> = [],
+  ): Promise<{ cwdDir: string; rootDir: string; rawRun?: { testCases: Array<{ attachments: Array<{ path?: string }> }> } }> {
     const cwdDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'es-cwd-'));
+
     const rootDir = await fs.promises.mkdtemp(
       path.join(os.tmpdir(), 'es-rootdir-'),
     );
+
     const originalCwd = process.cwd();
     process.chdir(cwdDir);
+
     try {
       const reporter = new StoryReporter({
         formats: [],
@@ -1558,6 +1587,7 @@ test.describe('relative output paths', () => {
         scenario: 'writes its outputs',
         steps: [{ keyword: 'Given', text: 'a run', docs: [] }],
       };
+
       const mockTestCase: MockTestCase = {
         id: 'test-roots-1',
         annotations: [
@@ -1580,10 +1610,13 @@ test.describe('relative output paths', () => {
     } finally {
       process.chdir(originalCwd);
     }
+
     const rawRunPath = options.rawRunPath as string | undefined;
+
     const rawRun = rawRunPath
       ? JSON.parse(await fs.promises.readFile(path.resolve(cwdDir, rawRunPath), 'utf8'))
       : undefined;
+
     return { cwdDir, rootDir, rawRun };
   }
 
@@ -1635,6 +1668,7 @@ test.describe('relative output paths', () => {
     const absoluteDir = await fs.promises.mkdtemp(
       path.join(os.tmpdir(), 'es-abs-'),
     );
+
     const absolutePath = path.join(absoluteDir, 'raw-run.json');
 
     await runWithRoots({ rawRunPath: absolutePath });
@@ -1644,7 +1678,7 @@ test.describe('relative output paths', () => {
 });
 
 test.describe("pageCreatedAt", () => {
-  const step = (category: string, title: string, start: number, duration: number, steps: unknown[] = []) =>
+  const step = (category: string, title: string, start: number, duration: number, steps: Array<unknown> = []) =>
     ({ category, title, startTime: new Date(start), duration, steps }) as unknown as TestStep;
 
   test("finds the page fixture's Create page step, nested under Before Hooks", () => {
@@ -1655,6 +1689,7 @@ test.describe("pageCreatedAt", () => {
       ]),
       step("pw:api", "Navigate", 320, 10),
     ];
+
     expect(pageCreatedAt(steps)).toBe(296);
   });
 
@@ -1664,9 +1699,10 @@ test.describe("pageCreatedAt", () => {
 });
 
 test.describe('OTel spans from annotations', () => {
-  async function spansFor(name: string, annotations: MockAnnotation[]) {
+  async function spansFor(name: string, annotations: Array<MockAnnotation>) {
     await fs.promises.mkdir(TEMP_DIR, { recursive: true });
     const rawRunPath = path.join(TEMP_DIR, `${name}.raw.json`);
+
     const reporter = new StoryReporter({
       formats: [],
       outputDir: TEMP_DIR,
@@ -1674,6 +1710,7 @@ test.describe('OTel spans from annotations', () => {
       output: { mode: 'aggregated' },
       rawRunPath,
     });
+
     const meta: StoryMeta = { scenario: name, steps: [] };
     reporter.onBegin({} as Parameters<typeof reporter.onBegin>[0]);
     reporter.onTestEnd(
@@ -1686,6 +1723,7 @@ test.describe('OTel spans from annotations', () => {
     );
     await reporter.onEnd({ status: 'passed' } as Parameters<typeof reporter.onEnd>[0]);
     const rawRun = JSON.parse(await fs.promises.readFile(rawRunPath, 'utf8'));
+
     return rawRun.testCases[0].story.otelSpans as Array<{ name: string }> | undefined;
   }
 
@@ -1695,6 +1733,7 @@ test.describe('OTel spans from annotations', () => {
     const spans = await spansFor('otel-fixture', [
       { type: 'otel-spans', description: JSON.stringify([span('e2e:checkout')]) },
     ]);
+
     expect(spans?.map((s) => s.name)).toEqual(['e2e:checkout']);
   });
 
@@ -1703,6 +1742,7 @@ test.describe('OTel spans from annotations', () => {
       { type: 'otel-spans', description: JSON.stringify([span('from-fixture')]) },
       { type: 'story-otel-spans', description: JSON.stringify([span('attached')]) },
     ]);
+
     expect(spans?.map((s) => s.name)).toEqual(['attached']);
   });
 });
@@ -1711,6 +1751,7 @@ test.describe('OTel trace id from fixture annotation', () => {
   test("takes the fixture's trace id when the story recorded none", async () => {
     await fs.promises.mkdir(TEMP_DIR, { recursive: true });
     const rawRunPath = path.join(TEMP_DIR, 'fixture-trace-id.raw.json');
+
     const reporter = new StoryReporter({
       formats: [],
       outputDir: TEMP_DIR,
@@ -1718,6 +1759,7 @@ test.describe('OTel trace id from fixture annotation', () => {
       output: { mode: 'aggregated' },
       rawRunPath,
     });
+
     const meta: StoryMeta = { scenario: 'fixture trace id', steps: [] };
     reporter.onBegin({} as Parameters<typeof reporter.onBegin>[0]);
     reporter.onTestEnd(
@@ -1741,6 +1783,7 @@ test.describe('OTel logs from fixture annotation', () => {
   test("reads the fixture's browser log records into the scenario", async () => {
     await fs.promises.mkdir(TEMP_DIR, { recursive: true });
     const rawRunPath = path.join(TEMP_DIR, 'fixture-logs.raw.json');
+
     const reporter = new StoryReporter({
       formats: [],
       outputDir: TEMP_DIR,
@@ -1748,11 +1791,14 @@ test.describe('OTel logs from fixture annotation', () => {
       output: { mode: 'aggregated' },
       rawRunPath,
     });
+
     const meta: StoryMeta = { scenario: 'fixture logs', steps: [] };
+
     const records = [
       { spanId: 'b'.repeat(16), timeMs: 1, severity: 'ERROR', body: 'Failed to load cart', attributes: {} },
       { severity: 'ERROR' },
     ];
+
     reporter.onBegin({} as Parameters<typeof reporter.onBegin>[0]);
     reporter.onTestEnd(
       {

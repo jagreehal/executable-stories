@@ -3,7 +3,7 @@ export const MARKER: string;
 export interface Shot {
   name: string;
   ok: boolean;
-  codes: string[];
+  codes: Array<string>;
   error: string | null;
   screenshot: string;
   compare?: {
@@ -14,9 +14,9 @@ export interface Shot {
 }
 
 export function buildComment(input: {
-  shots: Shot[];
-  affected: { name: string; reasons: { kind: string; detail: string }[] }[];
-  unmatched: string[];
+  shots: Array<Shot>;
+  affected: Array<{ name: string; reasons: Array<{ kind: string; detail: string }> }>;
+  unmatched: Array<string>;
   all: boolean;
   links: Record<string, string>;
   sha: string;

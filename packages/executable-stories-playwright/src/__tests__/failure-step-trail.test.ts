@@ -19,10 +19,15 @@ import {
 } from '../step-trail';
 
 const trails: Record<string, string> = {};
+
 test.afterEach(({}, testInfo) => {
   const meta = testInfo.annotations.find((a) => a.type === 'story-meta')?.description;
   const state = testInfo.annotations.find((a) => a.type === TRAIL_ANNOTATION)?.description;
-  if (!meta || !state) return;
+
+  if (!meta || !state) {
+    return;
+  }
+
   const steps = JSON.parse(meta).steps;
   trails[testInfo.title] = formatStepTrail(steps, JSON.parse(state) as TrailState, testInfo.errors.length);
 });

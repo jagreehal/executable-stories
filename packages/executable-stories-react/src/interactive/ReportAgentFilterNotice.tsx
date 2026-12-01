@@ -26,10 +26,19 @@ export function ReportAgentFilterNotice({
   onReset,
   onDismiss,
 }: ReportAgentFilterNoticeProps) {
-  const terms: string[] = [];
-  if (applied.search) terms.push(`matching “${applied.search}”`);
-  if (applied.status !== "all") terms.push(applied.status);
-  if (applied.tags.length > 0) terms.push(applied.tags.join(", "));
+  const terms: Array<string> = [];
+
+  if (applied.search) {
+    terms.push(`matching “${applied.search}”`);
+  }
+
+  if (applied.status !== "all") {
+    terms.push(applied.status);
+  }
+
+  if (applied.tags.length > 0) {
+    terms.push(applied.tags.join(", "));
+  }
 
   return (
     <div

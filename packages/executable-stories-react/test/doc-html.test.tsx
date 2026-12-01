@@ -68,6 +68,7 @@ describe("DocHtml auto-sizing", () => {
     const { container } = render(
       <DocHtml entry={{ ...base, content: "<p>tall</p>", height: 400 } as ReportDocHtml} />,
     );
+
     const iframe = container.querySelector("iframe")!;
     expect(iframe.style.height).toBe("400px");
 
@@ -88,6 +89,7 @@ describe("DocHtml auto-sizing", () => {
     const { container } = render(
       <DocHtml entry={{ ...base, content: "<p>x</p>", height: 400 } as ReportDocHtml} />,
     );
+
     const iframe = container.querySelector("iframe")!;
 
     fireEvent(window, new MessageEvent("message", { data: { __esHtmlHeight: 9000 } }));
@@ -99,6 +101,7 @@ describe("DocHtml auto-sizing", () => {
     const { container } = render(
       <DocHtml entry={{ ...base, content: "<p>x</p>" } as ReportDocHtml} />,
     );
+
     const iframe = container.querySelector("iframe")!;
 
     fireEvent(
@@ -116,6 +119,7 @@ describe("DocHtml auto-sizing", () => {
     const { container } = render(
       <DocHtml entry={{ ...base, content: "<p>x</p>", height: 400 } as ReportDocHtml} />,
     );
+
     const iframe = container.querySelector("iframe")!;
 
     for (const bad of [0, -1, Number.NaN, Number.POSITIVE_INFINITY, "800", null]) {

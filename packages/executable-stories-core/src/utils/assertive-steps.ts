@@ -17,10 +17,11 @@ import type { StoryStep } from '../types/story.js';
  * not that the claim holds.
  */
 export function assertiveSteps<T extends Pick<StoryStep, 'keyword'>>(
-  steps: readonly T[],
-): T[] {
+  steps: ReadonlyArray<T>,
+): Array<T> {
   let primary: StoryStep['keyword'] = 'Given';
-  const assertive: T[] = [];
+  const assertive: Array<T> = [];
+
   for (const step of steps) {
     if (
       step.keyword === 'Given' ||
@@ -29,8 +30,12 @@ export function assertiveSteps<T extends Pick<StoryStep, 'keyword'>>(
     ) {
       primary = step.keyword;
     }
-    if (primary === 'Then') assertive.push(step);
+
+    if (primary === 'Then') {
+      assertive.push(step);
+    }
   }
+
   return assertive;
 }
 
@@ -48,11 +53,15 @@ export function assertiveSteps<T extends Pick<StoryStep, 'keyword'>>(
  */
 export function assertionState<
   T extends Pick<StoryStep, 'keyword' | 'assertions'>,
->(steps: readonly T[]): 'asserted' | 'unasserted' | 'unobserved' {
+>(steps: ReadonlyArray<T>): 'asserted' | 'unasserted' | 'unobserved' {
   const observed = assertiveSteps(steps).filter(
     (step) => typeof step.assertions === 'number',
   );
-  if (observed.length === 0) return 'unobserved';
+
+  if (observed.length === 0) {
+    return 'unobserved';
+  }
+
   return observed.some((step) => (step.assertions ?? 0) > 0)
     ? 'asserted'
     : 'unasserted';

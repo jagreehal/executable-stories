@@ -7,6 +7,7 @@ const meta: Meta<typeof ReportFeatureIntro> = {
   title: 'Report/FeatureIntro',
   component: ReportFeatureIntro,
 };
+
 export default meta;
 
 type Story = StoryObj<typeof ReportFeatureIntro>;
@@ -35,11 +36,13 @@ export const NarrativeAndGlossary: Story = {
     await expect(
       canvas.getByText('A new authorization attempt.'),
     ).toBeVisible();
+
     // Terms of different lengths must not push their definitions out of line:
     // every definition starts at the same x.
     const lefts = canvas
       .getAllByRole('definition')
       .map((dd) => dd.getBoundingClientRect().left);
+
     expect(new Set(lefts).size).toBe(1);
   },
 };

@@ -84,14 +84,14 @@ export interface ReportDocNote {
   kind: 'note';
   text: string;
   phase: DocPhase;
-  children?: ReportDocEntry[];
+  children?: Array<ReportDocEntry>;
 }
 
 export interface ReportDocTag {
   kind: 'tag';
-  names: string[];
+  names: Array<string>;
   phase: DocPhase;
-  children?: ReportDocEntry[];
+  children?: Array<ReportDocEntry>;
 }
 
 export interface ReportDocKv {
@@ -99,7 +99,7 @@ export interface ReportDocKv {
   label: string;
   value: unknown;
   phase: DocPhase;
-  children?: ReportDocEntry[];
+  children?: Array<ReportDocEntry>;
 }
 
 export interface ReportDocCode {
@@ -108,16 +108,16 @@ export interface ReportDocCode {
   content: string;
   lang?: string;
   phase: DocPhase;
-  children?: ReportDocEntry[];
+  children?: Array<ReportDocEntry>;
 }
 
 export interface ReportDocTable {
   kind: 'table';
   label: string;
-  columns: string[];
-  rows: string[][];
+  columns: Array<string>;
+  rows: Array<Array<string>>;
   phase: DocPhase;
-  children?: ReportDocEntry[];
+  children?: Array<ReportDocEntry>;
 }
 
 export interface ReportDocLink {
@@ -125,7 +125,7 @@ export interface ReportDocLink {
   label: string;
   url: string;
   phase: DocPhase;
-  children?: ReportDocEntry[];
+  children?: Array<ReportDocEntry>;
 }
 
 export interface ReportDocSection {
@@ -133,7 +133,7 @@ export interface ReportDocSection {
   title: string;
   markdown: string;
   phase: DocPhase;
-  children?: ReportDocEntry[];
+  children?: Array<ReportDocEntry>;
 }
 
 export interface ReportDocMermaid {
@@ -141,7 +141,7 @@ export interface ReportDocMermaid {
   code: string;
   title?: string;
   phase: DocPhase;
-  children?: ReportDocEntry[];
+  children?: Array<ReportDocEntry>;
 }
 
 export interface ReportDocScreenshot {
@@ -151,7 +151,7 @@ export interface ReportDocScreenshot {
   /** The page's accessibility snapshot when the screenshot was taken (`story.screenshot({ aria: true })`). */
   aria?: string;
   phase: DocPhase;
-  children?: ReportDocEntry[];
+  children?: Array<ReportDocEntry>;
 }
 
 export interface ReportDocVideo {
@@ -160,7 +160,7 @@ export interface ReportDocVideo {
   caption?: string;
   poster?: string;
   phase: DocPhase;
-  children?: ReportDocEntry[];
+  children?: Array<ReportDocEntry>;
 }
 
 export interface ReportDocHtml {
@@ -175,7 +175,7 @@ export interface ReportDocHtml {
   /** Iframe height: number → px, string passed through (e.g. "60vh"). Default 400px. */
   height?: number | string;
   phase: DocPhase;
-  children?: ReportDocEntry[];
+  children?: Array<ReportDocEntry>;
 }
 
 export interface ReportDocState {
@@ -185,7 +185,7 @@ export interface ReportDocState {
   /** JSON-serializable snapshot of the state at this step. */
   value: unknown;
   phase: DocPhase;
-  children?: ReportDocEntry[];
+  children?: Array<ReportDocEntry>;
 }
 
 export interface ReportDocCustom {
@@ -193,7 +193,7 @@ export interface ReportDocCustom {
   type: string;
   data: unknown;
   phase: DocPhase;
-  children?: ReportDocEntry[];
+  children?: Array<ReportDocEntry>;
 }
 
 export interface ReportStep {
@@ -216,7 +216,7 @@ export interface ReportStep {
   /** Serialized actual (observed) value of the failed assertion, when the host reports one. */
   actual?: string;
   mode?: StepMode;
-  docEntries: ReportDocEntry[];
+  docEntries: Array<ReportDocEntry>;
 }
 
 export interface ReportScenario {
@@ -232,27 +232,27 @@ export interface ReportScenario {
   durationMs: number;
   /** When the scenario started (epoch ms), when the adapter records it. */
   startedAtMs?: number;
-  tags: string[];
-  tickets?: ReportTicket[];
+  tags: Array<string>;
+  tickets?: Array<ReportTicket>;
   /** Product-code paths/globs this scenario exercises (project-root-relative). */
-  covers?: string[];
+  covers?: Array<string>;
   sourceLine?: number;
   errorMessage?: string;
   errorStack?: string;
   retry: number;
   retries: number;
-  docEntries: ReportDocEntry[];
-  steps: ReportStep[];
-  attachments: ReportAttachment[];
+  docEntries: Array<ReportDocEntry>;
+  steps: Array<ReportStep>;
+  attachments: Array<ReportAttachment>;
   /**
    * The OTel trace the scenario ran in, when the adapter saw one. Spans other
    * processes exported under it live in the collector that received them.
    */
   traceId?: string;
   /** OTel spans for the trace waterfall (carried through from the run). */
-  otelSpans?: OtelSpan[];
+  otelSpans?: Array<OtelSpan>;
   /** OTel logs from the scenario's trace, shown under the span that wrote them. */
-  otelLogs?: OtelLog[];
+  otelLogs?: Array<OtelLog>;
   /**
    * When this scenario last actually ran (epoch ms), and the commit it ran on.
    * Present when the report was assembled from accumulated runs, where the
@@ -273,7 +273,7 @@ export interface ReportFeature {
   title: string;
   sourceFile: string;
   summary: ReportSummary;
-  scenarios: ReportScenario[];
+  scenarios: Array<ReportScenario>;
   /**
    * How the feature was declared. Absent when the title was derived from the
    * file name, which is what happens with no `story.feature(...)` call.
@@ -282,7 +282,7 @@ export interface ReportFeature {
   /** Markdown explaining why the feature exists and who it serves. */
   narrative?: string;
   /** Terms this feature defines. */
-  glossary?: ReportGlossaryTerm[];
+  glossary?: Array<ReportGlossaryTerm>;
 }
 
 export interface StoryReport {
@@ -297,7 +297,7 @@ export interface StoryReport {
   ci?: ReportCIInfo;
   coverage?: ReportCoverageSummary;
   summary: ReportSummary;
-  features: ReportFeature[];
+  features: Array<ReportFeature>;
 }
 
 export const STORY_REPORT_SCHEMA_VERSION: StoryReportSchemaVersion = '1.0';

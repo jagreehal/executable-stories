@@ -37,6 +37,7 @@ function makeRun(stepText: string, scenarioTitle = "Expired session redirects to
       { index: 1, stepId: "s1", status: "passed", durationMs: 1 },
     ],
   });
+
   return stubs.testRunResult({ testCases: [testCase] });
 }
 
@@ -96,6 +97,7 @@ describe("explainer golden path", () => {
       explainerMarkdown({ id: scenario.id, title: scenario.title, hash }),
       "utf8",
     );
+
     return { id: scenario.id, hash };
   }
 
@@ -202,11 +204,13 @@ describe("explainer-v1 schema ↔ core coercion sync", () => {
     // and core's coercion (light, Astro banner). This pin keeps their idea of
     // a valid hash identical so CI and the docs site never disagree about the
     // same file.
-    // eslint-disable-next-line no-restricted-syntax -- loaded here so the test reads top-to-bottom next to the schema it compares against
+    // oxlint-disable-next-line stories/no-dynamic-import -- loaded here so the test reads top-to-bottom next to the schema it compares against
     const { SCENARIO_HASH_PATTERN } = await import("executable-stories-core/explainer");
+
     const schema = JSON.parse(
       fs.readFileSync(path.resolve(__dirname, "../schemas/explainer-v1.json"), "utf8"),
     );
+
     const schemaPattern = schema.properties.scenarios.items.properties.hash.pattern;
     expect(new RegExp(schemaPattern).source).toBe(SCENARIO_HASH_PATTERN.source);
   });
@@ -222,6 +226,7 @@ describe("parseExplainerDoc", () => {
     const result = parseExplainerDoc(
       `---\nexplainer:\n  version: 2\n  scenarios:\n    - id: s1\n---\n`,
     );
+
     expect(result?.explainer).toBeUndefined();
     expect(result?.errors.join("\n")).toContain("version");
   });

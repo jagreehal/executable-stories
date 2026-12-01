@@ -27,10 +27,10 @@ export interface TraceabilityRequirement {
     status: TestStatus;
     sourceFile: string;
     sourceLine: number;
-    covers: string[];
+    covers: Array<string>;
   }>;
   /** Union of every covered path across this requirement's scenarios. */
-  covers: string[];
+  covers: Array<string>;
 }
 
 export interface TraceabilityMatrix {
@@ -49,7 +49,7 @@ export interface TraceabilityMatrix {
     scenarios: number;
     untracedScenarios: number;
   };
-  requirements: TraceabilityRequirement[];
+  requirements: Array<TraceabilityRequirement>;
   /** Scenarios with no ticket — behavior verified but not linked to a requirement. */
   untraced: Array<{
     id: string;
@@ -63,14 +63,21 @@ export interface TraceabilityMatrix {
 export class TraceabilityMatrixFormatter {
   format(run: TestRunResult): string {
     const matrix = toTraceabilityMatrix(run);
-    const lines: string[] = [];
+    const lines: Array<string> = [];
 
     lines.push("# Traceability Matrix");
     lines.push("");
     lines.push(`Generated: ${matrix.generatedAt}`);
     lines.push(`Run: ${matrix.run.startedAt} to ${matrix.run.finishedAt}`);
-    if (matrix.run.branch) lines.push(`Branch: ${matrix.run.branch}`);
-    if (matrix.run.gitSha) lines.push(`Commit: ${matrix.run.gitSha}`);
+
+    if (matrix.run.branch) {
+      lines.push(`Branch: ${matrix.run.branch}`);
+    }
+
+    if (matrix.run.gitSha) {
+      lines.push(`Commit: ${matrix.run.gitSha}`);
+    }
+
     lines.push("");
     lines.push("| Requirements | Verified | Failing | Scenarios | Untraced |");
     lines.push("| ---: | ---: | ---: | ---: | ---: |");
@@ -84,17 +91,21 @@ export class TraceabilityMatrixFormatter {
       lines.push(`## ${heading}`);
       lines.push("");
       lines.push(`Status: ${renderRequirementStatus(req.status)}`);
+
       if (req.covers.length > 0) {
         lines.push(`Covers: ${req.covers.map((path) => `\`${path}\``).join(", ")}`);
       }
+
       lines.push("");
       lines.push("| Status | Scenario | Source | Covers |");
       lines.push("| --- | --- | --- | --- |");
+
       for (const scenario of req.scenarios) {
         const source = `${scenario.sourceFile}:${scenario.sourceLine}`;
         const covers = scenario.covers.length > 0 ? scenario.covers.map((path) => `\`${path}\``).join(", ") : "";
         lines.push(`| ${scenario.status} | ${escapePipe(scenario.title)} | \`${source}\` | ${covers} |`);
       }
+
       lines.push("");
     }
 
@@ -105,10 +116,12 @@ export class TraceabilityMatrixFormatter {
       lines.push("");
       lines.push("| Status | Scenario | Source |");
       lines.push("| --- | --- | --- |");
+
       for (const scenario of matrix.untraced) {
         const source = `${scenario.sourceFile}:${scenario.sourceLine}`;
         lines.push(`| ${scenario.status} | ${escapePipe(scenario.title)} | \`${source}\` |`);
       }
+
       lines.push("");
     }
 
@@ -131,14 +144,20 @@ export class TraceabilityCsvFormatter {
     // keep the WEAKEST grade — an audit column must never overstate.
     const RANK: Record<EvidenceStrength, number> = { none: 0, weak: 1, moderate: 2, strong: 3 };
     const gradeById = new Map<string, EvidenceStrength>();
+
     for (const tc of run.testCases) {
       const strength = gradeEvidence(tc, deriveAudience(tc.sourceFile, tc.tags)).strength;
       const prior = gradeById.get(tc.id);
-      if (prior === undefined || RANK[strength] < RANK[prior]) gradeById.set(tc.id, strength);
+
+      if (prior === undefined || RANK[strength] < RANK[prior]) {
+        gradeById.set(tc.id, strength);
+      }
     }
-    const rows: string[][] = [
+
+    const rows: Array<Array<string>> = [
       ["ticket", "ticket_url", "requirement_status", "scenario_id", "scenario_title", "scenario_status", "evidence_grade", "source", "covers"],
     ];
+
     for (const req of matrix.requirements) {
       for (const s of req.scenarios) {
         rows.push([
@@ -154,9 +173,11 @@ export class TraceabilityCsvFormatter {
         ]);
       }
     }
+
     for (const s of matrix.untraced) {
       rows.push(["", "", "untraced", s.id, s.title, s.status, gradeById.get(s.id) ?? "", `${s.sourceFile}:${s.sourceLine}`, ""]);
     }
+
     return rows.map((row) => row.map(csvCell).join(",")).join("\r\n");
   }
 }
@@ -171,17 +192,19 @@ export class TraceabilityCsvFormatter {
  */
 function csvCell(value: string): string {
   const guarded = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+
   return /[",\r\n]/.test(guarded) ? `"${guarded.replace(/"/g, '""')}"` : guarded;
 }
 
 export function toTraceabilityMatrix(run: TestRunResult): TraceabilityMatrix {
   const sorted = [...run.testCases].sort((a, b) => a.id.localeCompare(b.id));
 
-  const byTicket = new Map<string, { url?: string; cases: TestCaseResult[] }>();
+  const byTicket = new Map<string, { url?: string; cases: Array<TestCaseResult> }>();
   const untraced: TraceabilityMatrix["untraced"] = [];
 
   for (const tc of sorted) {
     const tickets = tc.story.tickets ?? [];
+
     if (tickets.length === 0) {
       untraced.push({
         id: tc.id,
@@ -192,15 +215,20 @@ export function toTraceabilityMatrix(run: TestRunResult): TraceabilityMatrix {
       });
       continue;
     }
+
     for (const ticket of tickets) {
       const entry = byTicket.get(ticket.id) ?? { url: ticket.url, cases: [] };
-      if (!entry.url && ticket.url) entry.url = ticket.url;
+
+      if (!entry.url && ticket.url) {
+        entry.url = ticket.url;
+      }
+
       entry.cases.push(tc);
       byTicket.set(ticket.id, entry);
     }
   }
 
-  const requirements: TraceabilityRequirement[] = [...byTicket.entries()]
+  const requirements: Array<TraceabilityRequirement> = [...byTicket.entries()]
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([ticket, entry]) => {
       const scenarios = entry.cases.map((tc) => ({
@@ -211,7 +239,9 @@ export function toTraceabilityMatrix(run: TestRunResult): TraceabilityMatrix {
         sourceLine: tc.sourceLine,
         covers: tc.story.covers ?? [],
       }));
+
       const covers = [...new Set(scenarios.flatMap((s) => s.covers))].sort();
+
       return { ticket, url: entry.url, status: requirementStatus(entry.cases), scenarios, covers };
     });
 
@@ -236,9 +266,15 @@ export function toTraceabilityMatrix(run: TestRunResult): TraceabilityMatrix {
   };
 }
 
-function requirementStatus(cases: TestCaseResult[]): TraceabilityRequirement["status"] {
-  if (cases.some((tc) => tc.status === "failed")) return "failing";
-  if (cases.some((tc) => tc.status === "passed")) return "verified";
+function requirementStatus(cases: Array<TestCaseResult>): TraceabilityRequirement["status"] {
+  if (cases.some((tc) => tc.status === "failed")) {
+    return "failing";
+  }
+
+  if (cases.some((tc) => tc.status === "passed")) {
+    return "verified";
+  }
+
   return "incomplete";
 }
 

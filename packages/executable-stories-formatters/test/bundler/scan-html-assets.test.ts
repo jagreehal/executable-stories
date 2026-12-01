@@ -61,6 +61,7 @@ describe("scanHtmlAssets", () => {
       <img src="../screenshots/step-1.png" />
       <img src="../screenshots/step-1.png" />
     `;
+
     const refs = scanHtmlAssets(html);
     expect(refs).toEqual(["../screenshots/step-1.png"]);
   });
@@ -71,6 +72,7 @@ describe("scanHtmlAssets", () => {
       <img src="../screenshots/step-1.png" class="doc-screenshot-img" />
       <a class="attachment" href="../test-results/checkout/video.webm">video</a>
     `;
+
     const refs = scanHtmlAssets(html);
     expect(refs).toHaveLength(3);
     expect(refs).toContain("../test-results/login/video.webm");
@@ -96,6 +98,7 @@ describe("scanHtmlAssets", () => {
         <a href="../docs/runbook.md" target="_blank" rel="noopener noreferrer">Runbook</a>
       </div>
     `;
+
     const refs = scanHtmlAssets(html);
     expect(refs).toEqual([]);
   });
@@ -106,6 +109,7 @@ describe("scanHtmlAssets", () => {
       <a class="attachment" href="../test-results/trace.zip">trace</a>
       <a href="../docs/readme.md">Readme</a>
     `;
+
     const refs = scanHtmlAssets(html);
     expect(refs).toEqual(["../test-results/trace.zip"]);
   });
@@ -118,6 +122,7 @@ describe("scanHtmlAssets", () => {
       <script>var t='<video src="${"${e}"}"></video>'; createElement('img',{src:'fake.png'});</script>
       <style>.x{background:url(also-fake.png)}</style>
     `;
+
     const refs = scanHtmlAssets(html);
     expect(refs).toEqual(["assets/real.png"]);
   });

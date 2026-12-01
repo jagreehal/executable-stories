@@ -34,8 +34,8 @@ export interface PlaywrightAttachment {
 export interface PlaywrightTestResult {
   status: PlaywrightStatus;
   duration: number;
-  errors: PlaywrightError[];
-  attachments: PlaywrightAttachment[];
+  errors: Array<PlaywrightError>;
+  attachments: Array<PlaywrightAttachment>;
   retry: number;
   /** Optional step events if caller captures Playwright step timing. */
   stepEvents?: Array<{
@@ -64,8 +64,8 @@ export interface PlaywrightLocation {
 /** Playwright test case shape (minimal) */
 export interface PlaywrightTestCase {
   title: string;
-  titlePath: () => string[];
-  annotations: PlaywrightAnnotation[];
+  titlePath: () => Array<string>;
+  annotations: Array<PlaywrightAnnotation>;
   location: PlaywrightLocation;
   retries: number;
 }
@@ -115,19 +115,24 @@ export function adaptPlaywrightRun(
   testResults: Array<[PlaywrightTestCase, PlaywrightTestResult]>,
   options: PlaywrightAdapterOptions = {}
 ): RawRun {
-  const testCases: RawTestCase[] = [];
+  const testCases: Array<RawTestCase> = [];
   const featuresByFile = new Map<string, RawFeature>();
   const projectRoot = options.projectRoot ?? process.cwd();
 
   for (const [test, result] of testResults) {
     // Find story-meta annotation
     const storyAnnotation = test.annotations.find((a) => a.type === "story-meta");
-    if (!storyAnnotation?.description) continue;
+
+    if (!storyAnnotation?.description) {
+      continue;
+    }
 
     const featureAnnotation = test.annotations.find((a) => a.type === "story-feature");
+
     if (featureAnnotation?.description && !featuresByFile.has(test.location.file)) {
       try {
         const declared = JSON.parse(featureAnnotation.description) as RawFeature;
+
         if (declared?.title) {
           featuresByFile.set(test.location.file, { ...declared, sourceFile: test.location.file });
         }
@@ -137,13 +142,16 @@ export function adaptPlaywrightRun(
     }
 
     let story: StoryMeta;
+
     try {
       story = JSON.parse(storyAnnotation.description);
     } catch {
       continue; // Skip if annotation is not valid JSON
     }
 
-    if (!story?.scenario || !Array.isArray(story.steps)) continue;
+    if (!story?.scenario || !Array.isArray(story.steps)) {
+      continue;
+    }
 
     // Convert attachments
     const attachments = convertAttachments(result.attachments);
@@ -210,8 +218,8 @@ export function adaptPlaywrightRun(
  * Convert Playwright attachments to raw attachments.
  */
 function convertAttachments(
-  attachments: PlaywrightAttachment[]
-): RawAttachment[] {
+  attachments: Array<PlaywrightAttachment>
+): Array<RawAttachment> {
   return attachments.map((att) => ({
     name: att.name,
     mediaType: att.contentType,

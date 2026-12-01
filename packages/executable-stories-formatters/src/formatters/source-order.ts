@@ -14,12 +14,18 @@ import type { TestCaseResult } from "executable-stories-core";
  * caller sorts across files.
  */
 export function bySourcePosition(a: TestCaseResult, b: TestCaseResult): number {
-  if (a.sourceLine !== b.sourceLine) return a.sourceLine - b.sourceLine;
-  if (a.sourceFile !== b.sourceFile) return a.sourceFile < b.sourceFile ? -1 : 1;
+  if (a.sourceLine !== b.sourceLine) {
+    return a.sourceLine - b.sourceLine;
+  }
+
+  if (a.sourceFile !== b.sourceFile) {
+    return a.sourceFile < b.sourceFile ? -1 : 1;
+  }
+
   return (a.story.sourceOrder ?? 0) - (b.story.sourceOrder ?? 0);
 }
 
 /** Earliest source line in a group, for ordering the groups themselves. */
-export function earliestSourceLine(cases: TestCaseResult[]): number {
+export function earliestSourceLine(cases: Array<TestCaseResult>): number {
   return Math.min(...cases.map((c) => c.sourceLine));
 }

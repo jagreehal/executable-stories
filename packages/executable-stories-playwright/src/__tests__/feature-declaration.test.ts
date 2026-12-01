@@ -23,6 +23,7 @@ function declaredFeatureOf(testInfo: {
   annotations: Array<{ type: string; description?: string }>;
 }): { title?: string } | undefined {
   const annotation = testInfo.annotations.find((a) => a.type === "story-feature");
+
   return annotation?.description ? JSON.parse(annotation.description) : undefined;
 }
 

@@ -11,8 +11,11 @@ import StoryReporter from "../reporter";
 const testOutputDir = path.join(tmpdir(), `jest-reporter-test-${Date.now()}`);
 const workerDir = path.join(testOutputDir, "worker-0");
 
-function writeStoryReport(testFilePath: string, scenarios: unknown[]): void {
-  if (!fs.existsSync(workerDir)) fs.mkdirSync(workerDir, { recursive: true });
+function writeStoryReport(testFilePath: string, scenarios: Array<unknown>): void {
+  if (!fs.existsSync(workerDir)) {
+    fs.mkdirSync(workerDir, { recursive: true });
+  }
+
   const hash = "a1b2c3d4e5f6";
   const baseName = path.basename(testFilePath) || "unknown";
   const outFile = path.join(workerDir, `${baseName}.${hash}.json`);
@@ -22,13 +25,13 @@ function writeStoryReport(testFilePath: string, scenarios: unknown[]): void {
 type JestTestResultItem = {
   fullName: string;
   status: "passed" | "failed" | "pending" | "todo";
-  failureMessages?: string[];
+  failureMessages?: Array<string>;
 };
 
 function mockJestResults(
   testFilePath: string,
-  tests: JestTestResultItem[]
-): { testResults: Array<{ testFilePath: string; testResults: JestTestResultItem[] }> } {
+  tests: Array<JestTestResultItem>
+): { testResults: Array<{ testFilePath: string; testResults: Array<JestTestResultItem> }> } {
   return {
     testResults: [
       {
@@ -46,7 +49,10 @@ function mockJestResults(
 describe("StoryReporter (unit)", () => {
   beforeAll(() => {
     process.env.JEST_STORY_DOCS_DIR = testOutputDir;
-    if (!fs.existsSync(workerDir)) fs.mkdirSync(workerDir, { recursive: true });
+
+    if (!fs.existsSync(workerDir)) {
+      fs.mkdirSync(workerDir, { recursive: true });
+    }
   });
 
   afterAll(() => {
@@ -69,6 +75,7 @@ describe("StoryReporter (unit)", () => {
       outputName: "custom-output",
       output: { mode: "aggregated" },
     });
+
     reporter.onRunStart();
     writeStoryReport("/fake/path/test.story.test.ts", [
       {
@@ -97,6 +104,7 @@ describe("StoryReporter (unit)", () => {
       output: { mode: "aggregated" },
       markdown: { includeStatusIcons: false },
     });
+
     reporter.onRunStart();
     writeStoryReport("/fake/path/a.story.test.ts", [
       { scenario: "no icon scenario", steps: [], suitePath: [] },
@@ -119,6 +127,7 @@ describe("StoryReporter (unit)", () => {
       output: { mode: "aggregated" },
       markdown: { includeErrors: true },
     });
+
     reporter.onRunStart();
     writeStoryReport("/fake/path/fail.story.test.ts", [
       {
@@ -158,6 +167,7 @@ describe("StoryReporter (unit)", () => {
       output: { mode: "aggregated" },
       markdown: { includeErrors: true },
     });
+
     reporter.onRunStart();
     writeStoryReport("/fake/path/compare.story.test.ts", [
       {
@@ -194,6 +204,7 @@ describe("StoryReporter (unit)", () => {
       output: { mode: "aggregated" },
       markdown: { includeErrors: false },
     });
+
     reporter.onRunStart();
     writeStoryReport("/fake/path/fail2.story.test.ts", [
       { scenario: "failing too", steps: [], suitePath: [] },
@@ -222,6 +233,7 @@ describe("StoryReporter (unit)", () => {
       output: { mode: "aggregated" },
       markdown: { sortScenarios: "source" },
     });
+
     reporter.onRunStart();
     writeStoryReport("/fake/path/sort.story.test.ts", [
       { scenario: "Second", steps: [], suitePath: [], sourceOrder: 1 },
@@ -251,6 +263,7 @@ describe("StoryReporter (unit)", () => {
       output: { mode: "aggregated" },
       markdown: { sortScenarios: "alpha" },
     });
+
     reporter.onRunStart();
     writeStoryReport("/fake/path/alpha.story.test.ts", [
       { scenario: "Zebra", steps: [], suitePath: [], sourceOrder: 0 },
@@ -278,6 +291,7 @@ describe("StoryReporter (unit)", () => {
       output: { mode: "aggregated" },
       markdown: { suiteSeparator: " :: " },
     });
+
     reporter.onRunStart();
     writeStoryReport("/fake/path/suite.story.test.ts", [
       {
@@ -304,6 +318,7 @@ describe("StoryReporter (unit)", () => {
       outputName: "empty-run",
       output: { mode: "aggregated" },
     });
+
     reporter.onRunStart();
     await reporter.onRunComplete(new Set(), { testResults: [] });
     // No scenarios means no file written (reporter returns early)
@@ -315,6 +330,7 @@ describe("StoryReporter (unit)", () => {
   // scenario for those, in files that contain story tests.
   it("emits bodyless it.todo tests as planned scenarios with raw status todo", async () => {
     const rawRunPath = path.join(testOutputDir, "planned-raw.json");
+
     const reporter = new StoryReporter(undefined, {
       formats: ["markdown"],
       outputDir: testOutputDir,
@@ -322,6 +338,7 @@ describe("StoryReporter (unit)", () => {
       output: { mode: "aggregated" },
       rawRunPath,
     });
+
     reporter.onRunStart();
     writeStoryReport("/fake/path/checkout.story.test.ts", [
       { scenario: "checkout works", steps: [{ keyword: "Given", text: "a cart" }], suitePath: [] },
@@ -348,6 +365,7 @@ describe("StoryReporter (unit)", () => {
 
   it("ignores todos in files without story reports", async () => {
     const rawRunPath = path.join(testOutputDir, "planned-none.json");
+
     const reporter = new StoryReporter(undefined, {
       formats: ["markdown"],
       outputDir: testOutputDir,
@@ -355,6 +373,7 @@ describe("StoryReporter (unit)", () => {
       output: { mode: "aggregated" },
       rawRunPath,
     });
+
     reporter.onRunStart();
     writeStoryReport("/fake/path/checkout.story.test.ts", [
       { scenario: "checkout works", steps: [], suitePath: [] },
@@ -379,12 +398,14 @@ describe("StoryReporter (unit)", () => {
     /** Run the reporter once with the given Jest global config, return the raw run. */
     async function rawRunFor(globalConfig: unknown) {
       const rawRunPath = path.join(testOutputDir, "raw-run.json");
+
       const reporter = new StoryReporter(globalConfig, {
         formats: [],
         outputDir: testOutputDir,
         outputName: "out",
         rawRunPath,
       });
+
       reporter.onRunStart();
       writeStoryReport("/fake/path/pay.story.test.ts", [
         { scenario: "refuses a negative amount", steps: [], suitePath: [] },
@@ -395,6 +416,7 @@ describe("StoryReporter (unit)", () => {
           { fullName: "refuses a negative amount", status: "passed" },
         ])
       );
+
       return JSON.parse(fs.readFileSync(rawRunPath, "utf-8")) as { runScope?: string };
     }
 

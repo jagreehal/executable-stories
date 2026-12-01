@@ -20,11 +20,12 @@ const cliSource = fs.readFileSync(
 );
 
 /** The flag names in the parseArgs options table. */
-function declaredFlags(source: string): string[] {
+function declaredFlags(source: string): Array<string> {
   const start = source.indexOf("const CLI_OPTIONS = {");
   const end = source.indexOf("} as const satisfies", start);
   expect(start, "CLI_OPTIONS table not found; this test needs updating").toBeGreaterThan(-1);
   const table = source.slice(start, end);
+
   return [...table.matchAll(/^\s*'?([a-z0-9-]+)'?:\s*\{\s*type:/gm)].map((m) => m[1]!);
 }
 
@@ -36,6 +37,7 @@ describe("CLI flags", () => {
         !cliSource.includes(`values["${flag}"]`) &&
         !cliSource.includes(`values.${flag}`),
     );
+
     expect(unread).toEqual([]);
   });
 

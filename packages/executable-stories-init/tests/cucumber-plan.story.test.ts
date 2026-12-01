@@ -16,6 +16,7 @@ describe('planCucumberMigration', () => {
     );
 
     story.given('a repo with two feature files in different directories');
+
     const fx = await makeFixture({
       'package.json': JSON.stringify({ name: 'demo' }),
       'features/cart.feature': 'Feature: Cart\n  Scenario: One\n    Given a thing\n',
@@ -44,6 +45,7 @@ describe('planCucumberMigration', () => {
     story.init(task, { tags: ['cucumber-migration'] });
 
     story.given('a feature holding a plain scenario and a two-row outline');
+
     const fx = await makeFixture({
       'package.json': JSON.stringify({ name: 'demo' }),
       'features/cart.feature': [
@@ -79,6 +81,7 @@ describe('planCucumberMigration', () => {
     );
 
     story.given('a repo whose node_modules contains a feature file');
+
     const fx = await makeFixture({
       'package.json': JSON.stringify({ name: 'demo' }),
       'features/mine.feature': 'Feature: Mine\n  Scenario: One\n    Given a thing\n',
@@ -105,6 +108,7 @@ describe('planCucumberMigration', () => {
     );
 
     story.given('a repo with one valid feature and one broken one');
+
     const fx = await makeFixture({
       'package.json': JSON.stringify({ name: 'demo' }),
       'features/good.feature': 'Feature: Good\n  Scenario: One\n    Given a thing\n',

@@ -42,7 +42,11 @@ const FRAME_GLYPH_COLOR: Record<string, string> = {
  */
 export function ReportStoryboard({ scenario }: ReportStoryboardProps) {
   const frames = extractStoryboardFrames(scenario);
-  if (frames.length < 2) return null;
+
+  if (frames.length < 2) {
+    return null;
+  }
+
   return (
     <section data-slot="storyboard" aria-label="Storyboard" className="mb-3">
       <h4 className="mb-1.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
@@ -60,6 +64,7 @@ export function ReportStoryboard({ scenario }: ReportStoryboardProps) {
 function StoryboardFrameItem({ frame }: { frame: StoryboardFrame }) {
   const label = `${frame.keyword} ${frame.text}`;
   const hasStates = frame.states.length > 0;
+
   const caption = (
     <p className="mt-1 flex items-baseline gap-1.5 text-[0.6875rem] leading-snug">
       <span aria-hidden className={cn("shrink-0", FRAME_GLYPH_COLOR[frame.status])}>
@@ -71,6 +76,7 @@ function StoryboardFrameItem({ frame }: { frame: StoryboardFrame }) {
       </span>
     </p>
   );
+
   return (
     // State cards need room for diff rows; screenshot-only frames keep the
     // original narrow film-cell width (and DOM) unchanged.
@@ -101,6 +107,7 @@ function StoryboardFrameItem({ frame }: { frame: StoryboardFrame }) {
 function FrameScreenshot({ frame, label }: { frame: StoryboardFrame; label: string }) {
   const path = frame.screenshot?.path ?? "";
   const src = isLocalFsPath(path) ? undefined : safeImageUrl(path);
+
   return (
     <a
       href={`#${frame.stepId}`}
@@ -149,6 +156,7 @@ function prettyJson(value: unknown): string {
 function StateCardView({ card }: { card: StoryboardStateCard }) {
   const json = prettyJson(card.value);
   const firstCapture = card.changes === undefined;
+
   return (
     <div data-slot="state-card" className="rounded-md border border-border bg-card p-2">
       <p className="flex flex-wrap items-baseline gap-1.5">

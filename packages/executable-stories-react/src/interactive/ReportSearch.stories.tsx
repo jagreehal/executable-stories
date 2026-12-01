@@ -9,6 +9,7 @@ import { ReportSearch, type ReportSearchProps } from "./ReportSearch";
  */
 function StatefulSearch(props: Partial<ReportSearchProps>) {
   const [value, setValue] = useState(props.value ?? "");
+
   return (
     <ReportSearch
       {...props}
@@ -25,6 +26,7 @@ const meta: Meta<typeof ReportSearch> = {
   title: "Interactive/ReportSearch",
   component: ReportSearch,
 };
+
 export default meta;
 
 type Story = StoryObj<typeof ReportSearch>;

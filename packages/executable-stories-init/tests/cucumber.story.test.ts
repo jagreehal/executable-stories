@@ -21,6 +21,7 @@ describe('convertFeature', () => {
     story.init(task, { tags: ['cucumber-migration'] });
 
     story.given('a one-scenario feature file');
+
     const feature = [
       'Feature: Shopping Cart',
       '',
@@ -62,6 +63,7 @@ describe('convertFeature', () => {
     });
 
     story.given('a feature with two scenarios');
+
     const feature = [
       'Feature: Cart',
       '  Scenario: One',
@@ -89,6 +91,7 @@ describe('convertFeature', () => {
     story.init(task, { tags: ['cucumber-migration'] });
 
     story.given('a scenario using Given, When, Then, And, But and *');
+
     const feature = [
       'Feature: Keywords',
       '  Scenario: All of them',
@@ -135,6 +138,7 @@ describe('convertFeature', () => {
     );
 
     story.given('a French feature file');
+
     const feature = [
       '# language: fr',
       'Fonctionnalité: Panier',
@@ -167,6 +171,7 @@ describe('convertFeature', () => {
     });
 
     story.given('a feature with a Background and two scenarios');
+
     const feature = [
       'Feature: Cart',
       '  Background:',
@@ -195,6 +200,7 @@ describe('convertFeature', () => {
     story.init(task, { tags: ['cucumber-migration'] });
 
     story.given('a tagged feature with a tagged scenario');
+
     const feature = [
       '@checkout',
       'Feature: Cart',
@@ -216,6 +222,7 @@ describe('convertFeature', () => {
     story.init(task, { tags: ['cucumber-migration'] });
 
     story.given('a scenario with both step argument types');
+
     const feature = [
       'Feature: Cart',
       '  Scenario: Setup',
@@ -253,6 +260,7 @@ describe('convertFeature', () => {
     );
 
     story.given('an outline with two example rows');
+
     const feature = [
       'Feature: Eating',
       '  Scenario Outline: eating <start> cucumbers',
@@ -286,6 +294,7 @@ describe('convertFeature', () => {
     );
 
     story.given('an outline whose name never mentions the example columns');
+
     const feature = [
       'Feature: Eating',
       '  Scenario Outline: eating cucumbers',
@@ -308,6 +317,7 @@ describe('convertFeature', () => {
     story.init(task, { tags: ['cucumber-migration'] });
 
     story.given('a feature Background, a Rule with its own Background, and a scenario');
+
     const feature = [
       'Feature: Cart',
       '  Background:',
@@ -333,6 +343,7 @@ describe('convertFeature', () => {
     story.init(task, { tags: ['cucumber-migration'] });
 
     story.given('step text containing both quote characters');
+
     const feature = [
       'Feature: Quoting',
       '  Scenario: Awkward text',
@@ -356,6 +367,7 @@ describe('convertFeature', () => {
     );
 
     story.given('a feature with one plain scenario and a two-row outline');
+
     const feature = [
       'Feature: Cart',
       '  Scenario: One',
@@ -382,6 +394,7 @@ describe('convertFeature', () => {
     const feature = 'Feature: Cart\n  Scenario: One\n    Given a thing';
 
     story.when('it is converted');
+
     const out = convertFeature(feature, {
       sourcePath: 'src/features/cart.feature',
     }).source;
@@ -431,6 +444,7 @@ describe('generated source is valid TypeScript', () => {
     story.init(task, { tags: ['cucumber-migration'] });
 
     story.given('a feature using tags, Background, Rule, tables, doc strings and an outline');
+
     const feature = [
       '@checkout',
       'Feature: Everything',
@@ -463,6 +477,7 @@ describe('generated source is valid TypeScript', () => {
 
     story.when('the output is handed to the TypeScript parser');
     const { source } = convertFeature(feature, { sourcePath: 'features/all.feature' });
+
     const parsed = ts.createSourceFile(
       'generated.story.test.ts',
       source,
@@ -471,8 +486,10 @@ describe('generated source is valid TypeScript', () => {
     );
 
     story.then('the parser reports no syntax errors');
-    const errors = (parsed as unknown as { parseDiagnostics: { messageText: unknown }[] })
+
+    const errors = (parsed as unknown as { parseDiagnostics: Array<{ messageText: unknown }> })
       .parseDiagnostics;
+
     expect(errors.map((d) => String(d.messageText))).toEqual([]);
   });
 });

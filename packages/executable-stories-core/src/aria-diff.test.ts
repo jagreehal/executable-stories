@@ -113,6 +113,7 @@ describe("screenFrames", () => {
       { text: "nothing happens", docs: [{ kind: "note", text: "n", phase: "runtime", children: [shot(works())] }] },
       { text: "Composer is hidden", docs: [shot(works({ composer: false }))] },
     ]);
+
     expect(frames.map((f) => [f.stepIndex, f.step, f.changes?.length])).toEqual([
       [0, "the works page", undefined],
       [2, "nothing happens", 0],

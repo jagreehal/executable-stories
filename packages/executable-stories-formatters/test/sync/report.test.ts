@@ -13,7 +13,7 @@ import { fakeProvider, makeCase, makeRun } from "./helpers";
 
 const config = {};
 
-async function analyze(cases: RemoteCase[] = []) {
+async function analyze(cases: Array<RemoteCase> = []) {
   return analyzeSync({
     run: makeRun([makeCase()]),
     provider: fakeProvider({ cases }),
@@ -41,6 +41,7 @@ describe("coverage text", () => {
     const analysis = await analyze([
       { id: "1", url: "u", title: "User signs in", section: "Checkout" },
     ]);
+
     // The duplicate is not bound, so no section is "automated" yet.
     expect(renderCoverageText(analysis)).not.toContain("Biggest overlap");
   });
@@ -143,6 +144,7 @@ describe("plan", () => {
       body: Buffer.alloc(2048).toString("base64"),
       contentEncoding: "BASE64" as const,
     };
+
     const run = makeRun([makeCase({ status: "failed", attachments: [attachment] })]);
     const [behaviour] = projectBehaviours(run, config);
     const lockfile = emptyLockfile();

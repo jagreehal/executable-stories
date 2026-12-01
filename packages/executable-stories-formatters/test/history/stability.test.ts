@@ -9,6 +9,7 @@ describe("calculateStability", () => {
       longestPassStreak: 10,
       sampleSize: 10,
     });
+
     expect(grade).toBe("A");
   });
 
@@ -21,6 +22,7 @@ describe("calculateStability", () => {
       longestPassStreak: 5,
       sampleSize: 10,
     });
+
     // 0.80 -> not >= 0.85 -> C
     expect(grade).toBe("C");
   });
@@ -34,6 +36,7 @@ describe("calculateStability", () => {
       longestPassStreak: 8,
       sampleSize: 10,
     });
+
     expect(grade).toBe("B");
   });
 
@@ -46,6 +49,7 @@ describe("calculateStability", () => {
       longestPassStreak: 2,
       sampleSize: 10,
     });
+
     expect(grade).toBe("F");
   });
 
@@ -58,6 +62,7 @@ describe("calculateStability", () => {
       longestPassStreak: 10,
       sampleSize: 10,
     });
+
     expect(grade).toBe("A");
   });
 
@@ -70,6 +75,7 @@ describe("calculateStability", () => {
       longestPassStreak: 9,
       sampleSize: 10,
     });
+
     expect(grade).toBe("B");
   });
 
@@ -82,6 +88,7 @@ describe("calculateStability", () => {
       longestPassStreak: 7,
       sampleSize: 10,
     });
+
     expect(grade).toBe("C");
   });
 
@@ -94,6 +101,7 @@ describe("calculateStability", () => {
       longestPassStreak: 3,
       sampleSize: 10,
     });
+
     expect(grade).toBe("D");
   });
 
@@ -106,6 +114,7 @@ describe("calculateStability", () => {
       longestPassStreak: 1,
       sampleSize: 10,
     });
+
     expect(grade).toBe("F");
   });
 
@@ -117,6 +126,7 @@ describe("calculateStability", () => {
       longestPassStreak: 5,
       sampleSize: 5,
     });
+
     // score = 1.0*0.6 + 1.0*0.3 + (5/5)*0.1 = 0.6 + 0.3 + 0.1 = 1.0
     expect(gradeSmall).toBe("A");
   });

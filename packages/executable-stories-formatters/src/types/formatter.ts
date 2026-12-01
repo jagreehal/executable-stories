@@ -15,7 +15,7 @@ export interface ExecutableStoriesConfig {
    * on the command line wins. Plain data, so a `.json` config carries it too,
    * which is the only way the non-JS adapters' users can set these at all.
    */
-  defaults?: Record<string, string | number | boolean | (string | number)[]>;
+  defaults?: Record<string, string | number | boolean | Array<string | number>>;
   /**
    * Test-management targets for `coverage` and `sync`. Shape only — credentials
    * are read from the environment so this file stays committable.

@@ -14,8 +14,10 @@ describe("ReportRoot + useReport", () => {
   it("provides the report through context", () => {
     function Probe() {
       const r = useReport();
+
       return <span>{r.runId}</span>;
     }
+
     render(
       <ReportRoot report={passingReport}>
         <Probe />
@@ -27,8 +29,10 @@ describe("ReportRoot + useReport", () => {
   it("useReport throws when used outside ReportRoot", () => {
     function Probe() {
       useReport();
+
       return null;
     }
+
     expect(() => render(<Probe />)).toThrow(/useReport must be used inside/);
   });
 });
@@ -61,6 +65,7 @@ describe("<ReportFeatureList>", () => {
         <ReportFeatureList />
       </ReportRoot>,
     );
+
     expect(container.querySelectorAll('[data-slot="feature"]')).toHaveLength(2);
   });
 });
@@ -136,6 +141,7 @@ describe("integration: empty data path", () => {
         <ReportEmpty />
       </ReportRoot>,
     );
+
     expect(container.querySelectorAll("section.es-feature")).toHaveLength(0);
     expect(container.querySelector('[data-slot="empty"]')).toBeTruthy();
   });

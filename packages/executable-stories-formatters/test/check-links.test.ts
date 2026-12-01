@@ -108,6 +108,7 @@ describe("checkLinks", () => {
 
   it("detects an Astro public/ directory without being told where it is", async () => {
     const site = fs.mkdtempSync(path.join(os.tmpdir(), "es-astro-"));
+
     try {
       fs.writeFileSync(path.join(site, "astro.config.mjs"), "export default {};");
       fs.mkdirSync(path.join(site, "public", "icons"), { recursive: true });

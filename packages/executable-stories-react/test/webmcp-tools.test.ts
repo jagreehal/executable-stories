@@ -25,6 +25,7 @@ let registry: Registry | undefined;
 async function mount(overrides: Partial<ReportToolsDeps> = {}) {
   const setView = vi.fn<(patch: Partial<ReportUrlState>) => void>();
   const onAgentFilter = vi.fn<(applied: AppliedFilter) => void>();
+
   const deps: ReportToolsDeps = {
     report: mixedReport,
     view: DEFAULT_URL_STATE,
@@ -34,8 +35,10 @@ async function mount(overrides: Partial<ReportToolsDeps> = {}) {
     now: () => 1700000003000 + 2 * 86_400_000,
     ...overrides,
   };
+
   registry = tools(reportTools(deps));
   await registry.mount();
+
   return { setView, onAgentFilter };
 }
 
@@ -43,8 +46,13 @@ async function mount(overrides: Partial<ReportToolsDeps> = {}) {
 async function call(name: string, args: Record<string, unknown> = {}) {
   const list = await document.modelContext!.getTools();
   const tool = list.find((t) => t.name === name);
-  if (!tool) throw new Error(`tool not registered: ${name}`);
+
+  if (!tool) {
+    throw new Error(`tool not registered: ${name}`);
+  }
+
   const raw = await document.modelContext!.executeTool(tool, args);
+
   return JSON.parse(raw) as Record<string, unknown>;
 }
 
@@ -52,6 +60,7 @@ async function call(name: string, args: Record<string, unknown> = {}) {
 async function callRaw(name: string, args: Record<string, unknown>) {
   const list = await document.modelContext!.getTools();
   const tool = list.find((t) => t.name === name)!;
+
   return document.modelContext!.executeTool(tool, args);
 }
 
@@ -81,6 +90,7 @@ describe("tool registration", () => {
   it("does not register the node-only or backend-only MCP tools", async () => {
     await mount();
     const names = (await document.modelContext!.getTools()).map((t) => t.name);
+
     for (const absent of ["get_scenario_index", "get_behavior_manifest", "run_scenario"]) {
       expect(names).not.toContain(absent);
     }
@@ -89,6 +99,7 @@ describe("tool registration", () => {
   it("marks the reads read-only and their content untrusted", async () => {
     await mount();
     const list = await document.modelContext!.getTools();
+
     for (const name of [
       "list_scenarios",
       "get_failing_scenarios",
@@ -115,6 +126,7 @@ describe("tool registration", () => {
 describe("run provenance", () => {
   it("rides on every payload, including the age of the run", async () => {
     await mount();
+
     for (const name of [
       "list_scenarios",
       "get_failing_scenarios",
@@ -332,6 +344,7 @@ describe("filter_scenarios", () => {
     const { setView } = await mount({
       view: { ...DEFAULT_URL_STATE, query: "todo", status: "failed", tags: ["wip"] },
     });
+
     await call("filter_scenarios", { status: "skipped" });
     expect(setView).toHaveBeenCalledWith({ status: "skipped" });
   });
@@ -340,6 +353,7 @@ describe("filter_scenarios", () => {
     const { setView } = await mount({
       view: { ...DEFAULT_URL_STATE, query: "todo", tags: ["wip"] },
     });
+
     await call("filter_scenarios", { search: "", tags: [] });
     expect(setView).toHaveBeenCalledWith({ query: "", tags: [] });
   });
@@ -385,7 +399,7 @@ describe("filter_scenarios", () => {
   });
 });
 
-function payloadIds(payload: Record<string, unknown>): string[] {
+function payloadIds(payload: Record<string, unknown>): Array<string> {
   return (payload["scenarios"] as Array<{ id: string }>).map((s) => s.id);
 }
 

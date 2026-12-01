@@ -20,17 +20,19 @@ test.describe("deduplicateVideoAttachments", () => {
   });
 
   test("preserves non-video attachments unchanged", () => {
-    const attachments: RawAttachment[] = [
+    const attachments: Array<RawAttachment> = [
       makeAttachment({ name: "screenshot", mediaType: "image/png", body: "abc" }),
       makeAttachment({ name: "a11y-scan", mediaType: "application/json", body: "{}" }),
     ];
+
     expect(deduplicateVideoAttachments(attachments)).toEqual(attachments);
   });
 
   test("keeps single video attachment as-is", () => {
-    const attachments: RawAttachment[] = [
+    const attachments: Array<RawAttachment> = [
       makeAttachment({ name: "video", mediaType: "video/webm", path: "/tmp/video.webm" }),
     ];
+
     expect(deduplicateVideoAttachments(attachments)).toEqual(attachments);
   });
 
@@ -40,11 +42,13 @@ test.describe("deduplicateVideoAttachments", () => {
       mediaType: "video/webm",
       path: "/tmp/video-1.webm",
     });
+
     const real: RawAttachment = makeAttachment({
       name: "video",
       mediaType: "video/webm",
       path: "/tmp/video.webm",
     });
+
     const result = deduplicateVideoAttachments([stub, real]);
     expect(result).toEqual([real]);
   });
@@ -55,11 +59,13 @@ test.describe("deduplicateVideoAttachments", () => {
       mediaType: "application/json",
       body: "[]",
     });
+
     const videoStub: RawAttachment = makeAttachment({
       name: "video",
       mediaType: "video/webm",
       path: "/tmp/video-1.webm",
     });
+
     const videoReal: RawAttachment = makeAttachment({
       name: "video",
       mediaType: "video/webm",
@@ -76,16 +82,19 @@ test.describe("deduplicateVideoAttachments", () => {
       mediaType: "video/webm",
       path: "/tmp/screencast-1.webm",
     });
+
     const screencastReal: RawAttachment = makeAttachment({
       name: "screencast",
       mediaType: "video/webm",
       path: "/tmp/screencast.webm",
     });
+
     const videoStub: RawAttachment = makeAttachment({
       name: "video",
       mediaType: "video/webm",
       path: "/tmp/video-1.webm",
     });
+
     const videoReal: RawAttachment = makeAttachment({
       name: "video",
       mediaType: "video/webm",
@@ -95,6 +104,7 @@ test.describe("deduplicateVideoAttachments", () => {
     const result = deduplicateVideoAttachments([
       screencastStub, screencastReal, videoStub, videoReal,
     ]);
+
     expect(result).toEqual([screencastReal, videoReal]);
   });
 
@@ -104,11 +114,13 @@ test.describe("deduplicateVideoAttachments", () => {
       mediaType: "video/mp4",
       path: "/tmp/video-1.mp4",
     });
+
     const real: RawAttachment = makeAttachment({
       name: "video",
       mediaType: "video/mp4",
       path: "/tmp/video.mp4",
     });
+
     const result = deduplicateVideoAttachments([stub, real]);
     expect(result).toEqual([real]);
   });

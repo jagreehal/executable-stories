@@ -23,15 +23,22 @@ function makeDeps(overrides: Partial<PushDeps> = {}) {
   const fetchFn = vi.fn().mockResolvedValue(
     new Response(JSON.stringify({ runId: "run-42" }), { status: 201 }),
   );
+
   const deps: PushDeps = {
     readFile: vi.fn().mockReturnValue(JSON.stringify(STORY_REPORT)),
     listDir: vi.fn().mockReturnValue(undefined),
     appendFile: vi.fn(),
     writeFile: vi.fn(),
     fetchFn: fetchFn as unknown as typeof fetch,
-    git: vi.fn((args: string[]) => {
-      if (args[0] === "config") return "git@github.com:acme/api.git";
-      if (args.includes("--abbrev-ref")) return "main";
+    git: vi.fn((args: Array<string>) => {
+      if (args[0] === "config") {
+        return "git@github.com:acme/api.git";
+      }
+
+      if (args.includes("--abbrev-ref")) {
+        return "main";
+      }
+
       return "deadbeef";
     }),
     env: {},
@@ -39,6 +46,7 @@ function makeDeps(overrides: Partial<PushDeps> = {}) {
     error: vi.fn(),
     ...overrides,
   };
+
   return { deps, fetchFn };
 }
 
@@ -55,6 +63,7 @@ function makeActionsDeps(overrides: Partial<PushDeps> = {}) {
       base: { sha: "base123" },
     },
   };
+
   return makeDeps({
     env: {
       GITHUB_ACTIONS: "true",
@@ -69,9 +78,15 @@ function makeActionsDeps(overrides: Partial<PushDeps> = {}) {
     readFile: vi.fn((filePath: string) =>
       filePath === "/tmp/event.json" ? JSON.stringify(event) : JSON.stringify(STORY_REPORT),
     ),
-    git: vi.fn((args: string[]) => {
-      if (args[0] === "cat-file") return "";
-      if (args[0] === "diff") return "src/checkout.ts";
+    git: vi.fn((args: Array<string>) => {
+      if (args[0] === "cat-file") {
+        return "";
+      }
+
+      if (args[0] === "diff") {
+        return "src/checkout.ts";
+      }
+
       return "deadbeef";
     }),
     ...overrides,
@@ -81,14 +96,15 @@ function makeActionsDeps(overrides: Partial<PushDeps> = {}) {
 /** Everything the run wrote to one Actions file, as one string. */
 /** The single value written to `filePath`, parsed. */
 function wroteJson(deps: PushDeps, filePath: string): Record<string, unknown> | undefined {
-  const call = (deps.writeFile as unknown as { mock: { calls: [string, string][] } }).mock.calls
+  const call = (deps.writeFile as unknown as { mock: { calls: Array<[string, string]> } }).mock.calls
     .filter(([target]) => target === filePath)
     .at(-1);
+
   return call ? (JSON.parse(call[1]) as Record<string, unknown>) : undefined;
 }
 
 function written(deps: PushDeps, filePath: string): string {
-  return (deps.appendFile as unknown as { mock: { calls: [string, string][] } }).mock.calls
+  return (deps.appendFile as unknown as { mock: { calls: Array<[string, string]> } }).mock.calls
     .filter(([target]) => target === filePath)
     .map(([, text]) => text)
     .join("");
@@ -127,6 +143,7 @@ describe("runPush", () => {
     const { deps, fetchFn } = makeDeps({
       readFile: vi.fn().mockReturnValue(JSON.stringify(stubs.rawRun())),
     });
+
     const code = await runPush(["raw.json", "--key", "es_test"], deps);
 
     expect(code).toBe(0);
@@ -140,6 +157,7 @@ describe("runPush", () => {
     const { deps, fetchFn } = makeDeps({
       env: { EXECUTABLE_STORIES_API_KEY: "es_env" },
     });
+
     const code = await runPush(
       ["run.json", "--url", "http://localhost:4517", "--repo", "other/repo", "--branch", "b", "--git-sha", "s"],
       deps,
@@ -162,11 +180,14 @@ describe("runPush", () => {
         filePath === "notes.md" ? "  ## Why\nRe-ran after the retry fix.\n" : JSON.stringify(STORY_REPORT),
       ),
     });
+
     await runPush(["run.json", "--key", "es_k", "--description", "Nightly"], deps);
     await runPush(["run.json", "--key", "es_k", "--description", "@notes.md"], deps);
+
     const bodies = fetchFn.mock.calls.map(
       (call) => JSON.parse((call[1] as RequestInit).body as string) as { description?: string },
     );
+
     expect(bodies[0]?.description).toBe("Nightly");
     expect(bodies[1]?.description).toBe("## Why\nRe-ran after the retry fix.");
   });
@@ -174,20 +195,26 @@ describe("runPush", () => {
   it("sends --title and --env with the run", async () => {
     const { deps, fetchFn } = makeDeps();
     await runPush(["run.json", "--key", "es_k", "--title", "Nightly", "--env", "staging"], deps);
+
     const body = JSON.parse((fetchFn.mock.calls[0]![1] as RequestInit).body as string) as {
       title?: string;
       environment?: string;
     };
+
     expect(body).toMatchObject({ title: "Nightly", environment: "staging" });
   });
 
   it("fails usage when the --description file cannot be read", async () => {
     const { deps, fetchFn } = makeDeps({
       readFile: vi.fn((filePath: string) => {
-        if (filePath === "missing.md") throw new Error("ENOENT");
+        if (filePath === "missing.md") {
+          throw new Error("ENOENT");
+        }
+
         return JSON.stringify(STORY_REPORT);
       }),
     });
+
     const code = await runPush(["run.json", "--key", "es_k", "--description", "@missing.md"], deps);
     expect(code).toBe(4);
     expect(fetchFn).not.toHaveBeenCalled();
@@ -195,13 +222,23 @@ describe("runPush", () => {
 
   it("sends changed files when --base is given", async () => {
     const { deps, fetchFn } = makeDeps({
-      git: vi.fn((args: string[]) => {
-        if (args[0] === "config") return "git@github.com:acme/api.git";
-        if (args[0] === "diff") return "src/checkout.ts\nsrc/cart/totals.ts";
-        if (args.includes("--abbrev-ref")) return "main";
+      git: vi.fn((args: Array<string>) => {
+        if (args[0] === "config") {
+          return "git@github.com:acme/api.git";
+        }
+
+        if (args[0] === "diff") {
+          return "src/checkout.ts\nsrc/cart/totals.ts";
+        }
+
+        if (args.includes("--abbrev-ref")) {
+          return "main";
+        }
+
         return "deadbeef";
       }),
     });
+
     expect(await runPush(["run.json", "--key", "es_test", "--base", "origin/main"], deps)).toBe(0);
     const [, init] = fetchFn.mock.calls[0] as [URL, RequestInit];
     expect(JSON.parse(init.body as string)).toMatchObject({
@@ -237,6 +274,7 @@ describe("runPush", () => {
         ),
       ) as unknown as typeof fetch,
     });
+
     expect(await runPush(["run.json", "--key", "es_test"], deps)).toBe(0);
     expect(deps.log).toHaveBeenCalledWith("https://app.executablestories.com/runs/run-42");
     expect(deps.log).toHaveBeenCalledWith(expect.stringContaining("Customer pays"));
@@ -257,6 +295,7 @@ describe("runPush", () => {
           { status: 200 },
         ),
       );
+
     const { deps } = makeDeps({ fetchFn: fetchFn as unknown as typeof fetch });
 
     expect(await runPush(["run.json", "--key", "es_test", "--gate"], deps)).toBe(5);
@@ -289,6 +328,7 @@ describe("runPush", () => {
           { status: 200 },
         ),
       );
+
     const { deps } = makeDeps({ fetchFn: fetchFn as unknown as typeof fetch });
 
     expect(
@@ -301,8 +341,9 @@ describe("runPush", () => {
     const review = wroteJson(deps, "/tmp/gate.json") as {
       version: number;
       reportUrl?: string;
-      findings: { kind: string; severity: string; detail: string; file?: string }[];
+      findings: Array<{ kind: string; severity: string; detail: string; file?: string }>;
     };
+
     expect(review.version).toBe(1);
     expect(review.reportUrl).toBe("https://app.test/runs/run-42");
     expect(review.findings).toHaveLength(2);
@@ -382,6 +423,7 @@ describe("runPush", () => {
       gate?: string;
       run: Record<string, number>;
     };
+
     expect(review.reportUrl).toBe("https://app.test/runs/r");
     expect(review.gate).toBeUndefined();
     // Straight from the StoryReport's own summary, not recounted here.
@@ -397,6 +439,7 @@ describe("runPush", () => {
           new Response(JSON.stringify({ status: "clear", blocking: [] }), { status: 200 }),
         ) as unknown as typeof fetch,
     });
+
     expect(await runPush(["run.json", "--key", "es_test", "--gate"], clear.deps)).toBe(0);
 
     const none = makeDeps({
@@ -407,6 +450,7 @@ describe("runPush", () => {
           new Response(JSON.stringify({ status: "no-release" }), { status: 200 }),
         ) as unknown as typeof fetch,
     });
+
     expect(await runPush(["run.json", "--key", "es_test", "--gate"], none.deps)).toBe(0);
     expect(none.deps.log).toHaveBeenCalledWith(expect.stringContaining("nothing to gate on"));
   });
@@ -418,6 +462,7 @@ describe("runPush", () => {
         .mockResolvedValueOnce(new Response(JSON.stringify({ runId: "r" }), { status: 201 }))
         .mockResolvedValueOnce(new Response("nope", { status: 500 })) as unknown as typeof fetch,
     });
+
     expect(await runPush(["run.json", "--key", "es_test", "--gate"], deps)).toBe(1);
     expect(deps.error).toHaveBeenCalledWith(expect.stringContaining("500"));
   });
@@ -443,12 +488,19 @@ describe("runPush", () => {
 
   it("fetches a base commit a shallow checkout does not have", async () => {
     const { deps } = makeActionsDeps({
-      git: vi.fn((args: string[]) => {
-        if (args[0] === "cat-file") return undefined; // object missing locally
-        if (args[0] === "diff") return "src/checkout.ts";
+      git: vi.fn((args: Array<string>) => {
+        if (args[0] === "cat-file") {
+          return undefined; // object missing locally
+        }
+
+        if (args[0] === "diff") {
+          return "src/checkout.ts";
+        }
+
         return "deadbeef";
       }),
     });
+
     expect(await runPush(["run.json", "--key", "es_test"], deps)).toBe(0);
     expect(deps.git).toHaveBeenCalledWith(["fetch", "--depth=1", "origin", "base123"]);
   });
@@ -468,6 +520,7 @@ describe("runPush", () => {
         ),
       ) as unknown as typeof fetch,
     });
+
     expect(await runPush(["run.json", "--key", "es_test"], deps)).toBe(0);
 
     const summary = written(deps, "/tmp/summary.md");
@@ -490,6 +543,7 @@ describe("runPush", () => {
           ),
         ) as unknown as typeof fetch,
     });
+
     expect(await runPush(["run.json", "--key", "es_test", "--gate"], deps)).toBe(5);
 
     expect(written(deps, "/tmp/output.txt")).toBe("ingest-run-id=run-42\n");
@@ -514,6 +568,7 @@ describe("runPush", () => {
         }),
       ) as unknown as typeof fetch,
     });
+
     const code = await runPush(["run.json", "--key", "es_test"], deps);
 
     expect(code).toBe(1);
@@ -552,6 +607,7 @@ describe("push --format and --force", () => {
     const { deps, fetchFn } = makeDeps({
       readFile: vi.fn().mockReturnValue("<testsuites><testsuite/></testsuites>"),
     });
+
     const code = await runPush(["results.xml", "--key", "es_test"], deps);
     expect(code).toBe(0);
     const [url, init] = fetchFn.mock.calls[0]!;
@@ -568,10 +624,12 @@ describe("push --format and --force", () => {
     const { deps, fetchFn } = makeDeps({
       readFile: vi.fn().mockReturnValue("<testsuites><testsuite/></testsuites>"),
     });
+
     const code = await runPush(
       ["results.xml", "--key", "es_test", "--title", "Nightly", "--env", "staging", "--description", "why"],
       deps,
     );
+
     expect(code).toBe(0);
     const url = new URL(String(fetchFn.mock.calls[0]![0]));
     expect(url.searchParams.get("title")).toBe("Nightly");
@@ -583,11 +641,13 @@ describe("push --format and --force", () => {
     const { deps, fetchFn } = makeDeps({
       readFile: vi.fn().mockReturnValue("<testsuites><testsuite/></testsuites>"),
     });
+
     // 3000 characters, but each encodes to nine: the raw length is not the limit.
     const code = await runPush(
       ["results.xml", "--key", "es_test", "--description", "é".repeat(3000)],
       deps,
     );
+
     expect(code).toBe(4);
     expect(fetchFn).not.toHaveBeenCalled();
   });
@@ -596,6 +656,7 @@ describe("push --format and --force", () => {
     const { deps, fetchFn } = makeDeps({
       readFile: vi.fn().mockReturnValue('[{"name":"t"}]'),
     });
+
     await runPush(["results.json", "--key", "es_test", "--format", "playwright"], deps);
     expect(String(fetchFn.mock.calls[0]![0])).toContain("/api/v1/runs/playwright?");
   });
@@ -616,10 +677,13 @@ describe("push --format and --force", () => {
     const { deps } = makeDeps({
       fetchFn: vi.fn().mockResolvedValue(new Response("nope", { status: 500 })) as never,
     });
+
     expect(await runPush(["report.json", "--key", "es_test", "--force"], deps)).toBe(0);
+
     const { deps: strict } = makeDeps({
       fetchFn: vi.fn().mockResolvedValue(new Response("nope", { status: 500 })) as never,
     });
+
     expect(await runPush(["report.json", "--key", "es_test"], strict)).toBe(1);
   });
 
@@ -627,6 +691,7 @@ describe("push --format and --force", () => {
     const { deps } = makeDeps({
       fetchFn: vi.fn().mockRejectedValue(new Error("ECONNREFUSED")) as never,
     });
+
     expect(await runPush(["report.json", "--key", "es_test", "--force"], deps)).toBe(0);
   });
 
@@ -641,6 +706,7 @@ describe("push --format and --force", () => {
           status: 200,
         }),
       );
+
     const { deps } = makeDeps({ fetchFn: fetchFn as never });
     expect(await runPush(["report.json", "--key", "es_test", "--gate", "--force"], deps)).toBe(5);
   });
@@ -656,6 +722,7 @@ describe("push --format and --force", () => {
           status: 200,
         }),
       );
+
     const { deps } = makeDeps({ fetchFn: fetchFn as never });
     expect(await runPush(["report.json", "--key", "es_test", "--gate", "--force"], deps)).toBe(5);
     expect(String(fetchFn.mock.calls[1]![0])).toContain("/api/v1/releases/gate?");
@@ -666,6 +733,7 @@ describe("push --format and --force", () => {
       .fn()
       .mockResolvedValueOnce(new Response(JSON.stringify({ runId: "r" }), { status: 201 }))
       .mockRejectedValueOnce(new Error("ECONNREFUSED"));
+
     const { deps } = makeDeps({ fetchFn: fetchFn as never });
     expect(await runPush(["report.json", "--key", "es_test", "--gate", "--force"], deps)).toBe(0);
   });
@@ -681,6 +749,7 @@ describe("push --format and --force", () => {
       }),
       { status: 200 },
     );
+
     const fetchFn = vi
       .fn()
       .mockResolvedValueOnce(broken)
@@ -689,6 +758,7 @@ describe("push --format and --force", () => {
           status: 200,
         }),
       );
+
     const { deps } = makeDeps({ fetchFn: fetchFn as never });
     // Still reaches the gate, and the block still wins.
     expect(await runPush(["report.json", "--key", "es_test", "--gate", "--force"], deps)).toBe(5);
@@ -703,6 +773,7 @@ describe("push --format and --force", () => {
       }),
       { status: 200 },
     );
+
     const { deps } = makeDeps({ fetchFn: vi.fn().mockResolvedValue(broken) as never });
     expect(await runPush(["report.json", "--key", "es_test"], deps)).toBe(1);
   });
@@ -721,6 +792,7 @@ describe("push --format and --force", () => {
         ]),
       readFile: vi.fn((file: string) => `{"name":"${file.replace(/.*\//, "")}"}`),
     });
+
     const code = await runPush(["allure-results", "--key", "es_test"], deps);
     expect(code).toBe(0);
     const [url, init] = fetchFn.mock.calls[0]!;
@@ -737,6 +809,7 @@ describe("push --format and --force", () => {
       listDir: vi.fn().mockReturnValue(["a-result.json"]),
       readFile: vi.fn().mockReturnValue("{not json"),
     });
+
     expect(await runPush(["allure-results", "--key", "es_test"], deps)).toBe(4);
     expect(vi.mocked(deps.error).mock.calls.join("\n")).toContain("a-result.json");
     expect(fetchFn).not.toHaveBeenCalled();
@@ -746,6 +819,7 @@ describe("push --format and --force", () => {
     const { deps, fetchFn } = makeDeps({
       listDir: vi.fn().mockReturnValue(["c-container.json"]),
     });
+
     expect(await runPush(["allure-results", "--key", "es_test"], deps)).toBe(4);
     expect(fetchFn).not.toHaveBeenCalled();
   });
@@ -753,14 +827,22 @@ describe("push --format and --force", () => {
   it("caps changed files so a large PR cannot overflow the request URL", async () => {
     // A 414 would lose the run itself for the sake of its change metadata.
     const files = Array.from({ length: 400 }, (_, index) => `src/module-${index}/file.ts`);
+
     const { deps, fetchFn } = makeDeps({
       readFile: vi.fn().mockReturnValue("<testsuites/>"),
-      git: vi.fn((args: string[]) => {
-        if (args[0] === "config") return "git@github.com:acme/api.git";
-        if (args[0] === "diff") return files.join("\n");
+      git: vi.fn((args: Array<string>) => {
+        if (args[0] === "config") {
+          return "git@github.com:acme/api.git";
+        }
+
+        if (args[0] === "diff") {
+          return files.join("\n");
+        }
+
         return "deadbeef";
       }),
     });
+
     expect(await runPush(["results.xml", "--key", "es_test", "--base", "main"], deps)).toBe(0);
     const sent = new URL(String(fetchFn.mock.calls[0]![0])).searchParams.get("changedFiles");
     expect(sent!.length).toBeLessThanOrEqual(4000);

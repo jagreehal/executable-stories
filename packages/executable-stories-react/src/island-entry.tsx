@@ -26,10 +26,18 @@ const HISTORY_ID = "es-report-history";
 /** Cheap shape check for the embedded history JSON (written by our own SSR). */
 function readScenarioHistory(): ScenarioHistoryMap | undefined {
   const el = document.getElementById(HISTORY_ID);
-  if (!el?.textContent) return undefined;
+
+  if (!el?.textContent) {
+    return undefined;
+  }
+
   try {
     const parsed: unknown = JSON.parse(el.textContent);
-    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return undefined;
+
+    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+      return undefined;
+    }
+
     return parsed as ScenarioHistoryMap;
   } catch {
     return undefined;
@@ -39,9 +47,13 @@ function readScenarioHistory(): ScenarioHistoryMap | undefined {
 export function mountReportIsland(): void {
   const mount = document.getElementById(ROOT_ID);
   const dataEl = document.getElementById(DATA_ID);
-  if (!mount || !dataEl?.textContent) return;
+
+  if (!mount || !dataEl?.textContent) {
+    return;
+  }
 
   let json: unknown;
+
   try {
     json = JSON.parse(dataEl.textContent);
   } catch {

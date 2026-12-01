@@ -46,22 +46,35 @@ function callSite():
   { file: string; line: number; column: number } | undefined {
   const frames = (new Error().stack ?? '').split('\n').slice(1);
   let own: string | undefined;
+
   for (const frame of frames) {
     const match = FRAME.exec(frame.trim());
-    if (!match) continue;
+
+    if (!match) {
+      continue;
+    }
+
     const file = match[1]!.startsWith('file://')
       ? fileURLToPath(match[1]!)
       : match[1]!;
+
     own ??= file;
-    if (file !== own)
+
+    if (file !== own) {
       return { file, line: Number(match[2]), column: Number(match[3]) };
+    }
   }
+
   return undefined;
 }
 
 function mark(keyword: MarkerKeyword, text: string): void {
   const site = callSite();
-  if (site === undefined) return;
+
+  if (site === undefined) {
+    return;
+  }
+
   const marker: Marker = { keyword, text, ...site, at: Date.now() };
   const dir = path.resolve(MARKERS_DIR);
   mkdirSync(dir, { recursive: true });

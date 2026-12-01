@@ -48,6 +48,7 @@ function escapeCell(value: string): string {
 function intentSummary(intent: string): string {
   const firstLine = intent.split("\n").find((l) => l.trim().length > 0) ?? "";
   const trimmed = firstLine.trim();
+
   return trimmed.length > 200 ? `${trimmed.slice(0, 197)}…` : trimmed;
 }
 
@@ -55,67 +56,91 @@ function renderTicket(ticket: { id: string; url?: string }): string {
   return ticket.url ? `[${ticket.id}](${ticket.url})` : `\`${ticket.id}\``;
 }
 
-function renderUncoveredBand(lines: string[], files: ChangedFileReview[]): void {
+function renderUncoveredBand(lines: Array<string>, files: Array<ChangedFileReview>): void {
   const uncovered = files.filter((f) => f.band === "uncovered");
-  if (uncovered.length === 0) return;
+
+  if (uncovered.length === 0) {
+    return;
+  }
+
   lines.push(`## 🔴 Changed code with no evidence (${uncovered.length})`);
   lines.push("");
   lines.push("Start here — these changed source files have no claim or test behind them.");
   lines.push("");
+
   for (const file of uncovered) {
     lines.push(`- \`${file.path}\` _(${file.changeKind})_`);
   }
+
   lines.push("");
 }
 
-function renderWeakBand(lines: string[], files: ChangedFileReview[]): void {
+function renderWeakBand(lines: Array<string>, files: Array<ChangedFileReview>): void {
   const weak = files.filter((f) => f.band === "weak");
-  if (weak.length === 0) return;
+
+  if (weak.length === 0) {
+    return;
+  }
+
   lines.push(`## 🟡 Changed code with weak evidence (${weak.length})`);
   lines.push("");
+
   for (const file of weak) {
     const covered = file.claims
       .map((c) => `${escapeCell(c.scenario)} (${c.strength})`)
       .join(", ");
+
     lines.push(`- \`${file.path}\` _(${file.changeKind})_ — only: ${covered}`);
   }
+
   lines.push("");
 }
 
-function renderClaim(lines: string[], claim: ReviewClaim): void {
+function renderClaim(lines: Array<string>, claim: ReviewClaim): void {
   lines.push(`### ${statusIcon(claim.status)} ${claim.scenario}`);
   lines.push("");
   lines.push(`- File: \`${claim.sourceFile}:${claim.sourceLine}\``);
+
   if (claim.changeType !== "unknown") {
     const inferred = claim.changeTypeConfidence === undefined ? "" : ` _(inferred, jev ${claim.changeTypeConfidence.toFixed(2)})_`;
     lines.push(`- Change: \`${claim.changeType}\`${inferred}`);
   }
+
   const tickets = claim.testCase.story.tickets ?? [];
+
   if (tickets.length > 0) {
     lines.push(`- Tickets: ${tickets.map(renderTicket).join(", ")}`);
   }
+
   lines.push(
     `- Evidence: ${STRENGTH_BADGE[claim.strength]} — ${claim.strengthReasons.join("; ")}`
   );
+
   if (claim.coversFiles.length > 0) {
     lines.push(
       `- Covers: ${claim.coversFiles.map((f) => `\`${f}\``).join(", ")}`
     );
   }
+
   if (claim.intent) {
     lines.push(`- Why: ${escapeCell(intentSummary(claim.intent))}`);
   }
+
   lines.push("");
 }
 
 function renderAudienceSection(
-  lines: string[],
+  lines: Array<string>,
   title: string,
-  claims: ReviewClaim[]
+  claims: Array<ReviewClaim>
 ): void {
-  if (claims.length === 0) return;
+  if (claims.length === 0) {
+    return;
+  }
+
   lines.push(`## ${title} (${claims.length})`);
   lines.push("");
+
   for (const claim of claims) {
     renderClaim(lines, claim);
   }
@@ -131,6 +156,7 @@ const MAX_PATCH_EMBED_BYTES = 64 * 1024;
 function fenceFor(content: string): string {
   const runs = content.match(/`{3,}/g);
   const length = runs ? Math.max(...runs.map((r) => r.length)) + 1 : 3;
+
   return "`".repeat(length);
 }
 
@@ -139,15 +165,17 @@ function fenceFor(content: string): string {
  * scenario references and anchor-state notices, and the patch (fenced when
  * small, linked otherwise). No pretence of an interactive viewer.
  */
-function renderCodeDiff(lines: string[], evidence: CodeDiffEvidence): void {
+function renderCodeDiff(lines: Array<string>, evidence: CodeDiffEvidence): void {
   lines.push(`## Code diff evidence: ${evidence.title}`);
   lines.push("");
+
   if (evidence.baseLabel || evidence.headLabel) {
     lines.push(
       `Comparing \`${evidence.baseLabel ?? "base"}\` → \`${evidence.headLabel ?? "head"}\`.`
     );
     lines.push("");
   }
+
   if (evidence.patchUrl !== undefined) {
     // Only https: is presented as a linkable URL; anything else stays inert code text.
     lines.push(
@@ -163,6 +191,7 @@ function renderCodeDiff(lines: string[], evidence: CodeDiffEvidence): void {
     lines.push("");
     lines.push(annotation.text);
     lines.push("");
+
     if (annotation.resolution.state === "orphaned") {
       lines.push(
         "> ⚠️ Orphaned annotation — could not locate these lines in the current patch."
@@ -177,6 +206,7 @@ function renderCodeDiff(lines: string[], evidence: CodeDiffEvidence): void {
       lines.push(`Location: \`${annotation.resolution.file}\``);
       lines.push("");
     }
+
     if (annotation.scenarios.length === 0) {
       lines.push("_Not covered by a scenario._");
     } else {
@@ -188,6 +218,7 @@ function renderCodeDiff(lines: string[], evidence: CodeDiffEvidence): void {
         );
       }
     }
+
     lines.push("");
   });
 
@@ -205,6 +236,7 @@ function renderCodeDiff(lines: string[], evidence: CodeDiffEvidence): void {
       `_Patch too large to embed${evidence.patchUrl ? " — see the canonical patch link above" : ""}._`
     );
   }
+
   lines.push("");
 }
 
@@ -216,11 +248,12 @@ export class ReviewMarkdownFormatter {
   }
 
   format(review: ReviewResult): string {
-    const lines: string[] = [];
+    const lines: Array<string> = [];
     const { summary, context } = review;
 
     lines.push(`# ${this.title}`);
     lines.push("");
+
     if (context.baseRef || context.headRef) {
       lines.push(
         `Comparing \`${context.baseRef ?? "base"}\` → \`${context.headRef ?? "head"}\`.`
@@ -230,6 +263,7 @@ export class ReviewMarkdownFormatter {
 
     lines.push("## Review priority");
     lines.push("");
+
     if (summary.changedSourceFiles === 0) {
       lines.push(
         "No changed source files supplied — showing claims and evidence only."
@@ -245,6 +279,7 @@ export class ReviewMarkdownFormatter {
     } else {
       lines.push("Every changed source file is backed by at least moderate evidence.");
     }
+
     lines.push("");
 
     if (summary.changedSourceFiles > 0) {

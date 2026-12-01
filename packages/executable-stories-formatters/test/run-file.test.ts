@@ -14,11 +14,13 @@ import {
 
 function project(files: Record<string, unknown | string> = {}): string {
   const root = mkdtempSync(path.join(tmpdir(), "es-run-file-"));
+
   for (const [rel, contents] of Object.entries(files)) {
     const abs = path.join(root, rel);
     mkdirSync(path.dirname(abs), { recursive: true });
     writeFileSync(abs, typeof contents === "string" ? contents : JSON.stringify(contents));
   }
+
   return root;
 }
 
@@ -41,6 +43,7 @@ describe("findDefaultRunFile", () => {
       [DEFAULT_RUN_FILES[0]]: VALID_RUN,
       [DEFAULT_RUN_FILES[1]]: VALID_RUN,
     });
+
     expect(findDefaultRunFile(root)).toBe(DEFAULT_RUN_FILES[0]);
   });
 
@@ -106,6 +109,7 @@ describe("diagnoseRunFile", () => {
     const withPointer = project({
       [DEFAULT_RUN_FILES[0]]: { $schema: "https://executable-stories.dev/schemas/raw-run.schema.json", ...VALID_RUN },
     });
+
     expect(check(withPointer, "$schema")?.status).toBe("ok");
 
     const without = project({ [DEFAULT_RUN_FILES[0]]: VALID_RUN });

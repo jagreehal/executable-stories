@@ -49,6 +49,7 @@ export async function sendWebhookNotification(
     event: "test_run_finished",
     summary,
   };
+
   const body = JSON.stringify(payload);
 
   // Build headers
@@ -66,6 +67,7 @@ export async function sendWebhookNotification(
     const { secret, header, includeTimestamp, timestampHeader } = options.signer;
     const result = signBody({ body, secret, includeTimestamp });
     headers[header] = result.signature;
+
     if (result.timestamp) {
       headers[timestampHeader ?? "X-Timestamp"] = result.timestamp;
     }
@@ -81,14 +83,17 @@ export async function sendWebhookNotification(
     if (!response.ok) {
       const requestId = response.headers.get("x-request-id") ?? undefined;
       let snippet = "";
+
       try {
         snippet = (await response.text()).slice(0, 200);
       } catch {
         /* ignore */
       }
+
       const idPart = requestId ? ` x-request-id=${requestId}` : "";
       const errorMsg = `webhook: HTTP ${response.status}${idPart} ${snippet}`;
       logger.warn(errorMsg);
+
       return { ok: false, error: errorMsg };
     }
 
@@ -97,6 +102,7 @@ export async function sendWebhookNotification(
     const msg = err instanceof Error ? err.message : String(err);
     const errorMsg = `webhook: ${msg}`;
     logger.warn(errorMsg);
+
     return { ok: false, error: errorMsg };
   }
 }

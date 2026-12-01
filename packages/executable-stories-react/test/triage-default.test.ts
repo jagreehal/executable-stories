@@ -19,7 +19,7 @@ function scenario(id: string, status: string) {
   } as unknown as StoryReport["features"][number]["scenarios"][number];
 }
 
-function feature(id: string, statuses: string[]) {
+function feature(id: string, statuses: Array<string>) {
   return {
     id,
     title: id,
@@ -99,6 +99,7 @@ describe("failuresFirst", () => {
       ],
       2,
     );
+
     expect(failuresFirst(r).features.map((f) => f.id)).toEqual(["f1", "f2", "p1", "p2"]);
   });
 

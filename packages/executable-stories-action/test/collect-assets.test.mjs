@@ -38,6 +38,7 @@ function collect(markdown, files = {}, outside = {}) {
     fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.writeFileSync(target, bytes);
   }
+
   // Files deliberately placed outside the workspace, to be reached only by traversal.
   for (const [rel, bytes] of Object.entries(outside)) {
     const target = path.join(root, rel);
@@ -166,10 +167,12 @@ describe("collect-assets", () => {
   it("stops at the per-run file limit rather than exhausting the API budget", () => {
     const files = {};
     const lines = [];
+
     for (let i = 0; i < 60; i++) {
       files[`assets/shot-${i}.png`] = PNG;
       lines.push(`![Shot ${i}](assets/shot-${i}.png)`);
     }
+
     const { manifest, stdout } = collect(lines.join("\n") + "\n", files);
 
     assert.equal(manifest.length, 50);
@@ -180,11 +183,13 @@ describe("collect-assets", () => {
   it("stops at the per-run byte limit too", () => {
     const files = {};
     const lines = [];
+
     // Eight 9 MB files: under the 10 MB per-file cap, over the 50 MB run cap.
     for (let i = 0; i < 8; i++) {
       files[`assets/big-${i}.png`] = Buffer.alloc(9 * 1024 * 1024);
       lines.push(`![Big ${i}](assets/big-${i}.png)`);
     }
+
     const { manifest, stdout } = collect(lines.join("\n") + "\n", files);
 
     assert.equal(manifest.length, 5, "5 x 9 MB fits, the sixth would not");
@@ -193,10 +198,12 @@ describe("collect-assets", () => {
 
   it("counts a data URI's decoded size against the run budget", () => {
     const big = Buffer.alloc(6 * 1024 * 1024).toString("base64");
+
     const markdown = Array.from(
       { length: 10 },
       (_, i) => `![Shot ${i}](data:image/png;base64,${big}${"A".repeat(i * 4)})`
     ).join("\n");
+
     const { manifest } = collect(markdown);
 
     assert.ok(manifest.length < 10, "the run budget applies to inlined bytes as well");

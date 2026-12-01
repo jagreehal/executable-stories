@@ -3,7 +3,7 @@ import { describe, it, expect } from "vitest";
 import { extractStoryboardFrames } from "./storyboard.js";
 import type { ReportDocEntry, ReportScenario, ReportStep } from "./types/story-report.js";
 
-const step = (index: number, docEntries: ReportDocEntry[] = [], overrides: Partial<ReportStep> = {}): ReportStep => ({
+const step = (index: number, docEntries: Array<ReportDocEntry> = [], overrides: Partial<ReportStep> = {}): ReportStep => ({
   id: `s1--step-${index}`,
   index,
   keyword: "Given",
@@ -14,7 +14,7 @@ const step = (index: number, docEntries: ReportDocEntry[] = [], overrides: Parti
   ...overrides,
 });
 
-const scenario = (steps: ReportStep[]): ReportScenario =>
+const scenario = (steps: Array<ReportStep>): ReportScenario =>
   ({
     id: "s1",
     title: "t",
@@ -51,6 +51,7 @@ describe("extractStoryboardFrames", () => {
         step(2, [shot("b.png")], { keyword: "Then", text: "confirmed", status: "failed" }),
       ]),
     );
+
     expect(frames).toEqual([
       {
         stepId: "s1--step-0",
@@ -87,6 +88,7 @@ describe("extractStoryboardFrames", () => {
       phase: "runtime",
       children: [shot("nested.png")],
     };
+
     const frames = extractStoryboardFrames(scenario([step(0, [grouped])]));
     expect(frames[0]?.screenshot?.path).toBe("nested.png");
   });
@@ -117,6 +119,7 @@ describe("extractStoryboardFrames", () => {
         step(1, [state({ items: ["hoodie"], total: 27 }, "Basket")], { keyword: "When" }),
       ]),
     );
+
     expect(frames[0]?.states[0]?.changes).toBeUndefined();
     expect(frames[1]?.states[0]?.changes).toEqual([
       { path: "items[0]", kind: "added", after: "hoodie" },
@@ -132,6 +135,7 @@ describe("extractStoryboardFrames", () => {
         step(2, [state({ n: 2 }, "Basket")]),
       ]),
     );
+
     expect(frames[2]?.states[0]?.changes).toEqual([{ path: "n", kind: "changed", before: 1, after: 2 }]);
   });
 
@@ -142,6 +146,7 @@ describe("extractStoryboardFrames", () => {
         step(1, [state({ i: 2 }, "Inventory"), state({ b: 2 }, "Basket")]),
       ]),
     );
+
     expect(frames[1]?.states.map((s) => s.label)).toEqual(["Basket", "Inventory"]);
   });
 
@@ -170,6 +175,7 @@ describe("extractStoryboardFrames", () => {
       phase: "runtime",
       children: [state({ n: 1 }, "Basket")],
     };
+
     const frames = extractStoryboardFrames(scenario([step(0, [grouped])]));
     expect(frames[0]?.states[0]?.label).toBe("Basket");
   });

@@ -8,7 +8,7 @@ import type { StoryStep } from "executable-stories-core/types/story";
 import { assertionState, assertiveSteps } from "executable-stories-core/utils/assertive-steps";
 
 export interface ListScenariosArgs {
-  testCases: TestCaseResult[];
+  testCases: Array<TestCaseResult>;
   format: "text" | "json" | "csv" | "markdown-table" | "feature-map";
   /** Emit compact (single-line) JSON for agent consumption. Only affects "json". Default false. */
   minify?: boolean;
@@ -52,11 +52,13 @@ export function listScenarios(
       // "unasserted": its Then steps ran and checked nothing. "unobserved": the adapter can't count, not zero.
       assertion: assertionState(tc.story.steps),
     }));
+
     return minify ? JSON.stringify(items) : JSON.stringify(items, null, 2);
   }
 
   if (format === "csv") {
     const header = "id,scenario,status,sourceFile,sourceLine,tags";
+
     const rows = testCases.map((tc) => {
       const fields = [
         tc.id,
@@ -66,27 +68,33 @@ export function listScenarios(
         String(tc.sourceLine),
         tc.tags.join(" "),
       ];
+
       return fields
         .map((f) => {
           if (f.includes(",") || f.includes('"') || f.includes("\n")) {
             return `"${f.replace(/"/g, '""')}"`;
           }
+
           return f;
         })
         .join(",");
     });
+
     return [header, ...rows].join("\n");
   }
 
   if (format === "markdown-table") {
     const header = "| Status | Scenario | Location | Tags |";
     const divider = "|--------|----------|----------|------|";
+
     const rows = testCases.map((tc) => {
       const icon = STATUS_ICONS[tc.status] ?? "?";
       const location = `${tc.sourceFile}:${tc.sourceLine}`;
       const tags = tc.tags.map((t) => `@${t}`).join(" ");
+
       return `| ${icon} | ${tc.story.scenario} | ${location} | ${tags} |`;
     });
+
     return [header, divider, ...rows].join("\n");
   }
 
@@ -101,15 +109,19 @@ export function listScenarios(
 
   const sorted = [...testCases].sort((a, b) => {
     const rank = { failed: 0, pending: 1, skipped: 2, passed: 3 };
+
     if (rank[a.status] !== rank[b.status]) {
       return rank[a.status] - rank[b.status];
     }
+
     if (a.sourceFile !== b.sourceFile) {
       return a.sourceFile.localeCompare(b.sourceFile);
     }
+
     if (a.sourceLine !== b.sourceLine) {
       return a.sourceLine - b.sourceLine;
     }
+
     return a.story.scenario.localeCompare(b.story.scenario);
   });
 
@@ -133,6 +145,7 @@ export function listScenarios(
     const scenario = tc.story.scenario;
     const location = `${tc.sourceFile}:${tc.sourceLine}`;
     const tags = tc.tags.length > 0 ? tc.tags.join(", ") : "";
+
     return `${icon} ${status}  ${scenario}  ${location}${tags ? `  ${tags}` : ""}`;
     }),
   ];
@@ -145,13 +158,16 @@ export function listScenarios(
  * section per story file with Sub-features, How to get to it, Driving it, and
  * Gotchas. It comes from the run, so it always matches what the tests check.
  */
-function featureMap(testCases: TestCaseResult[]): string {
-  const byFile = new Map<string, TestCaseResult[]>();
+function featureMap(testCases: Array<TestCaseResult>): string {
+  const byFile = new Map<string, Array<TestCaseResult>>();
+
   for (const tc of testCases) {
     byFile.set(tc.sourceFile, [...(byFile.get(tc.sourceFile) ?? []), tc]);
   }
+
   const features = [...byFile].sort(([a], [b]) => a.localeCompare(b));
-  const titleOf = (cases: TestCaseResult[], file: string) =>
+
+  const titleOf = (cases: Array<TestCaseResult>, file: string) =>
     cases[0].story.suitePath?.[0] ?? cases[0].titlePath[0] ?? file;
 
   const lines = [
@@ -165,6 +181,7 @@ function featureMap(testCases: TestCaseResult[]): string {
       const title = titleOf(cases, file);
       const label = title === file ? `\`${file}\`` : `${title}: \`${file}\``;
       const count = `${cases.length} scenario${cases.length === 1 ? "" : "s"}`;
+
       return `- ${label} (${count}${failing ? `, ${failing} failing` : ""})`;
     }),
   ];
@@ -186,6 +203,7 @@ function featureMap(testCases: TestCaseResult[]): string {
       ...cases.map((tc) => {
         const claim = new Set(assertiveSteps(tc.story.steps));
         const setup = tc.story.steps.filter((step) => !claim.has(step));
+
         return `- ${tc.story.scenario}: ${setup.map(stepText).join("; ") || "no setup steps"}`;
       }),
       "",
@@ -195,6 +213,7 @@ function featureMap(testCases: TestCaseResult[]): string {
       "",
       ...cases.map((tc) => {
         const claim = assertiveSteps(tc.story.steps);
+
         return `- ${tc.story.scenario}: proven by ${claim.map(stepText).join("; ") || "no Then step"}`;
       }),
       "",
@@ -211,20 +230,24 @@ function stepText(step: StoryStep): string {
   return `${step.keyword} ${step.text}`;
 }
 
-function scenarioGotchas(tc: TestCaseResult): string[] {
+function scenarioGotchas(tc: TestCaseResult): Array<string> {
   const name = tc.story.scenario;
+
   const notes = [...(tc.story.docs ?? []), ...tc.story.steps.flatMap((step) => step.docs ?? [])]
     .flatMap((doc) => (doc.kind === "note" ? [`- ${name}: ${doc.text.replace(/\s+/g, " ").trim()}`] : []));
+
   const status =
     tc.status === "failed"
       ? [`- ${name}: failing in this run: ${(tc.errorMessage ?? "no message").split("\n")[0]}`]
       : tc.status === "passed"
         ? []
         : [`- ${name}: ${tc.status} in this run, so nothing here is proven yet.`];
+
   const unasserted =
     assertionState(tc.story.steps) === "unasserted"
       ? [`- ${name}: its Then steps asserted nothing, so a pass proves nothing.`]
       : [];
+
   return [...status, ...unasserted, ...notes];
 }
 
@@ -241,7 +264,7 @@ function toScenarioStep(
   durationMs: number;
   errorMessage?: string;
   mode?: StoryStep["mode"];
-  docKinds: string[];
+  docKinds: Array<string>;
 } {
   const result = testCase.stepResults.find(
     (candidate) => candidate.index === index || candidate.stepId === step.id,
@@ -260,7 +283,7 @@ function toScenarioStep(
   };
 }
 
-function collectDocKinds(testCase: TestCaseResult): string[] {
+function collectDocKinds(testCase: TestCaseResult): Array<string> {
   const kinds = new Set<string>();
 
   for (const doc of testCase.story.docs ?? []) {
