@@ -1,5 +1,13 @@
 # executable-stories-formatters
 
+## 2.3.1
+
+### Patch Changes
+
+- Updated dependencies [59000d9]
+  - executable-stories-core@0.35.0
+  - executable-stories-react@0.24.1
+
 ## 2.3.0
 
 ### Minor Changes

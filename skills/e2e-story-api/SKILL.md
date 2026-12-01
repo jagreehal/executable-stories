@@ -8,7 +8,7 @@ description: >
 metadata:
   type: core
   library: executable-stories-e2e
-  library_version: "0.3.3"
+  library_version: "0.3.4"
   sources:
     - "jagreehal/executable-stories:packages/executable-stories-e2e/src/index.ts"
     - "jagreehal/executable-stories:packages/executable-stories-e2e/src/story.ts"

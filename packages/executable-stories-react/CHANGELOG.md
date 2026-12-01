@@ -1,5 +1,12 @@
 # executable-stories-react
 
+## 0.24.1
+
+### Patch Changes
+
+- Updated dependencies [59000d9]
+  - executable-stories-core@0.35.0
+
 ## 0.24.0
 
 ### Minor Changes

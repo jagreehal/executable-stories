@@ -7,7 +7,7 @@ description: >
 metadata:
   type: core
   library: eslint-plugin-executable-stories-vitest
-  library_version: '2.1.11'
+  library_version: "2.2.0"
   sources:
     - 'jagreehal/executable-stories:packages/eslint-plugin-executable-stories-vitest/src/index.ts'
 ---
