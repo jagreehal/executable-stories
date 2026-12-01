@@ -19,7 +19,30 @@ import type {
  * GOOD: it('test', ({ task }) => { story.init(task); ... });
  */
 
-const TEST_MODIFIERS = new Set(['only', 'skip', 'todo', 'concurrent', 'fails']);
+// effect, scoped, live and scopedLive are @effect/vitest's it.effect family.
+const TEST_MODIFIERS = new Set([
+  'only',
+  'skip',
+  'todo',
+  'concurrent',
+  'fails',
+  'effect',
+  'scoped',
+  'live',
+  'scopedLive',
+]);
+
+/** True for `it`, `test` and chains of modifiers on them, such as `it.effect.skip`. */
+function isTestCallee(node: Node): boolean {
+  if (node.type === 'Identifier')
+    return node.name === 'test' || node.name === 'it';
+  return (
+    node.type === 'MemberExpression' &&
+    node.property.type === 'Identifier' &&
+    TEST_MODIFIERS.has(node.property.name) &&
+    isTestCallee(node.object)
+  );
+}
 
 function isFunction(node: Node): boolean {
   return (
@@ -53,27 +76,16 @@ function isStoryInitCall(node: CallExpression): boolean {
 
 function isTestCallExpression(node: CallExpression): boolean {
   const { callee } = node;
-  if (callee.type === 'Identifier') {
-    return callee.name === 'test' || callee.name === 'it';
-  }
-  if (callee.type === 'MemberExpression') {
-    if (callee.object.type !== 'Identifier') return false;
-    if (callee.object.name !== 'test' && callee.object.name !== 'it')
-      return false;
-    if (callee.property.type !== 'Identifier') return false;
-    return TEST_MODIFIERS.has(callee.property.name);
-  }
   if (callee.type === 'CallExpression') {
     const inner = callee.callee;
-    if (inner.type !== 'MemberExpression') return false;
-    if (inner.object.type !== 'Identifier') return false;
-    if (inner.object.name !== 'test' && inner.object.name !== 'it')
-      return false;
     return (
-      inner.property.type === 'Identifier' && inner.property.name === 'each'
+      inner.type === 'MemberExpression' &&
+      inner.property.type === 'Identifier' &&
+      inner.property.name === 'each' &&
+      isTestCallee(inner.object)
     );
   }
-  return false;
+  return isTestCallee(callee);
 }
 
 function insideTestCallback(

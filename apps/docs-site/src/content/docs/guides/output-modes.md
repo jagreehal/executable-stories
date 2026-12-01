@@ -177,7 +177,7 @@ Override any of these in your config. For Markdown output, explicitly set `forma
 
 ## Running part of the suite
 
-A test run reports only what it ran. `vitest run one-file`, `vitest -t "one scenario"` and the MCP `run_scenario` tool all cover a fraction of the suite, so a report rendered straight from one of them would drop everything else.
+A test run reports only what it ran. `vitest run one-file` and `vitest -t "one scenario"` both cover a fraction of the suite, so a report rendered straight from one of them would drop everything else.
 
 So the storage unit is the test source file, not the run. Each test file owns a report:
 

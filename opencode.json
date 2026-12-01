@@ -1,0 +1,15 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "executable-stories": {
+      "type": "local",
+      "command": [
+        "node",
+        "packages/executable-stories-mcp/dist/cli.js",
+        "--project",
+        "apps/vitest-example"
+      ],
+      "enabled": true
+    }
+  }
+}

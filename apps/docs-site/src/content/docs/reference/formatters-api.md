@@ -185,7 +185,7 @@ When one command requests both kinds, the human summary labels their counts as `
 | Value        | Meaning                                                         | Effect                                                                            |
 | ------------ | --------------------------------------------------------------- | --------------------------------------------------------------------------------- |
 | `"full"`     | The adapter determined no name filter applied                   | Replaces the file's report; anything missing is retired, with a warning naming it |
-| `"filtered"` | A name filter applied (`vitest -t`, an MCP `run_scenario` call) | Updates only the scenarios it names                                               |
+| `"filtered"` | A name filter applied (`vitest -t`)               | Updates only the scenarios it names                                               |
 | absent       | The adapter cannot tell                                         | Updates only what it names, and warns that it kept the rest                       |
 
 Absent is the default on purpose. Deleting on a guess is destructive and silent; keeping on a guess is merely stale and visible, and a visible stale report is something you can `ls` and delete.

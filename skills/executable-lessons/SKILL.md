@@ -130,8 +130,9 @@ red (the stub throws), and they implement until green.
 The loop is red → implement → green, and it already runs itself:
 
 - Locally: `vitest run lessons/0001-…` (or the adapter's focused-run command).
-- Agent-driven: use the MCP `run_scenario` tool to run a single lesson. Present the lesson
-  red, let the learner implement, run `run_scenario`, and respond to the exact failure. The
+- Agent-driven: run one lesson with the `executable-stories-mcp` `run_scenarios` tool
+  (`titles: ["<title>"]`), which answers with the lesson's steps and failure. Present the lesson
+  red, let the learner implement, run it again, and respond to the exact failure. The
   assertion message is the feedback, so write assertions whose failure teaches (catching
   "returned values instead of indices").
 

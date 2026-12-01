@@ -10,6 +10,7 @@ Use this page to pick the right package. Tests stay in your framework; packages 
 | Package | Role | Install when |
 | --- | --- | --- |
 | [executable-stories-formatters](https://github.com/jagreehal/executable-stories/tree/main/packages/executable-stories-formatters) | RawRun → ACL → HTML, Markdown, JUnit, Cucumber, StoryReport JSON; CLI (`executable-stories`) | You need reports or the CLI in CI |
+| [executable-stories-mcp](https://github.com/jagreehal/executable-stories/tree/main/packages/executable-stories-mcp) | MCP server: scenario tools over `reports/by-file`, `run_scenarios` (with repeat for flaky tests), and every executable-stories skill over the Skills extension | A coding agent should run and query the suite and load the skills without installing them |
 | [executable-stories-react](https://github.com/jagreehal/executable-stories/tree/main/packages/executable-stories-react) | Render StoryReport JSON in React apps | You embed reports in a product UI |
 | [executable-stories-init](https://github.com/jagreehal/executable-stories/tree/main/packages/executable-stories-init) | Bootstrap JS adapters and reporter wiring | You want guided first-time setup |
 

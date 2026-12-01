@@ -62,6 +62,22 @@ describe('require-test-context-for-story-init', () => {
       expect(messages).toHaveLength(0);
     });
 
+    it('allows story.init inside an @effect/vitest it.effect generator', () => {
+      const code = `
+        import { story } from "executable-stories-vitest";
+        it.effect("test", ({ task }) =>
+          Effect.gen(function* () {
+            story.init(task);
+          }));
+        it.effect.skip("skipped", ({ task }) =>
+          Effect.gen(function* () {
+            story.init(task);
+          }));
+      `;
+      const messages = linter.verify(code, config);
+      expect(messages).toHaveLength(0);
+    });
+
     it('allows code without relevant import', () => {
       const code = `story.init(task);`;
       const messages = linter.verify(code, config);

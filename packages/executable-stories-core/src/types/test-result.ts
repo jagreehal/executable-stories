@@ -219,8 +219,7 @@ export interface TestRunResult {
    * - `"full"` — the adapter positively determined no name filter was applied,
    *   so the scenarios reported for each file ARE that file's contents. Only
    *   this may delete: a scenario renamed or removed since the last run goes.
-   * - `"filtered"` — a name filter was applied (`vitest -t`, an MCP
-   *   `run_scenario` call), so the run saw part of its own files and updates
+   * - `"filtered"` — a name filter was applied (`vitest -t`), so the run saw part of its own files and updates
    *   only what it names.
    * - absent (unknown) — the adapter cannot tell. Merges like `"filtered"`, and
    *   warns, naming what it kept.

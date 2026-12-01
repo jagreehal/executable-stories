@@ -1,0 +1,4 @@
+# Run pnpm build first: the server starts from its built dist.
+[mcp_servers.executable-stories]
+command = "node"
+args = ["packages/executable-stories-mcp/dist/cli.js", "--project", "apps/vitest-example"]

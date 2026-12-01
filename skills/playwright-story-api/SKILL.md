@@ -3,7 +3,10 @@ name: playwright-story-api
 description: >
   Use when writing BDD story tests in Playwright with
   executable-stories-playwright: story.init(testInfo), async steps with
-  fixtures, or doc entries.
+  fixtures, or doc entries. Load it before adding or editing any
+  *.story.spec.ts file, renames and scripted bulk edits included, before
+  changing behaviour those tests cover, and when one fails, times out or is
+  flaky.
 metadata:
   type: core
   library: executable-stories-playwright

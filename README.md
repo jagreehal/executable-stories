@@ -41,6 +41,7 @@ If a test is skipped, failed, or todo, the docs reflect that.
 | [executable-stories-xunit](./packages/executable-stories-xunit)           | C# / xUnit                   | .NET package in repo                     |
 | [executable-stories-formatters](./packages/executable-stories-formatters) | Cross-runner formatter CLI   | `npm i -D executable-stories-formatters` |
 | [executable-stories-react](./packages/executable-stories-react)           | React StoryReport renderer   | `npm i executable-stories-react`         |
+| [executable-stories-mcp](./packages/executable-stories-mcp)               | MCP server: run and query scenarios, every skill | `npx executable-stories-mcp`  |
 | [executable-stories-init](./packages/executable-stories-init)             | JS/TS onboarding CLI         | `npm i -D executable-stories-init`       |
 | [executable-stories-showcase](./packages/executable-stories-showcase)     | Open any app state from a URL, for screenshots, video, QA and agents | `npm i executable-stories-showcase` |
 | [executable-stories-showcase-cli](./packages/executable-stories-showcase-cli) | Showcase CLI: shoot, record, validate, MCP, skills | `npm i -D executable-stories-showcase-cli` |

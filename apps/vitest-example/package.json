@@ -17,16 +17,23 @@
   "license": "Apache-2.0",
   "type": "module",
   "devDependencies": {
-    "executable-stories-formatters": "workspace:*",
     "@eslint/js": "^10.0.1",
+    "@opentelemetry/api": "1.10.0",
     "@types/node": "^26.6.6",
+    "@ui-sdk/core": "0.1.0-beta.16",
+    "@ui-sdk/web": "0.1.0-beta.16",
+    "autotel": "9.8.1",
+    "@effect/vitest": "4.1.5",
+    "effect": "4.1.5",
     "eslint": "^10.13.0",
     "eslint-config-executable-stories": "workspace:*",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-executable-stories-vitest": "workspace:*",
+    "executable-stories-formatters": "workspace:*",
+    "executable-stories-vitest": "workspace:*",
+    "jsdom": "30.1.3",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.72.1",
-    "vitest": "^5.0.5",
-    "executable-stories-vitest": "workspace:*"
+    "vitest": "^5.0.5"
   }
 }

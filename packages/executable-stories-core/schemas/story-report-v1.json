@@ -263,6 +263,10 @@
           "items": {
             "$ref": "#/$defs/OtelLog"
           }
+        },
+        "traceId": {
+          "type": "string",
+          "description": "The OTel trace the scenario ran in, when the adapter saw one."
         }
       },
       "required": [

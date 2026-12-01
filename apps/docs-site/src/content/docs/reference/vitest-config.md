@@ -128,6 +128,19 @@ export default defineConfig({
 });
 ```
 
+With [autotel](https://www.npmjs.com/package/autotel), pass the collector as a span
+enricher. It then runs beside autotel's own export, which `OTEL_EXPORTER_OTLP_ENDPOINT`
+turns on, and `apps/vitest-example` uses this setup:
+
+```js
+// otel.js
+import { init, shutdown } from 'autotel';
+import { storySpanCollector } from 'executable-stories-vitest/otel';
+
+init({ service: 'my-app-tests', spanEnrichers: [storySpanCollector()] });
+export default { shutdown };
+```
+
 Auto-instrumentation supplies `peer.service`, `db.system` and
 `messaging.destination.name`, the attributes `span-graph` names components from.
 A trace keeps its first 500 spans, spans ending after the test returns are not

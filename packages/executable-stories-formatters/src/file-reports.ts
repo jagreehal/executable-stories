@@ -1,8 +1,8 @@
 /**
  * One report per test source file.
  *
- * A test run reports only what it ran. `vitest run one-file`, `vitest -t "one
- * scenario"` and the MCP `run_scenario` tool all cover a fraction of the suite,
+ * A test run reports only what it ran. `vitest run one-file` and `vitest -t "one
+ * scenario"` both cover a fraction of the suite,
  * so rendering a run directly would drop every scenario it skipped out of the
  * docs.
  *

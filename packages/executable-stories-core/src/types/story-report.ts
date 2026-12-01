@@ -244,6 +244,11 @@ export interface ReportScenario {
   docEntries: ReportDocEntry[];
   steps: ReportStep[];
   attachments: ReportAttachment[];
+  /**
+   * The OTel trace the scenario ran in, when the adapter saw one. Spans other
+   * processes exported under it live in the collector that received them.
+   */
+  traceId?: string;
   /** OTel spans for the trace waterfall (carried through from the run). */
   otelSpans?: OtelSpan[];
   /** OTel logs from the scenario's trace, shown under the span that wrote them. */

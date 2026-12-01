@@ -141,8 +141,9 @@ switch scopes implicitly.
 
 **Say so when you narrow a run by name.** A run that reports `runScope: "full"` is
 authoritative about its files, so a scenario it does not mention is retired. Shelling out
-to `vitest -t` or `jest -t` is safe — those adapters read their own filter — and so is the
-MCP `run_scenario` tool. Driving Cypress, JUnit 5 or xUnit through a filter means
+to `vitest -t` or `jest -t` is safe — those adapters read their own filter — and so is
+`run_scenarios` in `executable-stories-mcp`, which also takes `repeat` to tell a flaky
+scenario from a broken one. Driving Cypress, JUnit 5 or xUnit through a filter means
 declaring it (`EXECUTABLE_STORIES_FILTERED=1`, or the Cypress reporter option). Undeclared,
 the run reports no scope at all, which keeps the file's other scenarios and warns: you get
 a stale report rather than a missing one.

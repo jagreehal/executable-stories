@@ -1,8 +1,10 @@
-import { defineConfig } from 'vitest/config';
 import { createStoryReporter } from 'executable-stories-vitest/reporter';
+import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   test: {
+    // Spans recorded during a test land on its scenario: see otel.js and traced-checkout.story.test.ts.
+    experimental: { openTelemetry: { enabled: true, sdkPath: './otel.js' } },
     reporters: [
       'default',
       createStoryReporter({

@@ -102,6 +102,7 @@
       "description": "Skills for keeping humans in the loop: explainers and lessons generated from executed behaviour.",
       "skills": [
         "show-me",
+        "interactive-explainer",
         "demo-video",
         "article-walkthrough",
         "explain-change",

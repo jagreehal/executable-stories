@@ -1,8 +1,8 @@
 /**
  * Incremental report state.
  *
- * A filtered run (`vitest run one-file`, `vitest -t "one scenario"`, an MCP
- * `run_scenario` call) reports only what it ran. Without accumulated state the
+ * A filtered run (`vitest run one-file`, `vitest -t "one scenario"`) reports
+ * only what it ran. Without accumulated state the
  * generated report silently shrinks to that subset and every other scenario
  * disappears from the docs.
  *
@@ -273,7 +273,7 @@ describe("incremental report state", () => {
       stubs.testRunResult({ testCases: [first, second] })
     );
 
-    // The shape `vitest -t` and the MCP `run_scenario` tool produce: one
+    // The shape `vitest -t` produces: one
     // scenario out of a file, this time failing. Such a run flags itself as
     // filtered, since it cannot speak for the rest of its file.
     await new ReportGenerator(options, deps).generate(

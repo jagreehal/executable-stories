@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "executable-stories": {
+      "command": "node",
+      "args": [
+        "packages/executable-stories-mcp/dist/cli.js",
+        "--project",
+        "apps/vitest-example"
+      ]
+    }
+  }
+}

@@ -11,6 +11,7 @@ import * as path from "node:path";
 import fg from "fast-glob";
 import { stripStepTrail } from "./step-trail";
 import { assertionComparison } from "executable-stories-core/utils/assertion-comparison";
+import { reportProgress } from "executable-stories-core/utils/progress";
 import type { StoryMeta } from "executable-stories-formatters";
 
 // Import from formatters package
@@ -169,6 +170,14 @@ export default class StoryReporter {
       this.packageVersion = readPackageVersion(root);
       this.gitSha = readGitSha(root);
     }
+  }
+
+  onTestCaseStart(test: { path: string }, info: { fullName: string }): void {
+    reportProgress({ event: "start", id: `${test.path}#${info.fullName}`, title: info.fullName, file: test.path });
+  }
+
+  onTestCaseResult(test: { path: string }, result: { fullName: string }): void {
+    reportProgress({ event: "end", id: `${test.path}#${result.fullName}`, title: result.fullName, file: test.path });
   }
 
   async onRunComplete(

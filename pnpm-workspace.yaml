@@ -18,6 +18,8 @@ minimumReleaseAgeExclude:
 
   - e2e # executable-stories-e2e builds on the Reporter API from 0.15
 
+  - autotel # first-party, same npm account; vitest-example tracks its latest release
+
 overrides:
   # starlight 0.41.10 still pins satteri 0.9.2 while astro 7.2.9 is on 0.10.5;
   # two copies give tsc two unrelated MdastVisitorContext types.

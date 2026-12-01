@@ -17,8 +17,7 @@ Executable Stories has three related artifacts. A framework's `raw-run.json` is 
 
 **Read `lastRunAtMs` before trusting a green.** A scenario can be passing in the report and not have run since a commit that changed the code under it. Compare it against `lastRunGitSha` and rerun anything you are about to rely on.
 
-**Say so when you narrow a run.** An agent shelling out to `vitest -t` or `jest -t` gets this for free, because those adapters read their own filter. Driving Cypress, JUnit 5 or xUnit through a filter means declaring it (`EXECUTABLE_STORIES_FILTERED=1`, or the Cypress reporter option). Undeclared, the run reports no scope, which keeps the file's other scenarios and warns rather than retiring them: incomplete detection leaves stale data, never missing data. The MCP `run_scenario` tool handles this itself.
-
+**Say so when you narrow a run.** An agent shelling out to `vitest -t` or `jest -t` gets this for free, because those adapters read their own filter. Driving Cypress, JUnit 5 or xUnit through a filter means declaring it (`EXECUTABLE_STORIES_FILTERED=1`, or the Cypress reporter option). Undeclared, the run reports no scope, which keeps the file's other scenarios and warns rather than retiring them: incomplete detection leaves stale data, never missing data. The MCP server's `run_scenarios` sets it for you.
 **Combine reports explicitly for a stable snapshot.** `executable-stories format reports/by-file --format story-report-json` reads every per-file report without updating or restamping them. Formatting one `raw-run.json` first updates the reports owned by that execution, then renders documentation formats from the accumulated state. Execution formats (JUnit, Cucumber, and the release manifest) always describe only that execution.
 
 ## Canonical Artifact
@@ -44,7 +43,7 @@ StoryReport v1 contains:
 
 ### Code → scenario (`covers`)
 
-Scenarios declare the product-code paths/globs they exercise via a `covers` option (project-root-relative), beside `tags`/`tickets`. It travels through the StoryReport contract in every language adapter. Agents invert it with the `get_scenarios_for_paths` MCP tool (or `GET /scenarios/covering`): pass the files you're editing, get the behavior at risk. Scenarios with no `covers` surface as a `missing-covers` warning in the behavior manifest's debugger.
+Scenarios declare the product-code paths/globs they exercise via a `covers` option (project-root-relative), beside `tags`/`tickets`. It travels through the StoryReport contract in every language adapter. Agents invert it with `scenariosCoveringPaths` from `executable-stories-formatters`: pass the files you're editing, get the behavior at risk. Scenarios with no `covers` surface as a `missing-covers` warning in the behavior manifest's debugger.
 
 Agents should depend on this artifact before reading prose docs.
 
@@ -123,6 +122,40 @@ The framework remains the execution layer. Executable Stories supplies behavior 
 
 For loop-shaped, unattended agents, three commands wrap this loop: `triage` (the worklist of what to fix), `check` (the per-turn backpressure signal), and `goal` (a behavioral definition-of-done with an anti-fake-done ratchet). See [Agent loops and backpressure](/guides/agent-loops/).
 
+## MCP server
+
+`npx executable-stories-mcp` serves the accumulated suite to a coding agent over stdio.
+It reads `reports/by-file` (or the folder you pass) again on every call:
+
+- `list_scenarios` (optional `statuses` / `tags` / `sourceFiles` filters)
+- `get_scenario`
+- `get_failing_scenarios`
+- `get_feature_summary`
+
+`run_scenarios` runs the project's own runner (Vitest, Jest or Playwright) on the
+files or titles you name, then answers from the fresh reports. `repeat` reruns until
+the first failure, to catch a flaky scenario; `repeatUntil` keeps going past failures
+whose output does not match. `hangSeconds` stops a run once no test has started or
+finished for that long and names the tests still running; `timeoutSeconds` caps the
+whole run and returns the end of its output. A title filter sets `EXECUTABLE_STORIES_FILTERED=1`, so the narrowed run
+updates only what it ran. `background: true` answers at once with a `runId` for
+`get_run` and `cancel_run`.
+
+From the OpenTelemetry spans scenarios record, `get_scenario_trace` gives one
+scenario's span tree, critical path and the time no span covers; `find_spans`,
+`get_slowest` and `get_concurrent_scenarios` search spans, rank slow scenarios and
+steps, and list what ran alongside a flaky failure. Each scenario carries its
+`traceId`, so [autotel-mcp](https://www.npmjs.com/package/autotel-mcp), with
+`--otlp-endpoint` pointing test runs at its collector, opens the spans other
+processes exported. For a CI run, its `import_traces` (1.3.0 and later) loads the file the CI Collector
+wrote.
+
+It also publishes every executable-stories skill over the MCP Skills extension
+(`skills/list`, `skills/get`) and as `skill://<name>/<path>` resources, so the agent
+gets the guidance for the version it is talking to without installing skills.
+The [package README](https://github.com/jagreehal/executable-stories/tree/main/packages/executable-stories-mcp)
+shows the setup for Claude Code, Codex and OpenCode.
+
 ## WebMCP (in the reader's browser)
 
 Everything above assumes an agent with a filesystem. Someone reading a published
@@ -137,7 +170,7 @@ Read tools, answering from the run already embedded in the page:
 - `get_failing_scenarios`
 - `get_feature_summary`
 
-Names and payload shapes mirror the MCP tools above. Both go through the shared
+Names and payload shapes match the [MCP server](#mcp-server)'s tools. Both go through the shared
 projections in `executable-stories-core/report-queries`, with one licensed
 difference: the browser payload has no `hash` field, because scenario content
 hashes come from `node:crypto`.
@@ -157,7 +190,8 @@ as proof.
 
 Not available here, by construction: `get_scenario_index` and
 `get_behavior_manifest` (node-only content hashing) and `run_scenario` (a static
-page has no backend). Use the MCP server for those.
+page has no backend). Use the CLI's `list` and `behavior-manifest-json` output, and the
+[MCP server](#mcp-server)'s `run_scenarios`, for those.
 
 Two constraints worth knowing:
 
