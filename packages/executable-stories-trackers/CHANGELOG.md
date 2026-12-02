@@ -1,5 +1,12 @@
 # executable-stories-trackers
 
+## 0.2.4
+
+### Patch Changes
+
+- Updated dependencies [59000d9]
+  - executable-stories-core@0.35.0
+
 ## 0.2.3
 
 ### Patch Changes

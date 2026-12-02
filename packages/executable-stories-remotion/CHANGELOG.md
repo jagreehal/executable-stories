@@ -1,5 +1,12 @@
 # executable-stories-remotion
 
+## 0.8.1
+
+### Patch Changes
+
+- Updated dependencies [59000d9]
+  - executable-stories-core@0.35.0
+
 ## 0.8.0
 
 ### Minor Changes

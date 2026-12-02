@@ -1,6 +1,6 @@
 {
   "name": "executable-stories-mcp",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "MCP server for coding agents: run and query executable-stories scenarios, and every executable-stories skill over the Skills extension.",
   "author": "Jag Reehal <jag@jagreehal.com>",
   "license": "Apache-2.0",
