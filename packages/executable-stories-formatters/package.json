@@ -81,7 +81,7 @@
     "@faker-js/faker": "^10.6.0",
     "@ffmpeg-installer/ffmpeg": "^1.1.0",
     "@storybook/html": "^10.6.5",
-    "@storybook/html-vite": "^10.6.5",
+    "@storybook/html-vite": "^10.6.9",
     "@types/node": "^26.6.6",
     "executable-stories-backdrops": "workspace:*",
     "storybook": "^10.6.5",
