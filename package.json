@@ -39,7 +39,7 @@
     "oxlint": "1.95.0",
     "prettier": "^3.9.10",
     "tsrs": "7.1.0-beta.tsrs4",
-    "turbo": "^2.11.10",
+    "turbo": "^2.11.13",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.72.1"
   },
