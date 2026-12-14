@@ -1,5 +1,12 @@
 # executable-stories-vitest
 
+## 9.2.1
+
+### Patch Changes
+
+- Updated dependencies [bfa3e6d]
+  - executable-stories-formatters@2.4.0
+
 ## 9.2.0
 
 ### Minor Changes

@@ -1,5 +1,12 @@
 # executable-stories-cypress
 
+## 9.0.5
+
+### Patch Changes
+
+- Updated dependencies [bfa3e6d]
+  - executable-stories-formatters@2.4.0
+
 ## 9.0.4
 
 ### Patch Changes
