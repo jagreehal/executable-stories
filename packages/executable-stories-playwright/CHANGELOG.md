@@ -1,5 +1,12 @@
 # executable-stories-playwright
 
+## 9.3.1
+
+### Patch Changes
+
+- Updated dependencies [bfa3e6d]
+  - executable-stories-formatters@2.4.0
+
 ## 9.3.0
 
 ### Minor Changes

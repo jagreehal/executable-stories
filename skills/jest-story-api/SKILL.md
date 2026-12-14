@@ -9,7 +9,7 @@ description: >
 metadata:
   type: core
   library: executable-stories-jest
-  library_version: "9.1.0"
+  library_version: "9.1.1"
   sources:
     - "jagreehal/executable-stories:packages/executable-stories-jest/src/index.ts"
     - "jagreehal/executable-stories:packages/executable-stories-jest/src/story-api.ts"

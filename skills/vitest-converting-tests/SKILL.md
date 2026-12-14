@@ -8,7 +8,7 @@ description: >
 metadata:
   type: lifecycle
   library: executable-stories-vitest
-  library_version: "9.2.0"
+  library_version: "9.2.1"
   requires:
     - vitest-story-api
   sources:
