@@ -1,3 +1,5 @@
+/// <reference types="node" />
+
 import { execFile, execFileSync, spawnSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as os from "node:os";
@@ -441,7 +443,7 @@ describe("idle fast-forward", () => {
     };
 
     const { written } = await writeVideos(
-      { testCases: [recorded("All still", "passed", webm)], outputDir: path.join(dir, "out"), fromStep: "When" },
+      { testCases: [recorded("All still", "passed", webm)], outputDir: path.join(dir, "out"), fromStep: "When", idleSpeed: 8 },
       deps,
     );
 
@@ -484,7 +486,7 @@ describe("idle fast-forward", () => {
     };
 
     const out = path.join(dir, "out");
-    const { written } = await writeVideos({ testCases: [tc], outputDir: out }, deps);
+    const { written } = await writeVideos({ testCases: [tc], outputDir: out, idleSpeed: 8 }, deps);
 
     const manifest = JSON.parse(fs.readFileSync(written[0].manifest, "utf8"));
     // 8s cut: 1s content + 1.5s hold + 4.5s at 8x + 1s content, about 4.06s.

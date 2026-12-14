@@ -41,8 +41,8 @@ export interface VideoArgs {
   projectRoot?: string;
   /**
    * How much faster to play a stretch where the picture does not change (a wait on the
-   * network, a spinner, a long read), past its first `IDLE_HOLD_MS`. Default 8; 1 plays
-   * everything in real time.
+   * network, a spinner, a long read), past its first `IDLE_HOLD_MS`. Default 1 (real time); 8 is a
+   * good factor for long waits.
    */
   idleSpeed?: number;
   /**
@@ -57,6 +57,10 @@ export interface VideoArgs {
   frameBackground?: string;
   /** A click on every click and a key on every key typed, mixed into the MP4. */
   sound?: boolean;
+  /** With `sound`: click volume, 1 as recorded (the default), 0 for no clicks. */
+  clickVolume?: number;
+  /** With `sound`: key volume, 1 as recorded (the default), 0 for no keys. */
+  keyVolume?: number;
   /** Speak each step's line with `deps.speak`, and hold the step on screen until it is said. */
   narrate?: boolean;
   /** Also write `<name>.sheet.jpg`: 24 frames of the video on one image, for an agent to check. */
@@ -508,10 +512,12 @@ export async function writeVideos(args: VideoArgs, deps: VideoDeps): Promise<Vid
     fromStep,
     frames: withFrames = false,
     projectRoot,
-    idleSpeed = 8,
+    idleSpeed = 1,
     frame = false,
     frameBackground,
     sound = false,
+    clickVolume = 1,
+    keyVolume = 1,
     narrate = false,
     contactSheet = false,
     soundsDir,
@@ -667,7 +673,10 @@ export async function writeVideos(args: VideoArgs, deps: VideoDeps): Promise<Vid
         written.steps = written.steps.map((s, k) => ({ ...s, t: times[k] ?? s.t }));
       }
 
-      const cues: Array<AudioCue> = sound ? soundCues(written, soundsDir!, narrate ? 0.6 : 1) : [];
+      const cues: Array<AudioCue> = sound
+        ? soundCues(written, soundsDir!, { gain: narrate ? 0.6 : 1, clicks: clickVolume, keys: keyVolume })
+        : [];
+
       lines.forEach((line, k) => cues.push({ file: line.file, t: written.steps[k]?.t ?? 0, volume: 1 }));
 
       if (cues.length > 0) {

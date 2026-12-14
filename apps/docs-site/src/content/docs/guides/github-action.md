@@ -435,6 +435,32 @@ Pin the `executable-stories` CLI version that the action downloads (only relevan
           echo "comment id: ${{ steps.stories.outputs.comment-id }}"
 ```
 
+### Upload reports to S3 (or GCS, Azure)
+
+The action writes reports to `report-dir`, so any later step can copy them. Use the cloud's own login action and the CLI already installed on GitHub's runners. No extra package or long-lived key is needed: OIDC gives the job short-lived credentials.
+
+```yaml
+permissions:
+  id-token: write        # OIDC login to AWS
+  contents: read
+  pull-requests: write   # the PR comment
+
+steps:
+  - uses: actions/checkout@v4
+  - run: npm test
+  - uses: jagreehal/executable-stories-action@v2
+    if: always()
+  - uses: aws-actions/configure-aws-credentials@v6
+    if: always()
+    with:
+      role-to-assume: arn:aws:iam::123456789012:role/test-reports
+      aws-region: eu-west-2
+  - run: aws s3 sync reports/ "s3://my-test-reports/${{ github.run_id }}/"
+    if: always()
+```
+
+`if: always()` uploads failing runs too, which are the ones you want to read. For Google Cloud, swap in `google-github-actions/auth@v3` and `gcloud storage rsync --recursive reports/ gs://…`. For Azure, use `azure/login@v3` and `az storage blob upload-batch --auth-mode login --account-name <account> -s reports -d <container> --destination-path "$GITHUB_RUN_ID"`. To post a Slack message that links to the uploaded copy, see [Send your run anywhere](/guides/send-your-run-anywhere/).
+
 ## Inputs
 
 | Input | Default | Description |

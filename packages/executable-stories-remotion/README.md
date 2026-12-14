@@ -106,7 +106,7 @@ Then turn the run into MP4s and manifests in `public/video`:
 executable-stories video reports/raw-run.json --output-dir public
 ```
 
-Each `<scenario>.video.json` has the clicks (`RecordingVideo` zooms to them) and each step's start (`steps[].t`), both counted from after the blank page load the command trims off, on a timeline where long still stretches play faster (`--idle-speed`). `StoryRecordingVideo` captions the steps. A step on screen for under a second shares a caption with the step after it (up to three lines), so a burst of quick steps doesn't flash past; `captionGroups` exposes the grouping:
+Each `<scenario>.video.json` has the clicks (`RecordingVideo` zooms to them) and each step's start (`steps[].t`), both counted from after the blank page load the command trims off, on the video's own timeline (`--idle-speed` plays long still stretches faster). `StoryRecordingVideo` captions the steps. A step on screen for under a second shares a caption with the step after it (up to three lines), so a burst of quick steps doesn't flash past; `captionGroups` exposes the grouping:
 
 ```tsx
 const walkthrough: CalculateMetadataFunction<{ clip: RecordingClip }> = async () => {
