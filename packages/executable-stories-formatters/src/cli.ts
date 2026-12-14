@@ -203,13 +203,14 @@ SUBCOMMANDS
                      <name>.video.json manifest for executable-stories-remotion, into <output-dir>/video.
                      --no-trim keeps the page load. --from-step <n|keyword> starts at that step (setup off camera);
                      --frames writes a still per step, plus a ringed close-up of its click, into video/<name>/ to check.
-                     Stretches where the picture holds still play 8x after 1.5s (the manifest's times follow);
-                     --idle-speed <n> changes the factor, 1 keeps real time.
+                     Plays in real time. --idle-speed <n> plays stretches where the picture holds still <n>x
+                     faster after 1.5s (the manifest's times follow).
                      --frame also writes <name>.framed.mp4 for videos that skip Remotion (help-centre GIFs, READMEs):
                      a ring on each click (a fingertip for taps), a browser title bar with the page's address, and a
                      padded background (--frame-background "#rrggbb", "#rrggbb,#rrggbb" for a gradient, a backdrop
                      such as dusk-corners or sky from executable-stories-backdrops, or a .jpg/.png/.webp).
-                     --sound adds a click on every click and a key on every key typed.
+                     --sound adds a click on every click and a key on every key typed. --click-volume <n> and
+                     --key-volume <n> set each (0 to 2, default 1; 0 leaves it out) and turn sound on.
                      --narrate speaks each step with ElevenLabs (ELEVENLABS_API_KEY; --voice <id&gt;, --voice-model <id&gt;)
                      and holds each step on screen until its line is said. Spoken lines are cached in video/.voice-cache.
                      --contact-sheet writes <name&gt;.sheet.jpg: 24 frames of the video on one image.
@@ -522,6 +523,9 @@ interface CliArgs {
   frameBackground?: string;
   /** video: click and key sounds. */
   sound: boolean;
+  /** video: per-kind sound volume (0 to 2). */
+  clickVolume?: number;
+  keyVolume?: number;
   /** video: speak each step and hold it until its line is said. */
   narrate: boolean;
   voice?: string;
@@ -645,6 +649,8 @@ const CLI_OPTIONS = {
   'frame-background': { type: 'string' },
   frames: { type: 'boolean', default: false },
   sound: { type: 'boolean', default: false },
+  'click-volume': { type: 'string' },
+  'key-volume': { type: 'string' },
   narrate: { type: 'boolean', default: false },
   voice: { type: 'string' },
   'voice-model': { type: 'string' },
@@ -1400,11 +1406,14 @@ async function parseCliArgs(
     json: values.json as boolean,
     noTrim: values['no-trim'] as boolean,
     fromStep: values['from-step'] as string | undefined,
-    idleSpeed: parseIdleSpeed(values['idle-speed'] as string | undefined),
+    idleSpeed: parseRangeFlag('idle-speed', values['idle-speed'] as string | undefined),
     frame: values.frame as boolean,
     frameBackground: values['frame-background'] as string | undefined,
     frames: values.frames as boolean,
-    sound: values.sound as boolean,
+    clickVolume: parseRangeFlag('click-volume', values['click-volume']),
+    keyVolume: parseRangeFlag('key-volume', values['key-volume']),
+    // A volume flag turns sound on.
+    sound: (values.sound as boolean) || values['click-volume'] !== undefined || values['key-volume'] !== undefined,
     narrate: values.narrate as boolean,
     voice: values.voice as string | undefined,
     voiceModel: values['voice-model'] as string | undefined,
@@ -2364,16 +2373,24 @@ async function runList(ctx: CliContext): Promise<void> {
   process.exit(EXIT_SUCCESS);
 }
 
-/** `--idle-speed`: a factor of 1 or more; anything else is a usage error rather than a silent default. */
-function parseIdleSpeed(raw: string | undefined): number | undefined {
+/** The numeric video flags, each with its range and the words a usage error gives. */
+const RANGE_FLAGS = {
+  'idle-speed': { min: 1, max: Infinity, hint: 'a number of 1 or more (1 keeps real time)' },
+  'click-volume': { min: 0, max: 2, hint: 'a number from 0 to 2 (1 as recorded, 0 leaves clicks out)' },
+  'key-volume': { min: 0, max: 2, hint: 'a number from 0 to 2 (1 as recorded, 0 leaves keys out)' },
+} as const;
+
+/** A numeric video flag inside its range; anything else is a usage error rather than a silent default. */
+function parseRangeFlag(flag: keyof typeof RANGE_FLAGS, raw: string | undefined): number | undefined {
   if (raw === undefined) {
     return undefined;
   }
 
+  const { min, max, hint } = RANGE_FLAGS[flag];
   const n = Number(raw);
 
-  if (!Number.isFinite(n) || n < 1) {
-    console.error(`Error: --idle-speed must be a number of 1 or more (1 keeps real time), got "${raw}".`);
+  if (raw.trim() === '' || !Number.isFinite(n) || n < min || n > max) {
+    console.error(`Error: --${flag} must be ${hint}, got "${raw}".`);
     process.exit(EXIT_USAGE);
   }
 
@@ -2440,6 +2457,8 @@ async function runVideo(ctx: CliContext): Promise<void> {
         frame: args.frame || args.frameBackground !== undefined,
         frameBackground: args.frameBackground,
         sound: args.sound,
+        clickVolume: args.clickVolume,
+        keyVolume: args.keyVolume,
         narrate: args.narrate,
         contactSheet: args.contactSheet,
         ...(soundsDir ? { soundsDir } : {}),

@@ -194,6 +194,18 @@ describe("sounds", () => {
     expect(soundCues({ clicks: [], keys: [{ t: 100, key: "key", count: 4 }] }, "s")[0]!.t).toBe(0);
   });
 
+  it("scales clicks and keys on their own, and leaves a kind out at 0", () => {
+    const manifest = {
+      clicks: [{ t: 100, x: 0, y: 0, kind: "click" as const }],
+      keys: [{ t: 200, key: "key" as const }, { t: 300, key: "enter" as const }],
+    };
+
+    expect(soundCues(manifest, "s", { clicks: 0.5, keys: 2 }).map((c) => c.volume)).toEqual([0.5, 1.4, 1.6]);
+    expect(soundCues(manifest, "s", { keys: 0 }).map((c) => path.basename(c.file))).toEqual(["click-1.wav"]);
+    expect(soundCues(manifest, "s", { clicks: 0 }).map((c) => path.basename(c.file))).toEqual(["key-1.wav", "enter.wav"]);
+    expect(soundCues(manifest, "s", { gain: 0.6, clicks: 0.5 })[0]?.volume).toBeCloseTo(0.3);
+  });
+
   it("reads each file once and splits it for its cues, cut to the video's length", () => {
     const args = mixArgs({
       video: "v.mp4",

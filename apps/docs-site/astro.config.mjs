@@ -168,6 +168,7 @@ export default defineConfig({
                 { label: 'Output modes', slug: 'guides/output-modes' },
                 { label: 'Collating reports', slug: 'guides/collating-reports' },
                 { label: 'Sharing reports', slug: 'guides/sharing-reports' },
+                { label: 'Send your run anywhere', slug: 'guides/send-your-run-anywhere' },
                 { label: 'Videos with Remotion', slug: 'guides/videos-with-remotion' },
                 { label: 'CI and source links', slug: 'guides/ci-and-source-links' },
               ],
@@ -215,6 +216,17 @@ export default defineConfig({
                 { label: 'Common issues', slug: 'guides/common-issues' },
               ],
             },
+          ],
+        },
+        {
+          label: 'Cloud (private beta)',
+          collapsed: true,
+          items: [
+            { label: 'What Cloud adds', slug: 'cloud' },
+            { label: 'Connect a repository', slug: 'cloud/connect-a-repo' },
+            { label: 'Agents over MCP', slug: 'cloud/mcp' },
+            { label: 'Evidence and storage', slug: 'cloud/evidence-storage' },
+            { label: 'Move in from TestRail', slug: 'cloud/migrate' },
           ],
         },
         {

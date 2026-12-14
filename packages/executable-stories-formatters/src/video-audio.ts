@@ -28,23 +28,34 @@ const FILL_KEYS_MAX = 12;
  * The clicks and keystrokes as cues, from the files in `soundsDir`. Clicks alternate between two
  * recordings and keys rotate through eight, so a run of them does not sound like a loop. A fill
  * puts its text in at once, so its keys play as a burst that ends as the text appears.
+ * `clicks` and `keys` scale each kind (1 as recorded); 0 leaves that kind out.
  */
 export function soundCues(
   manifest: Pick<VideoManifest, "clicks" | "keys">,
   soundsDir: string,
-  gain = 1,
+  { gain = 1, clicks = 1, keys = 1 }: { gain?: number; clicks?: number; keys?: number } = {},
 ): Array<AudioCue> {
   const at = (name: string) => path.join(soundsDir, name);
 
-  const cues: Array<AudioCue> = manifest.clicks
-    .filter((c) => c.kind === "click")
-    .map((c, i) => ({ file: at(CLICKS[i % CLICKS.length]!), t: c.t, volume: gain }));
+  return [
+    ...(clicks === 0 ? [] : clickCues(manifest.clicks, at, clicks * gain)),
+    ...(keys === 0 ? [] : keyCues(manifest.keys ?? [], at, keys * gain)),
+  ].sort((a, b) => a.t - b.t);
+}
 
+function clickCues(clicks: VideoManifest["clicks"], at: (name: string) => string, volume: number): Array<AudioCue> {
+  return clicks
+    .filter((c) => c.kind === "click")
+    .map((c, i) => ({ file: at(CLICKS[i % CLICKS.length]!), t: c.t, volume }));
+}
+
+function keyCues(keys: NonNullable<VideoManifest["keys"]>, at: (name: string) => string, volume: number): Array<AudioCue> {
+  const cues: Array<AudioCue> = [];
   let n = 0;
 
-  for (const k of manifest.keys ?? []) {
+  for (const k of keys) {
     if (k.key !== "key") {
-      cues.push({ file: at(`${k.key}.wav`), t: k.t, volume: 0.8 * gain });
+      cues.push({ file: at(`${k.key}.wav`), t: k.t, volume: 0.8 * volume });
       continue;
     }
 
@@ -52,11 +63,11 @@ export function soundCues(
 
     for (let j = 0; j < count; j++) {
       const t = Math.max(0, k.t - (count - 1 - j) * TYPING_GAP_MS);
-      cues.push({ file: at(KEYS[n++ % KEYS.length]!), t, volume: 0.7 * gain });
+      cues.push({ file: at(KEYS[n++ % KEYS.length]!), t, volume: 0.7 * volume });
     }
   }
 
-  return cues.sort((a, b) => a.t - b.t);
+  return cues;
 }
 
 const sec = (ms: number) => (Math.max(0, ms) / 1000).toFixed(3);
