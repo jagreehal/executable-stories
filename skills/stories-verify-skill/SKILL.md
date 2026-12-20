@@ -1,17 +1,18 @@
 ---
 name: stories-verify-skill
-description: Use when a repo that uses executable-stories also runs an agent workflow that looks for a project-local `verify-<app>` skill (pstack's `/poteto-mode`, `/create-verification-skill`, `/setup-pstack`, or any harness asking "how do I prove this works?"). Wraps the story suite as that skill and generates its feature map from the run.
+description: Use when a repo that uses executable-stories needs a project verify skill, so an agent proves a change with the story suite. Covers Claude Code's `/verify` (a project skill named `verify`, which Claude Code also asks Claude to run before each commit) and workflows that look for `verify-<app>` (pstack's `/poteto-mode`, `/create-verification-skill`, `/setup-pstack`). Also use for "how do I prove this works?". Wraps the suite as that skill and generates its feature map from the run.
 ---
 
 # Stories Verify Skill
 
-Agent workflows such as pstack prove a change through a project-local `verify-<app>` skill:
-Launch, Doctor, Drive, Evidence, Cleanup, Helpers, and a feature map under `features/`.
+Coding agents prove a change through a project-local verify skill: Launch, Doctor, Drive,
+Evidence, Cleanup, Helpers, and a feature map under `features/`. Claude Code looks for one
+named `verify`; pstack looks for `verify-<app>`.
 
 Your story suite already drives the app, and each run records what every scenario checked.
 `executable-stories list --list-format feature-map` prints the map in the shape those
-skills read, straight from the tests. This skill writes a thin `verify-<app>` wrapper over
-the suite. Keep one harness: the suite.
+skills read, straight from the tests. This skill writes a thin verify skill over the
+suite. Keep one harness: the suite.
 
 ## 1. Read the repo
 
@@ -24,11 +25,27 @@ Answer these from the code. Ask the user only for what you cannot see.
 - **App under test.** Whether the stories need a running app (Playwright, Cypress, e2e), plus
   its start command and ready signal. A unit-level suite needs only an install.
 - **Agent home.** `.claude/skills/` for Claude Code, `.cursor/skills/` for Cursor. Use the
-  one the repo already has. If it has both, write once and symlink the other.
+  one the repo already has. If it has both, write once and symlink the other. Check the
+  path with `git check-ignore -v`: many repos ignore `.claude/`, and an ignored skill
+  reaches nobody else.
+- **Name.** The directory and the frontmatter `name` are the same word:
 
-## 2. Write `verify-<app>/SKILL.md`
+  | The repo uses     | Name                                                                                  |
+  | ----------------- | ------------------------------------------------------------------------------------- |
+  | Claude Code       | `verify`, at the repo root. It replaces the bundled `/verify`.                        |
+  | pstack or similar | `verify-<app>`                                                                        |
+  | Both              | `verify`, plus a symlink `verify-<app>` pointing at it, so there is one file to edit. |
 
-Frontmatter: `name: verify-<app>` and a description naming the app, the surface, and "prove
+  Only the exact name `verify` makes Claude Code (2.1.286 or later) tell Claude to run the
+  skill before each commit that changes more than docs or tests. That is an instruction to
+  the agent, so a merge still needs a gate in CI (`ci-gates`).
+
+If `.claude/skills/verify/` already exists, read it first. `/verify` records its own launch
+recipe there: keep those commands under Launch and add the sections below.
+
+## 2. Write the skill's `SKILL.md`
+
+Frontmatter: the `name` from step 1 and a description naming the app, the surface, and "prove
 a change works". Then these sections, with the repo's real commands:
 
 - **Launch.** Install, then start the app if the stories need one, with its ready signal.
@@ -37,6 +54,10 @@ a change works". Then these sections, with the repo's real commands:
 - **Drive.** Run the scenario that covers the change: the test command filtered to its file
   and title. Give an uncovered change a scenario first, with `story-tdd`, or
   `bug-to-scenario` for a defect. Proof from the suite stays in the repo for the next agent.
+  Keep this to the scenarios the change touches: the skill may run before every commit.
+  Claude Code's `/verify` exists to watch the running app. A browser suite against the real
+  app does that. For a change with a visible surface and only unit-level stories, have the
+  skill also start the app and look at the change.
 - **Evidence.** Compare a baseline run with a treatment run. Keep the red run from the repro,
   or run the scenario on the merge base. Run it again on the change, then
   `executable-stories compare <baseline-raw-run> <treatment-raw-run> --format markdown`.
@@ -132,8 +153,8 @@ feature map. The adapter provides the rest:
 - **The nine-step setup check** from the contract, passing before Benny's repro automation
   starts.
 
-Without pstack the skill works the same: any agent asking how to prove a change reads the
-same sections.
+Without pstack the skill works the same: Claude Code runs it as `/verify`, and any other
+agent asking how to prove a change reads the same sections.
 
 **Reply:** the path of the verify skill, the command that regenerated its map, and the
 scenario you drove to prove it, with its surface and verdict.
