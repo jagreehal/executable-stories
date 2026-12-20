@@ -1,5 +1,11 @@
 # executable-stories-formatters
 
+## 2.4.1
+
+### Patch Changes
+
+- 7d66142: `stories-verify-skill` writes a project `verify` skill, so Claude Code's `/verify` proves a change with your story suite, and Claude runs it before each commit.
+
 ## 2.4.0
 
 ### Minor Changes

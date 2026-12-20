@@ -1,6 +1,6 @@
 {
   "name": "executable-stories-cypress",
-  "version": "9.0.5",
+  "version": "9.0.6",
   "license": "Apache-2.0",
   "description": "BDD-style executable stories for Cypress with documentation generation",
   "type": "module",
