@@ -65,6 +65,7 @@ Install the few that match your stack rather than all 56:
 | Adopting in an existing suite    | `<framework>-converting-tests`              |
 | Building features day to day     | `story-tdd`, `bug-to-scenario`              |
 | Generating reports in CI         | `formatters-cli`, `ci-gates`                |
+| Having Claude Code verify before it commits | `stories-verify-skill`           |
 | Running an agent unattended      | `agent-loop`, `failure-triage`              |
 | Scheduling an agent in CI        | `story-control-loop`                        |
 | Opening pull requests            | `story-pr`                                  |
