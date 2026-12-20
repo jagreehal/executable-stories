@@ -74,6 +74,12 @@ const allEntries: Array<ReportDocEntry> = [
     title: 'Discount pipeline',
     code: 'flowchart LR\n  Cart --> Loyalty --> Cap[Cap at 30%] --> Total',
   },
+  {
+    kind: 'statechart',
+    phase: 'static',
+    title: 'Discount lifecycle',
+    machine: { id: 'discount', initial: 'offered', states: { offered: {} } },
+  },
   { kind: 'screenshot', phase: 'static', path: PNG, alt: 'Search result card' },
   {
     kind: 'video',
@@ -130,6 +136,7 @@ export const AllKinds: Story = {
       canvas.getByRole('img', { name: 'Search result card' }),
     ).toBeVisible(); // screenshot
     await expect(canvas.getByText(/flowchart LR/)).toBeVisible(); // mermaid source
+    await expect(canvas.getByText('Discount lifecycle')).toBeVisible(); // statechart
     await expect(canvas.getByText('ranking-debug')).toBeVisible(); // custom
     await expect(canvas.getByTitle('Embedded result card')).toBeInTheDocument(); // html iframe
     await expect(canvas.getByText('Basket after discount')).toBeVisible(); // state

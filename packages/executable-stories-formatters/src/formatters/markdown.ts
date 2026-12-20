@@ -6,6 +6,7 @@
  */
 
 import { diffStateValues, summarizeStateChanges } from "executable-stories-core";
+import { statechartMarkdown } from "executable-stories-core/utils/statechart";
 import { summarizeAccumulation } from "executable-stories-core/utils/accumulation";
 import { assertNever } from "executable-stories-core/utils/assert-never";
 import { assertionState, assertiveSteps } from "executable-stories-core/utils/assertive-steps";
@@ -864,6 +865,10 @@ export class MarkdownFormatter {
         lines.push(`${indent}`);
         break;
       }
+
+      case "statechart":
+        lines.push(...statechartMarkdown(entry).map((line) => `${indent}${line}`));
+        break;
 
       case "state": {
         const lane = entry.label ?? "";

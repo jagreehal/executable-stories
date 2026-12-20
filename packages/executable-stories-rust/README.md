@@ -60,7 +60,7 @@ fn parses_a_price() -> Result<(), std::num::ParseIntError> {
 - Feature declarations: `declare_feature!` at module scope heads every scenario in the file
 - Planned scenarios: `Story::planned("…")` records behaviour that is specified but not built
 - Rich docs through `DocEntry`: `note`, `tag`, `kv`, `json_doc`, `code`, `table`, `link`,
-  `section`, `mermaid`, `screenshot`, `video`, `html`, `state`, `custom`
+  `section`, `mermaid`, `statechart`, `screenshot`, `video`, `html`, `state`, `custom`
 - Timing helpers (`start_timer` / `end_timer`)
 - Optional OTel trace integration (`otel` feature) with trace URL templates
 - Raw run writer API for formatter compatibility

@@ -50,7 +50,7 @@ want narrower scope. `Story.RecordAndClear(...)` remains for hand-rolled setups.
 - Aliases: `Arrange`, `Act`, `Assert`, `Setup`, `Context`, `Execute`, `Action`, `Verify`
 - Feature declarations: `Story.Feature(title, kind:, narrative:, tags:, glossary:)` from a static constructor says what a class's scenarios are for, ahead of the examples
 - Planned scenarios: `Story.Planned("...")` reaches the report as planned, under its own class, without skipping the test
-- Rich docs via `Story` and `DocEntry`: `Note`, `Tag`, `Kv`, `Json`, `State`, `Code`, `Table`, `Link`, `Section`, `Mermaid`, `Screenshot`, `Video`, `Html`, `Custom`
+- Rich docs via `Story` and `DocEntry`: `Note`, `Tag`, `Kv`, `Json`, `State`, `Code`, `Table`, `Link`, `Section`, `Mermaid`, `Statechart`, `Screenshot`, `Video`, `Html`, `Custom`
 - State snapshots: `Story.State(value, label?)` records a JSON snapshot of the world at the current step (e.g. `Story.State(new { Items = 2 }, "Basket")`); consecutive snapshots with the same label are diffed at render time
 - Step timing: `Story.StartTimer()` / `Story.EndTimer(token)`
 - Trace links: `Story.WithTraceUrlTemplate(...)` or `OTEL_TRACE_URL_TEMPLATE`

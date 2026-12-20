@@ -39,7 +39,7 @@ func TestAddition(t *testing.T) {
 
 - BDD steps: `Given`, `When`, `Then`, `And`, `But`
 - Arrange/act/assert names for the same steps: `Arrange`, `Act`, `Assert`, plus `Setup`, `Context`, `Execute`, `Action`, `Verify`
-- Rich docs: note, kv, json, code, table, link, section, mermaid, screenshot, video, html, state, custom
+- Rich docs: note, kv, json, code, table, link, section, mermaid, statechart, screenshot, video, html, state, custom
 - Step timing: `StartTimer` / `EndTimer`, or `Fn` / `Expect` to time a body
 - Trace links: `WithContext(ctx)` plus `WithTraceUrlTemplate(...)` or `OTEL_TRACE_URL_TEMPLATE`
 - Ticket/tag/meta/covers options at `Init(...)`

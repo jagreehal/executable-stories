@@ -169,7 +169,7 @@ import {
 } from 'executable-stories-react';
 ```
 
-Each per-kind doc entry is also a named export: `DocNote`, `DocTag`, `DocKv`, `DocCode`, `DocTable`, `DocLink`, `DocSection`, `DocMermaid`, `DocScreenshot`, `DocCustom`, plus the `DocEntry` dispatcher.
+Each per-kind doc entry is also a named export: `DocNote`, `DocTag`, `DocKv`, `DocCode`, `DocTable`, `DocLink`, `DocSection`, `DocMermaid`, `DocStatechart`, `DocScreenshot`, `DocCustom`, plus the `DocEntry` dispatcher.
 
 ## Theming
 

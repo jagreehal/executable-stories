@@ -1,0 +1,273 @@
+{
+  "schemaVersion": 1,
+  "projectRoot": "/project",
+  "testCases": [
+    {
+      "title": "A declined card returns the order to the cart",
+      "titlePath": [
+        "Diagrams that step through a flow",
+        "A declined card returns the order to the cart"
+      ],
+      "story": {
+        "scenario": "A declined card returns the order to the cart",
+        "steps": [
+          {
+            "id": "step-0",
+            "startedAtMs": 1797800417216,
+            "keyword": "Given",
+            "text": "an order that starts as a cart",
+            "docs": [
+              {
+                "kind": "statechart",
+                "title": "Order lifecycle",
+                "machine": {
+                  "id": "order",
+                  "initial": "cart",
+                  "states": {
+                    "cart": {
+                      "on": {
+                        "SUBMIT": {
+                          "target": "paying"
+                        }
+                      }
+                    },
+                    "paying": {
+                      "on": {
+                        "PAID": {
+                          "target": "confirmed"
+                        },
+                        "DECLINED": {
+                          "target": "cart"
+                        }
+                      }
+                    },
+                    "confirmed": {
+                      "type": "final"
+                    }
+                  }
+                },
+                "phase": "runtime"
+              }
+            ],
+            "assertions": 0
+          },
+          {
+            "id": "step-1",
+            "startedAtMs": 1797800417216,
+            "keyword": "When",
+            "text": "the first card is declined and the second is accepted",
+            "docs": [
+              {
+                "kind": "statechart",
+                "title": "A declined card, step by step",
+                "machine": {
+                  "id": "order",
+                  "initial": "cart",
+                  "states": {
+                    "cart": {
+                      "on": {
+                        "SUBMIT": {
+                          "target": "paying"
+                        }
+                      }
+                    },
+                    "paying": {
+                      "on": {
+                        "PAID": {
+                          "target": "confirmed"
+                        },
+                        "DECLINED": {
+                          "target": "cart"
+                        }
+                      }
+                    },
+                    "confirmed": {
+                      "type": "final"
+                    }
+                  }
+                },
+                "walkthrough": [
+                  {
+                    "event": "SUBMIT",
+                    "note": "The shopper checks out."
+                  },
+                  {
+                    "event": "DECLINED",
+                    "note": "The bank refuses, so the cart comes back."
+                  },
+                  {
+                    "event": "SUBMIT",
+                    "note": "They try another card."
+                  },
+                  {
+                    "event": "PAID",
+                    "note": "The order is confirmed."
+                  }
+                ],
+                "player": true,
+                "phase": "runtime"
+              }
+            ],
+            "assertions": 0
+          },
+          {
+            "id": "step-2",
+            "startedAtMs": 1797800417217,
+            "keyword": "Then",
+            "text": "the order goes back to the cart, then confirms",
+            "docs": [],
+            "assertions": 1
+          }
+        ],
+        "suitePath": [
+          "Diagrams that step through a flow"
+        ],
+        "tags": [
+          "diagrams"
+        ],
+        "meta": {},
+        "sourceOrder": 0,
+        "startedAtMs": 1797800417208,
+        "docs": []
+      },
+      "sourceFile": "src/step-through-diagrams.story.test.ts",
+      "sourceLine": 1,
+      "status": "pass",
+      "retry": 0,
+      "retries": 0
+    },
+    {
+      "title": "A token is checked before the order is loaded",
+      "titlePath": [
+        "Diagrams that step through a flow",
+        "A token is checked before the order is loaded"
+      ],
+      "story": {
+        "scenario": "A token is checked before the order is loaded",
+        "steps": [
+          {
+            "id": "step-0",
+            "startedAtMs": 1797800417217,
+            "keyword": "Given",
+            "text": "a request with a bad token",
+            "docs": [
+              {
+                "kind": "mermaid",
+                "code": "flowchart LR\n        Validate[Validate token] --> Load[Load order] --> Reply[Reply]\n        %% narrate Validate: First we check the caller's token.\n        %% narrate Load: Only then do we read the order.\n        %% narrate Reply: The caller gets the order back.",
+                "title": "Loading an order",
+                "player": true,
+                "phase": "runtime"
+              }
+            ],
+            "assertions": 0
+          },
+          {
+            "id": "step-1",
+            "startedAtMs": 1797800417217,
+            "keyword": "When",
+            "text": "the order is requested",
+            "docs": [],
+            "assertions": 0
+          },
+          {
+            "id": "step-2",
+            "startedAtMs": 1797800417217,
+            "keyword": "Then",
+            "text": "the order is never read",
+            "docs": [],
+            "assertions": 1
+          }
+        ],
+        "suitePath": [
+          "Diagrams that step through a flow"
+        ],
+        "tags": [
+          "diagrams"
+        ],
+        "meta": {},
+        "sourceOrder": 1,
+        "startedAtMs": 1797800417217,
+        "docs": []
+      },
+      "sourceFile": "src/step-through-diagrams.story.test.ts",
+      "sourceLine": 1,
+      "status": "pass",
+      "retry": 0,
+      "retries": 0
+    },
+    {
+      "title": "A live XState machine is drawn from its config",
+      "titlePath": [
+        "Diagrams that step through a flow",
+        "A live XState machine is drawn from its config"
+      ],
+      "story": {
+        "scenario": "A live XState machine is drawn from its config",
+        "steps": [
+          {
+            "id": "step-0",
+            "startedAtMs": 1797800417218,
+            "keyword": "When",
+            "text": "the door is locked, then opened",
+            "docs": [],
+            "assertions": 0
+          },
+          {
+            "id": "step-1",
+            "startedAtMs": 1797800417219,
+            "keyword": "Then",
+            "text": "it stays locked",
+            "docs": [],
+            "assertions": 1
+          }
+        ],
+        "suitePath": [
+          "Diagrams that step through a flow"
+        ],
+        "tags": [
+          "diagrams"
+        ],
+        "meta": {},
+        "sourceOrder": 2,
+        "startedAtMs": 1797800417217,
+        "docs": [
+          {
+            "kind": "statechart",
+            "title": "Door",
+            "machine": {
+              "id": "door",
+              "initial": "closed",
+              "states": {
+                "closed": {
+                  "on": {
+                    "OPEN": "open",
+                    "LOCK": "locked"
+                  }
+                },
+                "open": {
+                  "on": {
+                    "CLOSE": "closed"
+                  }
+                },
+                "locked": {
+                  "on": {
+                    "UNLOCK": "closed"
+                  }
+                }
+              }
+            },
+            "phase": "runtime"
+          }
+        ]
+      },
+      "sourceFile": "src/step-through-diagrams.story.test.ts",
+      "sourceLine": 2,
+      "status": "pass",
+      "retry": 0,
+      "retries": 0
+    }
+  ],
+  "startedAtMs": 1766275200000,
+  "finishedAtMs": 1766275201000,
+  "runScope": "full"
+}

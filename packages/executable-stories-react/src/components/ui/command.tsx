@@ -15,13 +15,18 @@ import {
 
 function Command({
   className,
+  framed = false,
   ...props
-}: React.ComponentProps<typeof CommandPrimitive>) {
+}: React.ComponentProps<typeof CommandPrimitive> & {
+  /** A bordered card, for use inline in a page rather than inside a popover. */
+  framed?: boolean
+}) {
   return (
     <CommandPrimitive
       data-slot="command"
       className={cn(
         "flex h-full w-full flex-col overflow-hidden rounded-md bg-popover text-popover-foreground",
+        framed && "rounded-lg border border-border bg-card",
         className
       )}
       {...props}

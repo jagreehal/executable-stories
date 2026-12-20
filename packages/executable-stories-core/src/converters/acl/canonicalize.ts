@@ -188,7 +188,8 @@ function canonicalizeTestCase(
  */
 const KNOWN_DOC_KINDS: Record<DocEntry["kind"], true> = {
   note: true, tag: true, kv: true, code: true, table: true, link: true, section: true,
-  mermaid: true, screenshot: true, video: true, html: true, state: true, custom: true,
+  mermaid: true, screenshot: true, video: true, html: true, state: true, statechart: true,
+  custom: true,
 };
 
 /**

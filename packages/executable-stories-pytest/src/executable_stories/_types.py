@@ -76,6 +76,7 @@ class MermaidDoc(TypedDict):
     code: str
     phase: str
     title: NotRequired[str]
+    player: NotRequired[bool | dict[str, Any]]
     children: NotRequired[list["DocEntry"]]
 
 
@@ -101,6 +102,21 @@ class StateDoc(TypedDict):
     value: Any
     phase: str
     label: NotRequired[str]
+    children: NotRequired[list["DocEntry"]]
+
+
+class StatechartStep(TypedDict):
+    event: str
+    note: NotRequired[str]
+
+
+class StatechartDoc(TypedDict):
+    kind: str  # "statechart"
+    machine: dict[str, Any]
+    phase: str
+    title: NotRequired[str]
+    walkthrough: NotRequired[list[StatechartStep]]
+    player: NotRequired[bool | dict[str, Any]]
     children: NotRequired[list["DocEntry"]]
 
 
@@ -136,6 +152,7 @@ DocEntry = (
     | ScreenshotDoc
     | VideoDoc
     | StateDoc
+    | StatechartDoc
     | HtmlDoc
     | CustomDoc
 )

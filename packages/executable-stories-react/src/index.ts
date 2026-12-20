@@ -52,6 +52,12 @@ export { DocMermaid, MermaidSource } from "./components/doc/DocMermaid";
 // Opt-in client renderer that draws mermaid diagrams (dynamically imports the
 // `mermaid` peer dep). Wire via `renderers={{ mermaid: (e) => <MermaidDiagram entry={e} /> }}`.
 export { MermaidDiagram } from "./components/doc/MermaidDiagram";
+
+// Loaded from a CDN when they first render. `OndineView` plays Mermaid that sets
+// `player`; `StatechartView` draws `story.statechart()`.
+export { OndineView } from "./components/doc/OndineView";
+export { DocStatechart, StatechartSource } from "./components/doc/DocStatechart";
+export { StatechartView } from "./components/doc/StatechartView";
 export { DocScreenshot } from "./components/doc/DocScreenshot";
 export { DocVideo } from "./components/doc/DocVideo";
 export { DocHtml } from "./components/doc/DocHtml";

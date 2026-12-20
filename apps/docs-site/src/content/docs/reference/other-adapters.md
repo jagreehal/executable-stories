@@ -15,7 +15,7 @@ The HTML report previews `text/plain`, `text/markdown` and `text/html` attachmen
 |---|---|
 | Module | `github.com/jagreehal/executable-stories-go` |
 | Install | `go get github.com/jagreehal/executable-stories-go` |
-| Min version | Go 1.21 |
+| Min version | Go 1.26 |
 
 ### Story initialization
 
@@ -66,7 +66,8 @@ func TestLogin(t *testing.T) {
 | `s.Table(label, columns, rows)` | Data table |
 | `s.Link(label, url)` | Hyperlink |
 | `s.Section(title, markdown)` | Titled markdown section |
-| `s.Mermaid(code, title)` | Mermaid diagram |
+| `s.Mermaid(code, title, Player{})` | Mermaid diagram; a `Player` adds a play bar |
+| `s.Statechart(machine, StatechartOptions{Title, Walkthrough, Player})` | XState machine as a statechart |
 | `s.Screenshot(path, alt)` | Screenshot reference |
 | `s.Custom(type, data)` | Custom entry |
 
@@ -177,7 +178,8 @@ Note: `and_` and `assert_` use a trailing underscore to avoid clashing with Pyth
 | `story.table(label, columns=[], rows=[])` | Data table |
 | `story.link(label, url)` | Hyperlink |
 | `story.section(title, markdown)` | Titled markdown section |
-| `story.mermaid(code, title=None)` | Mermaid diagram |
+| `story.mermaid(code, title=None, player=None)` | Mermaid diagram; `player` adds a play bar |
+| `story.statechart(machine, title=None, walkthrough=None, player=None)` | XState machine as a statechart |
 | `story.screenshot(path, alt=None)` | Screenshot reference |
 | `story.video(path, caption=None, poster=None)` | Video, played inline in HTML reports |
 | `story.html(path=…\|url=…\|content=…, title=None, height=None)` | HTML in a sandboxed iframe |
@@ -324,7 +326,8 @@ All step methods take `&mut self` and return `&mut Self` for chaining.
 | `s.table(label, columns, rows)` | Data table |
 | `s.link(label, url)` | Hyperlink |
 | `s.section(title, markdown)` | Titled markdown section |
-| `s.mermaid(code, title)` | Mermaid diagram |
+| `s.mermaid(code, title)` | Mermaid diagram; `s.mermaid_with_player(code, title, player)` adds a play bar |
+| `s.statechart(machine, title, walkthrough)` | XState machine as a statechart; `s.statechart_with_player(...)` makes it live |
 | `s.screenshot(path, alt)` | Screenshot reference |
 | `s.video(path, caption, poster)` | Video, played inline in HTML reports (`caption`/`poster` are `Option<&str>`) |
 | `s.html(HtmlOptions { .. })` | HTML in a sandboxed iframe |
@@ -501,7 +504,8 @@ the `assert` alias is spelled `assertThat` for the same reason.
 | `Story.table(label, arrayOf(...), arrayOf(...))` | Data table |
 | `Story.link(label, url)` | Hyperlink |
 | `Story.section(title, markdown)` | Titled markdown section |
-| `Story.mermaid(code, title?)` | Mermaid diagram |
+| `Story.mermaid(code, title?, player?)` | Mermaid diagram; `player` adds a play bar |
+| `Story.statechart(machine, title?, walkthrough?, player?)` | XState machine as a statechart |
 | `Story.screenshot(path, alt?)` | Screenshot reference |
 | `Story.video(path, caption?, poster?)` | Video played inline in the report |
 | `Story.html(path=/url=/content=, title?, height?)` | HTML in a sandboxed iframe |
@@ -639,7 +643,8 @@ public class LoginTests
 | `Story.Table(label, new[] {...}, new[] {...})` | Data table |
 | `Story.Link(label, url)` | Hyperlink |
 | `Story.Section(title, markdown)` | Titled markdown section |
-| `Story.Mermaid(code, title?)` | Mermaid diagram |
+| `Story.Mermaid(code, title?, player: true)` | Mermaid diagram; `player` adds a play bar |
+| `Story.Statechart(machine, title?, walkthrough?, player: true)` | XState machine as a statechart |
 | `Story.Screenshot(path, alt?)` | Screenshot reference |
 | `Story.Video(path, caption?, poster?)` | Video played inline in the report |
 | `Story.Html(path:/url:/content:, title?, height?)` | HTML in a sandboxed iframe |

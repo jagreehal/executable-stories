@@ -182,7 +182,46 @@ namespace ExecutableStories.Xunit
             return entry;
         }
 
-        public static DocEntry Mermaid(string code, string? title = null, DocEntry[]? children = null)
+        /// <summary>
+        /// An XState machine (its JSON definition) the report draws as a statechart
+        /// the reader can step through (kind=statechart).
+        /// </summary>
+        public static DocEntry Statechart(object machine, string? title = null, StatechartStep[]? walkthrough = null, DocEntry[]? children = null, object? player = null)
+        {
+            var entry = new DocEntry();
+            entry.Set("kind", "statechart");
+            entry.Set("machine", machine);
+            if (title != null)
+            {
+                entry.Set("title", title);
+            }
+            if (walkthrough is { Length: > 0 })
+            {
+                var steps = new List<Dictionary<string, string>>();
+                foreach (StatechartStep step in walkthrough)
+                {
+                    var json = new Dictionary<string, string> { ["event"] = step.Event };
+                    if (step.Note != null)
+                    {
+                        json["note"] = step.Note;
+                    }
+                    steps.Add(json);
+                }
+                entry.Set("walkthrough", steps);
+            }
+            if (player != null)
+            {
+                entry.Set("player", player);
+            }
+            entry.Set("phase", "runtime");
+            if (children is { Length: > 0 })
+            {
+                entry.Set("children", children);
+            }
+            return entry;
+        }
+
+        public static DocEntry Mermaid(string code, string? title = null, DocEntry[]? children = null, object? player = null)
         {
             var entry = new DocEntry();
             entry.Set("kind", "mermaid");
@@ -190,6 +229,10 @@ namespace ExecutableStories.Xunit
             if (title != null)
             {
                 entry.Set("title", title);
+            }
+            if (player != null)
+            {
+                entry.Set("player", player);
             }
             entry.Set("phase", "runtime");
             if (children is { Length: > 0 })

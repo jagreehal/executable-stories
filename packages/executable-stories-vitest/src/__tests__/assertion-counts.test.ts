@@ -9,6 +9,9 @@ import { describe, expect, it } from "vitest";
 import { story } from "../story-api";
 import type { StoryMeta } from "../types";
 
+/** The code under test in these checks. */
+const sum = (a: number, b: number): number => a + b;
+
 function steps(task: { meta: object }): StoryMeta["steps"] {
   return (task.meta as { story: StoryMeta }).story.steps;
 }
@@ -18,7 +21,7 @@ describe("assertions observed per step", () => {
     story.init(task);
     story.given("two numbers 5 and 3");
     story.then("the result is 8", () => {
-      expect(5 + 3).toBe(8);
+      expect(sum(5, 3)).toBe(8);
     });
 
     expect(steps(task)[1].assertions).toBe(1);
@@ -33,7 +36,7 @@ describe("assertions observed per step", () => {
     story.init(task);
     story.given("two numbers 5 and 3");
     story.then("the result is 8");
-    expect(5 + 3).toBe(8);
+    expect(sum(5, 3)).toBe(8);
     marker = (task.meta as { story: StoryMeta }).story;
   });
 

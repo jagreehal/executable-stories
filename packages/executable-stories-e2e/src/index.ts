@@ -116,6 +116,7 @@ function primaryKeyword(step: ReportStep): 'Given' | 'When' | 'Then' {
       return 'Given';
     case 'locator':
     case 'screen':
+    case 'step':
       return 'When';
     case 'assertion':
       return 'Then';
@@ -126,9 +127,9 @@ function primaryKeyword(step: ReportStep): 'Given' | 'When' | 'Then' {
   }
 }
 
-/** Agent steps are prose already; the rest are phrased from the API they called on what. */
+/** Agent steps and `test.step` titles are prose already; the rest are phrased from the API they called on what. */
 function stepText(step: ReportStep): string {
-  if (step.kind === 'agent' && step.label) {
+  if ((step.kind === 'agent' || step.kind === 'step') && step.label) {
     return step.label;
   }
 
@@ -627,7 +628,8 @@ export function storyReporter(options: StoryReporterOptions = {}): Reporter {
     onEvent(event) {
       // Start each run with an empty markers folder. The delete is small and
       // synchronous, which suits onEvent.
-      if (event.type === 'run-started') {
+      // Only `run-started` carries artifactsRoot; reading `type` on the union touches the retired `plan` member.
+      if ('artifactsRoot' in event) {
         rmSync(path.resolve(event.projectRoot, MARKERS_DIR), {
           recursive: true,
           force: true,

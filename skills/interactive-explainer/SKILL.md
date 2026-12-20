@@ -17,13 +17,14 @@ serialises them into the page, so every value the reader sees came from the run.
 
 Most stories do not. Reach for the cheapest doc kind that makes the point:
 
-| The reader needs to...                       | Use                          |
-| -------------------------------------------- | ---------------------------- |
-| see a handful of inputs and outputs          | `story.table`                |
-| see a flow or sequence                       | `story.mermaid`              |
-| see a state of the data                      | `story.json` / `story.state` |
-| see the screen                               | `story.screenshot`           |
-| explore a range, compare views, step through | **this skill**               |
+| The reader needs to...                       | Use                                              |
+| -------------------------------------------- | ------------------------------------------------ |
+| see a handful of inputs and outputs          | `story.table`                                    |
+| see a flow or sequence                       | `story.mermaid`                                  |
+| see a state of the data                      | `story.json` / `story.state`                     |
+| step through a flow, or a state machine      | `player` on `story.mermaid` / `story.statechart` |
+| see the screen                               | `story.screenshot`                               |
+| explore a range, compare views, step through | **this skill**                                   |
 
 If the table would have more than about a dozen rows, or the point is how the output
 _moves_ as the input changes, an explainer earns its place.

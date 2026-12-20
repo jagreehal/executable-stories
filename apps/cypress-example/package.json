@@ -15,14 +15,14 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@types/node": "^26.6.6",
-    "cypress": "^16.2.1",
-    "eslint": "^10.13.0",
+    "@types/node": "^26.6.12",
+    "cypress": "^16.5.1",
+    "eslint": "^10.17.0",
     "eslint-config-executable-stories": "workspace:*",
-    "eslint-config-prettier": "^10.1.8",
+    "eslint-config-prettier": "^10.2.0",
     "executable-stories-cypress": "workspace:*",
     "executable-stories-formatters": "workspace:*",
     "typescript": "~6.0.3",
-    "typescript-eslint": "^8.72.1"
+    "typescript-eslint": "^8.75.0"
   }
 }

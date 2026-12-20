@@ -157,6 +157,8 @@ that proves it, where it renders in every report format and goes stale visibly:
 | Shape                 | Home                                              |
 | --------------------- | ------------------------------------------------- |
 | Flow, sequence, state | `story.mermaid({ code, title })`                  |
+| State machine         | `story.statechart({ machine, title })`            |
+| Either, step by step  | add `player: true`                                |
 | Files touched         | `story.custom({ type: "file-tree", data })`       |
 | Record or schema      | `story.custom({ type: "data-model", data })`      |
 | Before and after      | `story.state`, `story.table`                      |

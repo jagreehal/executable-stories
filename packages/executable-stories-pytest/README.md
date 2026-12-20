@@ -33,7 +33,7 @@ def test_login_success():
 
 - BDD steps: `given`, `when`, `then`, `and_`, `but`
 - Aliases: `arrange`, `act`, `assert_`, `setup`, `context`, `execute`, `action`, `verify`
-- Rich docs: `note`, `tag`, `kv`, `json`, `code`, `table`, `link`, `section`, `mermaid`, `screenshot`, `video`, `html`, `state`, `custom`
+- Rich docs: `note`, `tag`, `kv`, `json`, `code`, `table`, `link`, `section`, `mermaid`, `statechart`, `screenshot`, `video`, `html`, `state`, `custom`
 - `story.state(value, label=None)` — JSON-serializable snapshot of "what the world looks like" at this step (a storyboard frame); consecutive same-label states are diffed at render time
 - Feature declarations: `story.feature(...)` at module level heads every scenario in the file
 - Planned scenarios: `story.planned("…")` records behaviour that is specified but not built

@@ -1,5 +1,5 @@
 plugins {
-    kotlin("jvm") version "2.4.0"
+    kotlin("jvm") version "2.4.21"
     id("com.vanniktech.maven.publish") version "0.30.0"
     id("org.jlleitschuh.gradle.ktlint") version "14.2.0"
     id("io.gitlab.arturbosch.detekt") version "1.23.8"
@@ -59,16 +59,16 @@ kotlin {
 }
 
 dependencies {
-    implementation("com.fasterxml.jackson.core:jackson-databind:2.19.0")
-    implementation("com.fasterxml.jackson.module:jackson-module-kotlin:2.19.0")
+    implementation("com.fasterxml.jackson.core:jackson-databind:2.23.1")
+    implementation("com.fasterxml.jackson.module:jackson-module-kotlin:2.23.1")
 
-    compileOnly("org.junit.jupiter:junit-jupiter:5.12.2")
-    compileOnly("org.junit.platform:junit-platform-launcher:1.12.2")
-    compileOnly("io.opentelemetry:opentelemetry-api:1.44.1")
+    compileOnly("org.junit.jupiter:junit-jupiter:5.14.5")
+    compileOnly("org.junit.platform:junit-platform-launcher:1.14.5")
+    compileOnly("io.opentelemetry:opentelemetry-api:1.69.1")
 
-    testImplementation("org.junit.jupiter:junit-jupiter:5.12.2")
-    testImplementation("org.junit.platform:junit-platform-launcher:1.12.2")
-    testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.12.2")
+    testImplementation("org.junit.jupiter:junit-jupiter:5.14.5")
+    testImplementation("org.junit.platform:junit-platform-launcher:1.14.5")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.14.5")
 }
 
 tasks.test {

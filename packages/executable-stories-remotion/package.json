@@ -46,13 +46,13 @@
     "remotion": "^4.0.539"
   },
   "devDependencies": {
-    "@remotion/media": "4.0.539",
-    "@types/react": "19.3.0",
+    "@remotion/media": "4.0.549",
+    "@types/react": "19.3.3",
     "react": "19.3.1",
-    "remotion": "4.0.539",
+    "remotion": "4.0.549",
     "tsup": "^9.0.0",
     "typescript": "~6.0.3",
-    "vitest": "^5.0.5"
+    "vitest": "^5.1.2"
   },
   "engines": {
     "node": ">=22.12.0"

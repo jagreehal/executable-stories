@@ -6,6 +6,8 @@
  * This module re-exports them and adds Vitest-specific types.
  */
 
+import type { MermaidPlayer, StatechartMachine, StatechartPlayer, StatechartStep } from 'executable-stories-core/types/story';
+
 // Re-export shared story types from core
 export type {
   StepKeyword,
@@ -15,6 +17,10 @@ export type {
   StoryStep,
   StoryMeta,
   NormalizedTicket,
+  MermaidPlayer,
+  StatechartMachine,
+  StatechartPlayer,
+  StatechartStep,
 } from 'executable-stories-core/types/story';
 
 export { STORY_META_KEY } from 'executable-stories-core/types/story';
@@ -62,7 +68,9 @@ export interface StoryDocs {
   /** Add a titled section with markdown content */
   section?: { title: string; markdown: string };
   /** Add a Mermaid diagram with optional title */
-  mermaid?: { code: string; title?: string };
+  mermaid?: { code: string; title?: string; player?: boolean | MermaidPlayer };
+  /** Draw an XState machine (its JSON definition) as a statechart with an optional walkthrough */
+  statechart?: { machine: StatechartMachine; title?: string; walkthrough?: Array<StatechartStep>; player?: boolean | StatechartPlayer };
   /** Add a screenshot reference */
   screenshot?: { path: string; alt?: string };
   /** Add a video reference with optional caption and poster image */

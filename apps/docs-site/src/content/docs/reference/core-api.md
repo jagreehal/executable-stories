@@ -72,7 +72,21 @@ type DocEntry =
     }
   | { kind: 'link'; label: string; url: string; phase: DocPhase }
   | { kind: 'section'; title: string; markdown: string; phase: DocPhase }
-  | { kind: 'mermaid'; code: string; title?: string; phase: DocPhase }
+  | {
+      kind: 'mermaid';
+      code: string;
+      title?: string;
+      player?: boolean | MermaidPlayer;
+      phase: DocPhase;
+    }
+  | {
+      kind: 'statechart';
+      machine: unknown;
+      title?: string;
+      walkthrough?: StatechartStep[];
+      player?: boolean | StatechartPlayer;
+      phase: DocPhase;
+    }
   | { kind: 'screenshot'; path: string; alt?: string; phase: DocPhase }
   | {
       kind: 'video';
@@ -153,7 +167,13 @@ interface StoryDocs {
   table?: { label: string; columns: string[]; rows: string[][] };
   link?: { label: string; url: string };
   section?: { title: string; markdown: string };
-  mermaid?: { code: string; title?: string };
+  mermaid?: { code: string; title?: string; player?: boolean | MermaidPlayer };
+  statechart?: {
+    machine: object;
+    title?: string;
+    walkthrough?: StatechartStep[];
+    player?: boolean | StatechartPlayer;
+  };
   screenshot?: { path: string; alt?: string };
   video?: { path: string; caption?: string; poster?: string };
   html?: {

@@ -5,6 +5,10 @@
 
 // Import shared types for local use and re-export
 import type {
+  MermaidPlayer,
+  StatechartMachine,
+  StatechartPlayer,
+  StatechartStep,
   StepKeyword as _StepKeyword,
   StoryMeta as _StoryMeta,
 } from 'executable-stories-core/types/story';
@@ -18,6 +22,10 @@ export type {
   StoryStep,
   StoryMeta,
   NormalizedTicket,
+  MermaidPlayer,
+  StatechartMachine,
+  StatechartPlayer,
+  StatechartStep,
 } from 'executable-stories-core/types/story';
 
 // ============================================================================
@@ -96,6 +104,7 @@ export interface StoryDocs {
   code?: CodeOptions;
   section?: SectionOptions;
   mermaid?: MermaidOptions;
+  statechart?: StatechartOptions;
   screenshot?: ScreenshotOptions;
   video?: VideoOptions;
   html?: HtmlOptions;
@@ -162,6 +171,19 @@ export interface SectionOptions {
 export interface MermaidOptions {
   code: string;
   title?: string;
+  /** Left out, the diagram alone. `true` adds a play bar; an object changes it. */
+  player?: boolean | MermaidPlayer;
+}
+
+/** Options for statechart() - an XState machine readers can step through */
+export interface StatechartOptions {
+  /** The machine as an XState config: `{ id, initial, states }`. From a live machine, pass `machine.config`. */
+  machine: StatechartMachine;
+  title?: string;
+  /** Events to step through, each with an optional note. */
+  walkthrough?: Array<StatechartStep>;
+  /** Left out, the chart alone. `true` makes it live; an object changes it. */
+  player?: boolean | StatechartPlayer;
 }
 
 export interface ScreenshotOptions {

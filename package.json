@@ -26,28 +26,29 @@
     "verify:ruby": "./scripts/verify-ruby.sh"
   },
   "devDependencies": {
-    "@changesets/cli": "^3.0.3",
+    "@changesets/cli": "^3.2.0",
     "@eslint/js": "^10.0.1",
     "@ianvs/prettier-plugin-sort-imports": "^4.7.1",
-    "@typescript-eslint/eslint-plugin": "^8.72.1",
-    "@typescript-eslint/parser": "^8.72.1",
-    "auto-anti-slop": "0.2.1",
-    "eslint": "^10.13.0",
+    "@shadcn/lint": "0.2.5",
+    "@typescript-eslint/eslint-plugin": "^8.75.0",
+    "@typescript-eslint/parser": "^8.75.0",
+    "auto-anti-slop": "0.3.1",
+    "eslint": "^10.17.0",
     "eslint-config-executable-stories": "workspace:*",
-    "eslint-config-prettier": "^10.1.8",
-    "eslint-plugin-unicorn": "^79.0.0",
-    "oxlint": "1.95.0",
-    "prettier": "^3.9.10",
-    "tsrs": "7.1.0-beta.tsrs4",
-    "turbo": "^2.11.10",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-unicorn": "^81.0.2",
+    "oxlint": "1.97.0",
+    "prettier": "^3.10.2",
+    "tsrs": "7.1.0-rc.4",
+    "turbo": "2.11.14",
     "typescript": "~6.0.3",
-    "typescript-eslint": "^8.72.1"
+    "typescript-eslint": "^8.75.0"
   },
   "engines": {
     "node": ">=22",
     "pnpm": ">=8"
   },
-  "packageManager": "pnpm@10.28.1",
+  "packageManager": "pnpm@10.34.10",
   "pnpm": {
     "onlyBuiltDependencies": [
       "cypress",

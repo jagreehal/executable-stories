@@ -13,5 +13,10 @@ export default defineConfig({
       "**/__tests__/fixtures/**",
     ],
     reporters: ["default", new StoryReporter({ output: "docs/user-stories.md" })],
+    projects: [
+      { extends: true, test: { name: "unit", exclude: ["**/node_modules/**", "**/__tests__/fixtures/**", "**/step-trail-retry.test.ts"] } },
+      // The step trail's retry handling needs a retried test.
+      { extends: true, test: { name: "retry", include: ["src/__tests__/step-trail-retry.test.ts"], retry: 1 } },
+    ],
   },
 });

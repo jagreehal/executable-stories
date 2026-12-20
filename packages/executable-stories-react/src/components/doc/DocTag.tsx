@@ -6,7 +6,7 @@ export function DocTag({ entry }: { entry: ReportDocTag }) {
     <ul className="my-2 flex flex-wrap gap-1.5" aria-label="Tags">
       {entry.names.map((n) => (
         <li key={n} className="max-w-full">
-          <Badge variant="tag" title={n} className="block truncate">{n}</Badge>
+          <Badge variant="tag" title={n} className="block">{n}</Badge>
         </li>
       ))}
     </ul>

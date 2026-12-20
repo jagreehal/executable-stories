@@ -67,7 +67,7 @@ apps/
 - **Monorepo**: pnpm workspaces + Turborepo
 - **Build**: tsup (all packages)
 - **Test**: Vitest (packages + vitest-example), Jest (jest-example), Playwright (playwright-example), Cypress (cypress-example)
-- **Lint**: Oxlint with the auto-anti-slop preset for `packages/` (`oxlint.config.mts`, findings from before it in `oxlint-suppressions.json`), ESLint 9 for `apps/`, where the examples run this repo's story-test ESLint plugins, and Prettier
+- **Lint**: Oxlint with the auto-anti-slop preset for `packages/` (`oxlint.config.mts`, findings from before it in `oxlint-suppressions.json`) and `@shadcn/lint` for Tailwind classes in the React report, ESLint 9 for `apps/`, where the examples run this repo's story-test ESLint plugins, and Prettier
 - **Docs**: Astro Starlight with Tailwind CSS
 
 ## Key commands

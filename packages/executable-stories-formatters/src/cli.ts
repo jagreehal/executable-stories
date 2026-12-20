@@ -272,7 +272,7 @@ ${presetHelpLines()
   --no-synthesize-stories       Disable story synthesis (strict mode)
   --html-title <title>          HTML report title (default: Test Results)
   --html-no-syntax-highlighting Disable syntax highlighting in HTML (enabled by default)
-  --html-no-mermaid             Disable mermaid diagrams in HTML (enabled by default)
+  --html-no-mermaid             Show the source of Mermaid diagrams and statecharts in HTML
   --attach-images               Markdown keeps local screenshot/video paths and prints the
                                 'gh pr comment --attach' command that uploads them (gh 2.99+)
   --html-share                  Show the Share button in the HTML report (hidden by default)

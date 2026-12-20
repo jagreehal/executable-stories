@@ -123,7 +123,7 @@ class Story:
         # OTel bridge: detect active span, flow data bidirectionally
         ctx = self._local.ctx
         try:
-            from opentelemetry import trace as otel_trace  # type: ignore[import-not-found]
+            from opentelemetry import trace as otel_trace  # type: ignore[import-not-found,attr-defined]
 
             span = otel_trace.get_current_span()
             span_ctx = span.get_span_context()
@@ -646,12 +646,22 @@ class Story:
         return entry
 
     def mermaid(
-        self, code: str, *, title: str | None = None, children: list[dict[str, Any]] | None = None
+        self,
+        code: str,
+        *,
+        title: str | None = None,
+        player: bool | dict[str, Any] | None = None,
+        children: list[dict[str, Any]] | None = None,
     ) -> dict[str, Any]:
-        """Add a Mermaid diagram."""
+        """Add a Mermaid diagram.
+
+        ``player=True`` adds a play bar in the HTML report; a dict changes it.
+        """
         entry: dict[str, Any] = {"kind": "mermaid", "code": code, "phase": "runtime"}
         if title is not None:
             entry["title"] = title
+        if player is not None:
+            entry["player"] = player
         if children:
             entry["children"] = children
             self._dedup_children(children)
@@ -698,6 +708,33 @@ class Story:
         entry: dict[str, Any] = {"kind": "state", "value": value, "phase": "runtime"}
         if label is not None:
             entry["label"] = label
+        if children:
+            entry["children"] = children
+            self._dedup_children(children)
+        self._attach_doc(entry)
+        return entry
+
+    def statechart(
+        self,
+        machine: dict[str, Any],
+        *,
+        title: str | None = None,
+        walkthrough: list[dict[str, str]] | None = None,
+        player: bool | dict[str, Any] | None = None,
+        children: list[dict[str, Any]] | None = None,
+    ) -> dict[str, Any]:
+        """Draw an XState machine (its JSON definition) as a statechart.
+
+        Each walkthrough step is ``{"event": ..., "note": ...}``; the note is optional.
+        ``player=True`` makes the chart live in the HTML report; a dict changes it.
+        """
+        entry: dict[str, Any] = {"kind": "statechart", "machine": machine, "phase": "runtime"}
+        if title is not None:
+            entry["title"] = title
+        if walkthrough:
+            entry["walkthrough"] = walkthrough
+        if player is not None:
+            entry["player"] = player
         if children:
             entry["children"] = children
             self._dedup_children(children)

@@ -171,7 +171,7 @@ and HTML and grades `none` in Evidence Review.
 - **API:** Steps are on the `story` object: `story.given`, `story.when`, `story.then`, `story.and`, `story.but`. There are no top-level `given`/`when`/`then` exports (to avoid `then` being treated as a thenable on the package namespace).
 - **Modifiers:** Use Vitest’s `.skip`, `.only`, `.todo`, `.fails`, `.concurrent` on step calls when needed (e.g. `story.then.skip('...')`). Use `story.skip` / `story.only` for scenario-level modifiers.
 - **Attach story to a plain `it()`:** Call `story.init(task)` inside a normal `it('...', ({ task }) => { ... })` so that test appears in generated docs. Vitest does not export top-level step helpers or `doc`.
-- **Rich step docs:** Use `story.note()`, `story.json()`, `story.code()`, `story.table()`, `story.mermaid()`, etc., or pass a `StoryDocs` object as the second argument (when not using a callback). See the [Features matrix](https://github.com/jagreehal/executable-stories#features-matrix) in the root README.
+- **Rich step docs:** Use `story.note()`, `story.json()`, `story.code()`, `story.table()`, `story.mermaid()`, `story.statechart()`, etc., or pass a `StoryDocs` object as the second argument (when not using a callback). See the [Features matrix](https://github.com/jagreehal/executable-stories#features-matrix) in the root README.
 
 ---
 

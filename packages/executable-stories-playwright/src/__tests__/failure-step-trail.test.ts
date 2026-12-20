@@ -18,6 +18,9 @@ import {
   type TrailState,
 } from '../step-trail';
 
+/** The code under test in these checks. */
+const sum = (a: number, b: number): number => a + b;
+
 const trails: Record<string, string> = {};
 
 test.afterEach(({}, testInfo) => {
@@ -59,7 +62,7 @@ test.fail('after a finished wrapped step', async ({}, testInfo) => {
 test.fail('soft assertion in a wrapped step', async ({}, testInfo) => {
   story.init(testInfo);
   story.then('the value is right', () => expect.soft(1).toBe(2));
-  story.then('the next check passes', () => expect(1).toBe(1));
+  story.then('the next check passes', () => expect(sum(1, 0)).toBe(1));
 });
 
 test.fail('soft assertion after a marker', async ({}, testInfo) => {
@@ -67,7 +70,7 @@ test.fail('soft assertion after a marker', async ({}, testInfo) => {
   story.given('a value');
   expect.soft(1).toBe(2);
   story.then('the rest holds');
-  expect(1).toBe(1);
+  expect(sum(1, 0)).toBe(1);
 });
 
 test.fail('a caught throw does not own a later failure', async ({}, testInfo) => {

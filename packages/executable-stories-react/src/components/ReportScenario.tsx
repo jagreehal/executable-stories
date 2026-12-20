@@ -147,20 +147,20 @@ export function ReportScenario({ scenario, hideTitle = false }: ReportScenarioPr
           </div>
         </div>
         {scenario.tags.length > 0 || (scenario.tickets?.length ?? 0) > 0 ? (
-          <ul aria-label="Tags and tickets" className="flex flex-wrap gap-1.5">
+          <ul aria-label="Tags and tickets" className="flex flex-wrap items-center gap-1.5">
             {scenario.tags.map((t) => (
               <li key={`tag-${t}`} className="max-w-full">
-                <Badge variant="tag" title={t} className="block truncate">{t}</Badge>
+                <Badge variant="tag" title={t} className="block">{t}</Badge>
               </li>
             ))}
             {(scenario.tickets ?? []).map((ticket) => (
               <li key={`ticket-${ticket.id}`} className="max-w-full">
                 {ticket.url ? (
-                  <a href={ticket.url} target="_blank" rel="noreferrer noopener" className="inline-flex min-h-6 max-w-full items-center">
-                    <Badge variant="outline" title={ticket.id} className="block truncate">{ticket.id}</Badge>
+                  <a href={ticket.url} target="_blank" rel="noreferrer noopener" className="inline-flex min-h-6 max-w-full items-center no-underline">
+                    <Badge variant="outline-link" title={ticket.id} className="block">{ticket.id}</Badge>
                   </a>
                 ) : (
-                  <Badge variant="outline" title={ticket.id} className="block truncate">{ticket.id}</Badge>
+                  <Badge variant="outline" title={ticket.id} className="block">{ticket.id}</Badge>
                 )}
               </li>
             ))}

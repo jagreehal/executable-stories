@@ -20,6 +20,10 @@ export const Statuses: Story = {
       <Badge variant="skipped">Skipped</Badge>
       <Badge variant="pending">Pending</Badge>
       <Badge variant="tag">checkout</Badge>
+      <Badge variant="tag-filter">checkout</Badge>
+      <Badge variant="tag-filter-active">checkout</Badge>
+      <Badge variant="outline-link">SHOP-101</Badge>
+      <Badge variant="muted" size="sm">Not verified by a run</Badge>
     </div>
   ),
   play: async ({ canvasElement }) => {

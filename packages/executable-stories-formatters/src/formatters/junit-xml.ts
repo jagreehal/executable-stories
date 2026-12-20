@@ -6,6 +6,7 @@
  */
 
 import { assertNever } from "executable-stories-core/utils/assert-never";
+import { statechartSteps } from "executable-stories-core/utils/statechart";
 import type { DocEntry, StoryStep } from "executable-stories-core/types/story";
 import type { TestRunResult, TestCaseResult } from "executable-stories-core/types/test-result";
 
@@ -305,6 +306,12 @@ export class JUnitFormatter {
 
       case "state":
         return `${indent}State${entry.label ? ` (${entry.label})` : ""}: ${JSON.stringify(entry.value) ?? "null"}`;
+
+      case "statechart":
+        return [
+          `${indent}Statechart${entry.title === undefined ? "" : ` (${entry.title})`}: ${JSON.stringify(entry.machine)}`,
+          ...statechartSteps(entry.walkthrough).map((step, i) => `${indent}  ${i + 1}. ${step}`),
+        ].join("\n");
 
       case "html":
         return `${indent}HTML: ${entry.title ?? "Embedded HTML"} (${entry.url ?? entry.path ?? "inline"})`;

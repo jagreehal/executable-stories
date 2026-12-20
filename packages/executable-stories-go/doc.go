@@ -219,6 +219,47 @@ func HtmlEntry(opts HtmlOptions, children ...DocEntry) DocEntry {
 	return htmlEntry(opts, children...)
 }
 
+// StatechartStep is one step of a statechart walkthrough: the event to send, and what it shows.
+type StatechartStep struct {
+	Event string `json:"event"`
+	Note  string `json:"note,omitempty"`
+}
+
+// Player sets how a diagram plays in the HTML report. Without one the diagram shows alone;
+// an empty Player adds a play bar, and its entries change it: Player{"autoplay": true}.
+type Player map[string]any
+
+// StatechartOptions are the optional parts of a statechart doc entry.
+type StatechartOptions struct {
+	Title       string
+	Walkthrough []StatechartStep
+	Player      Player
+}
+
+// statechartEntry creates a DocEntry of kind "statechart".
+func statechartEntry(machine any, opts StatechartOptions, children ...DocEntry) DocEntry {
+	entry := DocEntry{
+		"kind":    "statechart",
+		"machine": machine,
+		"phase":   "runtime",
+	}
+	if opts.Title != "" {
+		entry["title"] = opts.Title
+	}
+	if len(opts.Walkthrough) > 0 {
+		entry["walkthrough"] = opts.Walkthrough
+	}
+	if opts.Player != nil {
+		entry["player"] = opts.Player
+	}
+	return applyChildren(entry, children)
+}
+
+// StatechartEntry creates a DocEntry of kind "statechart" without pushing it to a story.
+func StatechartEntry(machine any, opts StatechartOptions, children ...DocEntry) DocEntry {
+	return statechartEntry(machine, opts, children...)
+}
+
 // stateEntry creates a DocEntry of kind "state". An empty label is omitted
 // (anonymous state lane); diffing is done by the TS core at render time.
 func stateEntry(label string, value any, children ...DocEntry) DocEntry {

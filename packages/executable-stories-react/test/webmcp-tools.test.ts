@@ -106,7 +106,8 @@ describe("tool registration", () => {
       "get_feature_summary",
       "get_scenario",
     ]) {
-      expect(list.find((t) => t.name === name)?.annotations).toEqual({
+      // The polyfill fills in defaults it adds over time; these are the hints the report declares.
+      expect(list.find((t) => t.name === name)?.annotations).toMatchObject({
         consequentialHint: false,
         readOnlyHint: true,
         untrustedContentHint: true,

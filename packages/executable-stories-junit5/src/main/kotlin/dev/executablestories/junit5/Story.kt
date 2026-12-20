@@ -352,6 +352,20 @@ class Story private constructor() {
             return entry
         }
 
+        /** XState machine drawn as a statechart, with an optional walkthrough (kind=statechart). */
+        @JvmStatic
+        @JvmOverloads
+        fun statechart(
+            machine: Any,
+            title: String? = null,
+            walkthrough: List<StatechartStep>? = null,
+            player: Any? = null,
+        ): DocEntry {
+            val entry = DocEntry.statechart(machine, title, walkthrough, player)
+            requireContext().addDoc(entry)
+            return entry
+        }
+
         @JvmStatic
         fun mermaid(code: String): DocEntry {
             val entry = DocEntry.mermaid(code, null)
@@ -365,6 +379,18 @@ class Story private constructor() {
             title: String,
         ): DocEntry {
             val entry = DocEntry.mermaid(code, title)
+            requireContext().addDoc(entry)
+            return entry
+        }
+
+        /** A Mermaid diagram with a play bar in the HTML report: `player` is true, or a map of options. */
+        @JvmStatic
+        fun mermaid(
+            code: String,
+            title: String?,
+            player: Any,
+        ): DocEntry {
+            val entry = DocEntry.mermaid(code, title, player = player)
             requireContext().addDoc(entry)
             return entry
         }

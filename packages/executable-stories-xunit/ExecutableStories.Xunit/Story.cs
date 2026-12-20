@@ -482,12 +482,23 @@ namespace ExecutableStories.Xunit
         }
 
         /// <summary>
-        /// Add a Mermaid diagram with optional title.
+        /// Draw an XState machine as a statechart, with an optional walkthrough (kind=statechart).
         /// </summary>
-        public static DocEntry Mermaid(string code, string? title = null, DocEntry[]? children = null)
+        public static DocEntry Statechart(object machine, string? title = null, StatechartStep[]? walkthrough = null, DocEntry[]? children = null, object? player = null)
         {
             StoryContext ctx = RequireContext();
-            var entry = DocEntry.Mermaid(code, title, children);
+            var entry = DocEntry.Statechart(machine, title, walkthrough, children, player);
+            ctx.AddDoc(entry);
+            return entry;
+        }
+
+        /// <summary>
+        /// Add a Mermaid diagram with optional title. <c>player: true</c> adds a play bar in the HTML report; a dictionary changes it.
+        /// </summary>
+        public static DocEntry Mermaid(string code, string? title = null, DocEntry[]? children = null, object? player = null)
+        {
+            StoryContext ctx = RequireContext();
+            var entry = DocEntry.Mermaid(code, title, children, player);
             ctx.AddDoc(entry);
             return entry;
         }

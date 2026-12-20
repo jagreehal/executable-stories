@@ -1,15 +1,15 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import type { FinishedRun, Report } from 'e2e';
 import type { RawRun } from 'executable-stories-core/types/raw';
 import { story } from 'executable-stories-vitest';
 import { describe, expect, it } from 'vitest';
-import { phraseStep, storyReporter, toRawRun, type Marker } from '../src/index';
+import { phraseStep, storyReporter, toRawRun } from '../src/index';
+import type { Marker } from '../src/index';
 
-const HERE = dirname(fileURLToPath(import.meta.url));
+const HERE = import.meta.dirname;
 
 const CLI = join(
   HERE,
@@ -51,7 +51,7 @@ function step(
 
 /** A web test under a describe: app, locator, assertion and agent steps, a screenshot and a log, retried once. */
 const checkout: Result = {
-  ...fixture.run.results[0]!,
+  ...fixture.run.results[0],
   id: 'cccc',
   testId: 'tests/checkout.e2e.ts::Checkout%20%3E%20pays%20by%20card',
   tags: ['payments'],
@@ -61,7 +61,7 @@ const checkout: Result = {
   status: 'timed-out',
   attempts: [
     {
-      ...fixture.run.results[0]!.attempts[0]!,
+      ...fixture.run.results[0].attempts[0],
       id: 'attempt-a',
       status: 'failed',
     },
@@ -277,7 +277,7 @@ describe('e2e report-1 to RawRun', () => {
       'When they pay for the shoes',
       'Then the order is paid',
     ]);
-    expect(tc.story!.steps[1]!.docs).toEqual([
+    expect(tc.story!.steps[1].docs).toEqual([
       { kind: 'note', text: 'add the shoes to the cart', phase: 'runtime' },
       { kind: 'note', text: 'click the "Pay" button', phase: 'runtime' },
     ]);
@@ -311,7 +311,7 @@ describe('e2e report-1 to RawRun', () => {
     const file = 'tests/serial.e2e.ts';
 
     const member = (id: string, line: number): Result => ({
-      ...fixture.run.results[0]!,
+      ...fixture.run.results[0],
       id,
       testId: `${file}::${id}`,
       titlePath: [id],
@@ -396,7 +396,7 @@ describe('e2e report-1 to RawRun', () => {
     });
 
     story.then('the second member keeps its marker');
-    expect(raw.testCases[1]!.story!.steps.map((s) => s.text)).toEqual([
+    expect(raw.testCases[1].story!.steps.map((s) => s.text)).toEqual([
       'the second page shows Two',
     ]);
   });
@@ -425,14 +425,14 @@ describe('e2e report-1 to RawRun', () => {
     });
 
     const result: Result = {
-      ...fixture.run.results[0]!,
+      ...fixture.run.results[0],
       id: 'fast',
       titlePath: ['fast'],
       file,
       source: { file, line: 1, column: 1 },
       attempts: [
         {
-          ...fixture.run.results[0]!.attempts[0]!,
+          ...fixture.run.results[0].attempts[0],
           startedAt: new Date(T0).toISOString(),
           durationMs: 1,
           steps: [
@@ -483,13 +483,42 @@ describe('e2e report-1 to RawRun', () => {
     story.then(
       'each step lands under the marker written before it, even on the same line',
     );
-    const tc = raw.testCases[0]!;
+    const tc = raw.testCases[0];
     expect(
       tc.story!.steps.map((s) =>
         s.docs?.map((d) => (d.kind === 'note' ? d.text : '')),
       ),
     ).toEqual([['open /'], ['the text "Hi" is visible']]);
     expect(tc.stepEvents!.map((e) => e.status)).toEqual(['pass', 'fail']);
+  });
+
+  it('reads a test.step as a When step titled by its label', ({ task }) => {
+    story.init(task);
+    story.given('a test whose actions sit inside a test.step');
+
+    const result: Result = {
+      ...fixture.run.results[0],
+      attempts: [
+        {
+          ...fixture.run.results[0].attempts[0],
+          steps: [step(0, 'app', 'app.open', '/'), step(1, 'step', 'test.step', 'check out')],
+        },
+      ],
+    };
+
+    story.when('the reporter maps the run');
+
+    const raw = toRawRun({
+      report: { ...fixture, run: { ...fixture.run, results: [result] } },
+      projectRoot: '/project',
+      artifactsRoot: '/a',
+    });
+
+    story.then('the group reads as its title');
+    expect(raw.testCases[0].story!.steps.map((s) => [s.keyword, s.text])).toEqual([
+      ['Given', 'open /'],
+      ['When', 'check out'],
+    ]);
   });
 
   it('omits the assertion count of a marker with no recorded claim', ({
@@ -502,14 +531,14 @@ describe('e2e report-1 to RawRun', () => {
     const file = 'tests/value.e2e.ts';
 
     const result: Result = {
-      ...fixture.run.results[0]!,
+      ...fixture.run.results[0],
       id: 'value',
       titlePath: ['value'],
       file,
       source: { file, line: 1, column: 1 },
       attempts: [
         {
-          ...fixture.run.results[0]!.attempts[0]!,
+          ...fixture.run.results[0].attempts[0],
           startedAt: new Date(T0).toISOString(),
           durationMs: 100,
           steps: [
@@ -550,7 +579,7 @@ describe('e2e report-1 to RawRun', () => {
     });
 
     story.then('the count is absent: a plain value matcher records no step');
-    expect(raw.testCases[0]!.story!.steps.map((s) => s.assertions)).toEqual([
+    expect(raw.testCases[0].story!.steps.map((s) => s.assertions)).toEqual([
       undefined,
       undefined,
     ]);
@@ -565,12 +594,12 @@ describe('e2e report-1 to RawRun', () => {
     const denial = 'No button labelled Decrement is on the page.';
 
     const result: Result = {
-      ...fixture.run.results[0]!,
+      ...fixture.run.results[0],
       id: 'explained',
       titlePath: ['explained'],
       attempts: [
         {
-          ...fixture.run.results[0]!.attempts[0]!,
+          ...fixture.run.results[0].attempts[0],
           steps: [
             {
               ...step(0, 'agent', 'agent.act', 'press Increment twice'),
@@ -608,7 +637,7 @@ describe('e2e report-1 to RawRun', () => {
     story.then(
       'the act carries the explanation and the failed assert does not repeat its error',
     );
-    expect(raw.testCases[0]!.story!.steps.map((s) => s.docs)).toEqual([
+    expect(raw.testCases[0].story!.steps.map((s) => s.docs)).toEqual([
       [{ kind: 'note', text: `Agent: ${why}`, phase: 'runtime' }],
       undefined,
     ]);
@@ -631,8 +660,8 @@ describe('e2e report-1 to RawRun', () => {
     story.then('timed-out, passed and skipped results keep their status');
     expect([
       tc.status,
-      raw.testCases[0]!.status,
-      raw.testCases[1]!.status,
+      raw.testCases[0].status,
+      raw.testCases[1].status,
     ]).toEqual(['timeout', 'pass', 'skip']);
 
     story.and('the final attempt wins and the failed one counts as a retry');
@@ -665,7 +694,7 @@ describe('e2e report-1 to RawRun', () => {
     ]);
 
     story.and('a hosted video with no file becomes a video doc');
-    expect(raw.testCases[0]!.story!.docs).toEqual([
+    expect(raw.testCases[0].story!.docs).toEqual([
       {
         kind: 'video',
         path: 'https://recordings.example.com/sessions/abc/replay.mp4',
@@ -681,7 +710,7 @@ describe('e2e report-1 to RawRun', () => {
     story.given(
       'an e2e 0.19 attempt with a failed toHaveScreenshot, app log lines and a skip after a soft failure',
     );
-    const attempt = checkout.attempts[1]!;
+    const attempt = checkout.attempts[1];
 
     const shot = (
       n: number,
@@ -744,7 +773,7 @@ describe('e2e report-1 to RawRun', () => {
       traces: new Map([['vvvv', '.e2e/results/checkout-vvvv/trace.md']]),
     });
 
-    const tc = raw.testCases[0]!;
+    const tc = raw.testCases[0];
 
     story.then(
       'the comparison images keep their file names, as Playwright names them',
@@ -765,7 +794,7 @@ describe('e2e report-1 to RawRun', () => {
     });
 
     story.and('app warnings and errors sit under the step that was running');
-    expect(tc.story!.steps[2]!.docs).toEqual([
+    expect(tc.story!.steps[2].docs).toEqual([
       {
         kind: 'note',
         text: 'App network error: GET /api/cart 500',
@@ -873,7 +902,7 @@ describe('e2e report-1 to RawRun', () => {
         results: [],
         explore: {
           goal: 'look around the counter',
-          budgets: { maxSteps: 1, timeoutMs: 180000 },
+          budgets: { maxSteps: 1, timeoutMs: 180_000 },
           ended: 'step-limit',
           steps: [],
           findings: [],

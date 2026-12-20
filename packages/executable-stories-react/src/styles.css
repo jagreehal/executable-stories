@@ -111,7 +111,7 @@
 .es-report-header {
   display: flex;
   flex-direction: column;
-  gap: var(--es-space-4);
+  gap: var(--es-space-3);
   margin-block-end: var(--es-space-6);
 }
 .es-report-header h1 {
@@ -200,8 +200,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--es-space-3);
-  padding: var(--es-space-3) var(--es-space-4);
+  gap: var(--es-space-2) var(--es-space-3);
+  padding: 0.375rem var(--es-space-2) 0.375rem var(--es-space-4);
   margin-block-end: var(--es-space-4);
   background: var(--es-color-failed-bg);
   /* The synced --es-color-failed (#dc2626) misses AA (4.41:1) on the tinted
@@ -217,7 +217,7 @@
   border: 1px solid currentColor;
   color: inherit;
   border-radius: calc(var(--es-radius) - 4px);
-  padding: var(--es-space-1) var(--es-space-3);
+  padding: 0.125rem var(--es-space-3);
   cursor: pointer;
   font: inherit;
   transition: background-color 150ms ease, scale 150ms cubic-bezier(0.23, 1, 0.32, 1);
@@ -226,6 +226,10 @@
   .es-failure-banner-jump:hover {
     background: color-mix(in oklab, currentColor 8%, transparent);
   }
+}
+/* Touch keeps the taller target. */
+@media (pointer: coarse) {
+  .es-failure-banner-jump { padding-block: var(--es-space-1); }
 }
 .es-failure-banner-jump:active {
   scale: 0.97;
@@ -237,6 +241,9 @@
   outline: 2px solid var(--es-color-failed);
   outline-offset: 2px;
 }
+
+/* Beside "Run details", these take the rest of the row and wrap below it when narrow. */
+.es-freshness, .es-stale-banner { flex: 1 1 75%; }
 
 .es-freshness {
   margin: 0;
@@ -250,12 +257,12 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--es-space-3);
-  padding: var(--es-space-3) var(--es-space-4);
+  padding: 0.3125rem var(--es-space-3);
   border: 1px solid var(--es-color-pending);
   border-radius: var(--es-radius);
   background: var(--es-color-pending-bg);
   color: var(--es-warn-fg, #92400e);
-  font-size: var(--es-size-sm);
+  font-size: 0.8125rem;
 }
 .es-stale-banner a { color: inherit; white-space: nowrap; }
 
@@ -263,6 +270,23 @@
    button in ReportInteractive.tsx and ReportShortcutsHelp.tsx). `es-shortcuts-
    trigger` survives only as the print-hide hook in the @media print rule. */
 .es-failure-banner-jump { touch-action: manipulation; }
+
+/* Ondine's play bar in the report's colours. */
+.es-diagram-player ondine-player {
+  --op-control-primary-bg: var(--primary);
+  --op-control-primary-hover-bg: color-mix(in srgb, var(--primary) 88%, black);
+  --op-control-primary-text: var(--primary-foreground);
+  --op-control-bg: var(--card);
+  --op-control-border: var(--border);
+  --op-control-text: var(--foreground);
+  --op-control-hover-bg: var(--muted);
+  --op-narration-bg: var(--muted);
+  --op-narration-border: var(--border);
+  --op-narration-text: var(--foreground);
+  --op-viewport-border: var(--border);
+  --op-viewport-bg: var(--card);
+  --ondine-bg: var(--card);
+}
 
 @media print {
   .es-report { max-width: 100%; padding: 0; }

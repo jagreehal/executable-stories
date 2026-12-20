@@ -31,13 +31,13 @@
     "executable-stories-core": "workspace:*"
   },
   "devDependencies": {
-    "@types/node": "^26.6.6",
-    "e2e": "0.21.3",
+    "@types/node": "^26.6.12",
+    "e2e": "0.26.1",
     "executable-stories-formatters": "workspace:*",
     "executable-stories-vitest": "workspace:*",
     "tsup": "^9.0.0",
     "typescript": "~6.0.3",
-    "vitest": "^5.0.5"
+    "vitest": "^5.1.2"
   },
   "engines": {
     "node": ">=22.12.0"

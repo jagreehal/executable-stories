@@ -15,32 +15,17 @@
 import { createElement, useEffect, useState } from "react";
 import type { ReportDocCode } from "executable-stories-core";
 import { MermaidView, type MermaidApi } from "../components/doc/MermaidView";
+import { OndineView } from "../components/doc/OndineView";
+import { StatechartView } from "../components/doc/StatechartView";
 import { CodeFigure } from "../components/doc/DocCode";
 import type { BuiltinRenderers } from "../renderers";
+import { cachedCdnModule } from "../lib/cdn";
 import { cn } from "../lib/utils";
 
 // CDN URLs mirror ssr-entry's cdnAssets so the standalone report stays
 // version-pinned and works offline-degraded (falls back to the readable source).
 const HLJS_ESM = "https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/es/highlight.min.js";
 const MERMAID_ESM = "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
-
-/**
- * Import a module from a CDN URL once, caching the promise. The URL is passed as
- * a variable so it stays opaque to the bundler — the heavy library is loaded at
- * runtime, never inlined into the island. `default ?? namespace` tolerates both
- * default and namespace CDN builds.
- */
-function cachedCdnModule<T>(url: string): () => Promise<T> {
-  let loader: Promise<T> | undefined;
-
-  return () => {
-    // Intentional runtime dynamic import of a CDN URL (not bundled into the island).
-    // oxlint-disable-next-line stories/no-dynamic-import
-    loader ??= import(/* @vite-ignore */ /* webpackIgnore: true */ url).then((m) => (m.default ?? m) as T);
-
-    return loader;
-  };
-}
 
 const loadMermaidFromCdn = cachedCdnModule<MermaidApi>(MERMAID_ESM);
 
@@ -102,6 +87,7 @@ function CdnHighlightedCode({ entry }: { entry: ReportDocCode }) {
 
 export interface IslandRendererOptions {
   syntaxHighlighting: boolean;
+  /** Drawn diagrams: Mermaid, its player, and statecharts. */
   mermaid: boolean;
 }
 
@@ -113,7 +99,15 @@ export function buildIslandRenderers(opts: IslandRendererOptions): BuiltinRender
   const renderers: BuiltinRenderers = {};
 
   if (opts.mermaid) {
-    renderers.mermaid = (entry) => createElement(MermaidView, { entry, load: loadMermaidFromCdn });
+    renderers.mermaid = (entry) => {
+      const diagram = createElement(MermaidView, { entry, load: loadMermaidFromCdn });
+
+      return entry.player !== undefined && entry.player !== false
+        ? createElement(OndineView, { entry, fallback: diagram })
+        : diagram;
+    };
+
+    renderers.statechart = (entry) => createElement(StatechartView, { entry });
   }
 
   if (opts.syntaxHighlighting) {

@@ -7,12 +7,15 @@
 import { describe, it, expect, beforeAll } from "@jest/globals";
 import { story } from "executable-stories-jest";
 
+/** The code under test in these checks. */
+const sum = (a: number, b: number): number => a + b;
+
 describe("Healthy", () => {
   it("declares its story", () => {
     story.init();
     story.given("a working suite");
     story.then("the story is recorded");
-    expect(true).toBe(true);
+    expect(sum(1, 1)).toBe(2);
   });
 });
 

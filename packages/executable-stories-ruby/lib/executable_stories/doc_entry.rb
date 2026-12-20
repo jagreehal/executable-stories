@@ -47,15 +47,27 @@ module ExecutableStories
       apply_children(entry, children)
     end
 
-    def mermaid(code, title: nil, children: nil)
+    # player: true adds a play bar in the HTML report; a hash changes it.
+    def mermaid(code, title: nil, player: nil, children: nil)
       entry = { "kind" => "mermaid", "code" => code, "phase" => "runtime" }
       entry["title"] = title if title
+      entry["player"] = player unless player.nil?
       apply_children(entry, children)
     end
 
     def screenshot(path, alt: nil, children: nil)
       entry = { "kind" => "screenshot", "path" => path, "phase" => "runtime" }
       entry["alt"] = alt if alt
+      apply_children(entry, children)
+    end
+
+    # An XState machine (its JSON definition) the report draws as a statechart.
+    # walkthrough is a list of { event:, note: } steps.
+    def statechart(machine, title: nil, walkthrough: nil, player: nil, children: nil)
+      entry = { "kind" => "statechart", "machine" => machine, "phase" => "runtime" }
+      entry["title"] = title if title
+      entry["walkthrough"] = walkthrough if walkthrough
+      entry["player"] = player unless player.nil?
       apply_children(entry, children)
     end
 

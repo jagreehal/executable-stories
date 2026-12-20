@@ -393,13 +393,14 @@ func TestAllDocKinds(t *testing.T) {
 	s.Screenshot("/path/to/img.png", "alt text")
 	s.Html(HtmlOptions{Content: "<h1>Report</h1>", Title: "Coverage"})
 	s.State("Basket", map[string]any{"items": 1})
+	s.Statechart(map[string]any{"id": "order"}, StatechartOptions{Title: "Order", Walkthrough: []StatechartStep{{Event: "SUBMIT"}}, Player: Player{"toolbar": true}})
 	s.Custom("myType", map[string]string{"foo": "bar"})
 
-	if len(s.steps[0].Docs) != 12 {
-		t.Fatalf("expected 12 docs, got %d", len(s.steps[0].Docs))
+	if len(s.steps[0].Docs) != 13 {
+		t.Fatalf("expected 13 docs, got %d", len(s.steps[0].Docs))
 	}
 
-	expectedKinds := []string{"note", "tag", "kv", "code", "table", "link", "section", "mermaid", "screenshot", "html", "state", "custom"}
+	expectedKinds := []string{"note", "tag", "kv", "code", "table", "link", "section", "mermaid", "screenshot", "html", "state", "statechart", "custom"}
 	for i, kind := range expectedKinds {
 		if s.steps[0].Docs[i]["kind"] != kind {
 			t.Errorf("doc %d: expected kind=%s, got %v", i, kind, s.steps[0].Docs[i]["kind"])
@@ -1247,5 +1248,23 @@ func TestStartedAtMs(t *testing.T) {
 			t.Errorf("step %d: startedAtMs %v before %v", i, *step.StartedAtMs, prev)
 		}
 		prev = *step.StartedAtMs
+	}
+}
+
+func TestDiagramPlayer(t *testing.T) {
+	if _, ok := StatechartEntry(nil, StatechartOptions{})["player"]; ok {
+		t.Error("a statechart without a Player should leave it out")
+	}
+
+	s := Init(t, "Diagram player")
+	s.Given("a diagram")
+
+	if _, ok := s.Mermaid("graph TD; A-->B", "Plain")["player"]; ok {
+		t.Error("a diagram without a Player should leave it out")
+	}
+
+	played := s.Mermaid("graph TD; A-->B", "Played", Player{"controls": "full"})
+	if played["title"] != "Played" || played["player"].(Player)["controls"] != "full" {
+		t.Errorf("unexpected entry: %v", played)
 	}
 }

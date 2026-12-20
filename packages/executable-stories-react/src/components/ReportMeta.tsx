@@ -90,12 +90,12 @@ export function ReportMeta() {
     // Run metadata is useful but secondary to "what failed" — tuck it into a
     // collapsed disclosure so it doesn't push the result down. Native <details>
     // so it works with no JS (the SSR/no-hydration report still toggles).
-    <details data-es-meta-card className="es-run-details group rounded-lg border border-border bg-card text-xs">
-      <summary className="flex cursor-pointer list-none select-none items-center gap-1.5 rounded-lg px-4 py-2 font-medium text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
+    <details data-es-meta-card className="es-run-details group open:basis-full rounded-lg border border-border bg-card text-xs">
+      <summary className="flex cursor-pointer list-none select-none items-center gap-1.5 rounded-lg px-3 py-1.5 font-medium text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
         <span aria-hidden className="text-xs group-open:rotate-90">▸</span>
         Run details
       </summary>
-      <dl className="flex flex-wrap gap-x-5 gap-y-2 border-t border-border px-4 py-3 text-muted-foreground" aria-label="Run metadata">
+      <dl className="flex flex-wrap gap-x-5 gap-y-2 border-t border-border px-3 py-3 text-muted-foreground" aria-label="Run metadata">
         {items.map((item) => (
           <div key={item.label} className="flex items-baseline gap-1.5">
             <dt className="font-medium">{item.label}</dt>
@@ -104,7 +104,7 @@ export function ReportMeta() {
         ))}
       </dl>
       {showSlowest ? (
-        <div className="border-t border-border px-4 py-3">
+        <div className="border-t border-border px-3 py-3">
           <div className="mb-1.5 font-medium text-muted-foreground">Slowest scenarios</div>
           <ol className="flex flex-col gap-1" aria-label="Slowest scenarios">
             {slowest.map((s) => (

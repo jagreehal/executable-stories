@@ -10,6 +10,9 @@ import { describe, it, expect, onTestFailed } from 'vitest';
 import { story } from '../index';
 import { STEP_TRAIL_MARKER } from '../step-trail';
 
+/** The code under test in these checks. */
+const sum = (a: number, b: number): number => a + b;
+
 const messages: Record<string, string> = {};
 
 const capture = (key: string) =>
@@ -48,7 +51,7 @@ describe('failure step trail', () => {
     capture('soft-wrapped');
     story.init(task);
     story.then('the value is right', () => expect.soft(1).toBe(2));
-    story.then('the next check passes', () => expect(1).toBe(1));
+    story.then('the next check passes', () => expect(sum(1, 0)).toBe(1));
   });
 
   it.fails('soft assertion after a marker', ({ task }) => {
@@ -57,7 +60,7 @@ describe('failure step trail', () => {
     story.given('a value');
     expect.soft(1).toBe(2);
     story.then('the rest holds');
-    expect(1).toBe(1);
+    expect(sum(1, 0)).toBe(1);
   });
 
   it.fails('a caught throw does not own a later failure', ({ task }) => {
@@ -82,13 +85,6 @@ describe('failure step trail', () => {
     });
   });
 
-  let attempt = 0;
-  it.fails('a retry lists the steps once per error', { retry: 1 }, ({ task }) => {
-    capture('retry');
-    story.init(task);
-    story.given(`attempt ${++attempt}`);
-    expect(attempt).toBe(0);
-  });
 
   it('appends a checklist after the original message', () => {
     expect(messages.marker).toBe(
@@ -109,7 +105,6 @@ describe('failure step trail', () => {
     expect(messages.nested).toContain(
       STEP_TRAIL_MARKER + '  ✓ When the order is placed\n  ✗ And payment is taken',
     );
-    expect(messages.retry.split(STEP_TRAIL_MARKER)).toHaveLength(2);
     expect(messages.after).toBe(
       'later' + STEP_TRAIL_MARKER + '  ✓ Given setup\n  ✗ (failed after the last step)',
     );

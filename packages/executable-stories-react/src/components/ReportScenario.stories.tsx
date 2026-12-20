@@ -83,6 +83,10 @@ export const UnbreakableData: Story = {
     scenario: passedScenario({
       title: "redirects to https://app.example.com/workspaces/northwind-industries-holdings/settings/members?tab=invitations&filter=expired",
       tags: ["area-14-customer-feedback-from-enterprise-onboarding", "smoke"],
+      tickets: [
+        { id: "https://northwind-industries-holdings.example.com/browse/PAYMENTS-RECONCILIATION-2026-1284" },
+        { id: "PAYMENTS-RECONCILIATION-NORTHWIND-INDUSTRIES-HOLDINGS-2026-1285", url: "https://example.com/browse/1285" },
+      ],
     }),
   },
   parameters: { viewport: { defaultViewport: "mobile1" } },
@@ -93,7 +97,11 @@ export const UnbreakableData: Story = {
   ),
   play: async ({ canvasElement }) => {
     const card = canvasElement.querySelector<HTMLElement>("[data-status]")!;
-    await expect(card.scrollWidth).toBeLessThanOrEqual(card.clientWidth);
+    // Not scrollWidth: the card's paint containment hides overflow from it.
+    const chipEdges = [...card.querySelectorAll('[aria-label="Tags and tickets"] li')].map((li) => li.getBoundingClientRect().right);
+    await expect(Math.max(...chipEdges)).toBeLessThanOrEqual(card.getBoundingClientRect().right);
+    // Both ticket layouts: the plain badge above and the linked one.
+    await expect(within(canvasElement).getByRole("link", { name: /HOLDINGS-2026-1285/ })).toBeVisible();
     await expect(within(canvasElement).getByTitle("area-14-customer-feedback-from-enterprise-onboarding")).toBeVisible();
   },
 };

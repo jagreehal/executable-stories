@@ -142,7 +142,7 @@ export interface FormatterOptions {
     title?: string;
     /** Enable syntax highlighting for code blocks (via highlight.js CDN). Default: true */
     syntaxHighlighting?: boolean;
-    /** Enable live Mermaid diagram rendering (via Mermaid.js CDN). Default: true */
+    /** Draw Mermaid diagrams and statecharts, with libraries from a CDN. Default: true */
     mermaidEnabled?: boolean;
     /** Days before the report shows a stale warning. 0 disables. Default: 7 */
     staleAfterDays?: number;

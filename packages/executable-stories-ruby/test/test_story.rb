@@ -185,9 +185,11 @@ class TestStory < Minitest::Test
     s.state({ "count" => 1 }, label: "World")
     s.custom("myType", { "foo" => "bar" })
 
-    assert_equal 13, s.steps[0].docs.length
+    s.statechart({ "id" => "order" }, title: "Order", walkthrough: [{ event: "SUBMIT" }])
 
-    expected_kinds = %w[note tag kv code code table link section mermaid screenshot html state custom]
+    assert_equal 14, s.steps[0].docs.length
+
+    expected_kinds = %w[note tag kv code code table link section mermaid screenshot html state custom statechart]
     s.steps[0].docs.each_with_index do |doc, i|
       assert_equal expected_kinds[i], doc["kind"]
       assert_equal "runtime", doc["phase"]
@@ -575,6 +577,22 @@ class TestDocEntry < Minitest::Test
     assert_equal "section", entry["kind"]
     assert_equal "Details", entry["title"]
     assert_equal "## Heading\nBody text", entry["markdown"]
+  end
+
+  def test_statechart
+    machine = { "id" => "order", "states" => {} }
+    entry = ExecutableStories::DocEntry.statechart(machine, title: "Order", walkthrough: [{ event: "SUBMIT" }])
+    assert_equal "statechart", entry["kind"]
+    assert_equal machine, entry["machine"]
+    assert_equal "Order", entry["title"]
+    assert_equal [{ event: "SUBMIT" }], entry["walkthrough"]
+    refute ExecutableStories::DocEntry.statechart(machine).key?("walkthrough")
+  end
+
+  def test_diagram_player
+    refute ExecutableStories::DocEntry.mermaid("graph TD; A-->B").key?("player")
+    assert_equal({ controls: "full" }, ExecutableStories::DocEntry.mermaid("graph TD; A-->B", player: { controls: "full" })["player"])
+    assert_equal true, ExecutableStories::DocEntry.statechart({}, player: true)["player"]
   end
 
   def test_mermaid
