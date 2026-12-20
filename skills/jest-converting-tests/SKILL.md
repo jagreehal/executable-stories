@@ -8,7 +8,7 @@ description: >
 metadata:
   type: lifecycle
   library: executable-stories-jest
-  library_version: "9.1.1"
+  library_version: "9.1.2"
   requires:
     - jest-story-api
   sources:
