@@ -1,5 +1,21 @@
 # executable-stories-formatters
 
+## 2.5.0
+
+### Minor Changes
+
+- 2d457fd: Readers can step through diagrams in the HTML report. `story.statechart({ machine, walkthrough })` draws an XState machine; pass `machine.config` from a live one. Set `player: true` on it or on `story.mermaid` to add a play bar, with `%% narrate` lines captioning each Mermaid step. Pass an object instead to pick the buttons, speed and narration.
+
+  The report header is shorter, so the first feature sits higher on the page. Counts share one panel, ticket links look like links, and filter counts meet AA contrast.
+
+  e2e reports read a `test.step` group as a When step named by its title.
+
+### Patch Changes
+
+- Updated dependencies [2d457fd]
+  - executable-stories-core@0.36.0
+  - executable-stories-react@0.25.0
+
 ## 2.4.1
 
 ### Patch Changes

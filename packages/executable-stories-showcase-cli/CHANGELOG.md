@@ -1,5 +1,12 @@
 # executable-stories-showcase-cli
 
+## 0.7.2
+
+### Patch Changes
+
+- Updated dependencies [2d457fd]
+  - executable-stories-core@0.36.0
+
 ## 0.7.1
 
 ### Patch Changes

@@ -8,7 +8,7 @@ description: >
 metadata:
   type: lifecycle
   library: executable-stories-cypress
-  library_version: "9.0.6"
+  library_version: "9.1.0"
   requires:
     - cypress-story-api
   sources:
