@@ -11,6 +11,7 @@ import { DocScreenshot } from "./DocScreenshot";
 import { DocVideo } from "./DocVideo";
 import { DocHtml } from "./DocHtml";
 import { DocState } from "./DocState";
+import { DocStatechart } from "./DocStatechart";
 import { DocCustom } from "./DocCustom";
 
 export function DocEntry({ entry }: { entry: ReportDocEntry }) {
@@ -39,6 +40,8 @@ export function DocEntry({ entry }: { entry: ReportDocEntry }) {
       return <DocHtml entry={entry} />;
     case "state":
       return <DocState entry={entry} />;
+    case "statechart":
+      return <DocStatechart entry={entry} />;
     case "custom":
       return <DocCustom entry={entry} />;
   }

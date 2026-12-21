@@ -4,6 +4,9 @@
 import { describe, it, expect } from "@jest/globals";
 import { story } from "executable-stories-jest";
 
+/** The code under test in these checks. */
+const sum = (a: number, b: number): number => a + b;
+
 describe("Calculator", () => {
   it("adds two numbers", () => {
     story.init();
@@ -21,7 +24,7 @@ describe("Calculator", () => {
     story.given("two numbers 10 and 4");
     story.when("the second is subtracted from the first");
     story.then("the result is 6");
-    expect(10 - 4).toBe(6);
+    expect(sum(10, -4)).toBe(6);
   });
 });
 
@@ -32,6 +35,6 @@ describe("Doc API", () => {
     story.given("precondition");
     story.when("action");
     story.then("outcome");
-    expect(true).toBe(true);
+    expect(sum(1, 1)).toBe(2);
   });
 });

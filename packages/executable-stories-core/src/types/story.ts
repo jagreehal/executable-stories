@@ -25,6 +25,110 @@ export type StepMode = "normal" | "skip" | "only" | "todo" | "fails" | "concurre
 /** Phase tracks when the doc entry was added */
 export type DocPhase = "static" | "runtime";
 
+/** One step of a statechart walkthrough: the event to send, and what it shows. */
+export interface StatechartStep {
+  /** The event's type, such as `SUBMIT`. */
+  event: string;
+  note?: string;
+}
+
+/**
+ * How a diagram plays in the HTML report. Leave `player` out for the diagram
+ * alone; `true` adds a play bar; an object changes the defaults.
+ */
+export interface MermaidPlayer {
+  /**
+   * The buttons: `playback`, `viewer` (zoom only), `full`, `none`, or button names separated by spaces,
+   * such as `"previous next"`. Defaults to play, restart, previous, next, speed and zoom.
+   */
+  controls?: string;
+  /** `interactive` lets the reader choose the path at each branch. Defaults to `sequential`. */
+  mode?: "sequential" | "interactive";
+  /** Show each `%% narrate` line under the diagram. Defaults to true. */
+  narration?: boolean;
+  /** Show "Step 1 of 3". Defaults to true. */
+  progress?: boolean;
+  /** Show the narration over the diagram, like subtitles. */
+  captions?: boolean;
+  /** List the steps, each a link to that point. */
+  chapters?: boolean;
+  /** Highlight each word as it is spoken. */
+  karaoke?: boolean;
+  minimap?: boolean;
+  /** Start when the diagram loads. */
+  autoplay?: boolean;
+  /** Keep the current step in the middle of the view. */
+  autoCenter?: boolean;
+  /** Playback speed, up to 10. */
+  speed?: number;
+  /** Milliseconds per step. */
+  stepMs?: number;
+  /** The step to open on, counting from 0. */
+  step?: number;
+  /** Diagram scale: 1 is its natural size. */
+  size?: number;
+  /** Read the narration aloud in the browser's voice. */
+  speak?: boolean;
+  /** Part of the browser voice's name. */
+  voice?: string;
+}
+
+/** The same choice for a statechart: leave `player` out for the chart alone. */
+export interface StatechartPlayer {
+  /** Show the zoom, pan, reset and full-screen buttons. Defaults to true only when there is no walkthrough. */
+  toolbar?: boolean;
+  /** Start the walkthrough when the chart loads. */
+  autoplay?: boolean;
+  /** Read each note aloud in the browser's voice. */
+  speak?: boolean;
+  /** Part of the browser voice's name. */
+  voice?: string;
+  /** Speaking rate, 0.1 to 10. */
+  rate?: number;
+}
+
+/**
+ * An XState machine config as plain data: `{ id, initial, states }`. From a live
+ * machine pass `machine.config`; `machine.toJSON()` is a different, internal shape.
+ * A report draws data only, so inline functions are not run.
+ */
+export interface StatechartMachine {
+  id?: string;
+  /** The first state's name. XState also allows a transition object here. */
+  initial?: unknown;
+  /** "atomic", "compound", "parallel", "final" or "history". A string, so a plain `const` machine type-checks. */
+  type?: string;
+  /** Each state is a node of the same shape. */
+  states?: Record<string, StatechartMachine>;
+  on?: Record<string, StatechartTransition | undefined>;
+  always?: StatechartTransition;
+  after?: Record<string, StatechartTransition | undefined>;
+  invoke?: unknown;
+  entry?: unknown;
+  exit?: unknown;
+  context?: unknown;
+  description?: string;
+  tags?: string | ReadonlyArray<string>;
+  meta?: unknown;
+  output?: unknown;
+  version?: string;
+}
+
+/** Where an event leads: a target state, a transition object, or guarded candidates in order. */
+export type StatechartTransition =
+  | string
+  | StatechartTransitionObject
+  | ReadonlyArray<string | StatechartTransitionObject | undefined>;
+
+export interface StatechartTransitionObject {
+  target?: string | ReadonlyArray<string>;
+  guard?: unknown;
+  actions?: unknown;
+  description?: string;
+  reenter?: boolean;
+  meta?: unknown;
+}
+
 /** Union type for all documentation entry kinds */
 export type DocEntry =
   | { kind: "note"; text: string; phase: DocPhase; children?: Array<DocEntry> }
@@ -34,11 +138,12 @@ export type DocEntry =
   | { kind: "table"; label: string; columns: Array<string>; rows: Array<Array<string>>; phase: DocPhase; children?: Array<DocEntry> }
   | { kind: "link"; label: string; url: string; phase: DocPhase; children?: Array<DocEntry> }
   | { kind: "section"; title: string; markdown: string; phase: DocPhase; children?: Array<DocEntry> }
-  | { kind: "mermaid"; code: string; title?: string; phase: DocPhase; children?: Array<DocEntry> }
+  | { kind: "mermaid"; code: string; title?: string; player?: boolean | MermaidPlayer; phase: DocPhase; children?: Array<DocEntry> }
   | { kind: "screenshot"; path: string; alt?: string; aria?: string; phase: DocPhase; children?: Array<DocEntry> }
   | { kind: "video"; path: string; caption?: string; poster?: string; phase: DocPhase; children?: Array<DocEntry> }
   | { kind: "html"; path?: string; url?: string; content?: string; title?: string; height?: number | string; phase: DocPhase; children?: Array<DocEntry> }
   | { kind: "state"; label?: string; value: unknown; phase: DocPhase; children?: Array<DocEntry> }
+  | { kind: "statechart"; machine: unknown; title?: string; walkthrough?: Array<StatechartStep>; player?: boolean | StatechartPlayer; phase: DocPhase; children?: Array<DocEntry> }
   | { kind: "custom"; type: string; data: unknown; phase: DocPhase; children?: Array<DocEntry> };
 
 // ============================================================================

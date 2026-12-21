@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import type { ReactNode } from "react";
 import type { StatusFilter } from "./filter";
 import { Badge } from "@/components/ui/badge";
 import { cn, formatCount } from "@/lib/utils";
@@ -18,6 +19,8 @@ export interface ReportFiltersProps {
   tags: Array<string>;
   activeTags: Array<string>;
   onToggleTag: (tag: string) => void;
+  /** View controls, shown at the end of the status row. */
+  controls?: ReactNode;
 }
 
 export function ReportFilters({
@@ -27,6 +30,7 @@ export function ReportFilters({
   tags,
   activeTags,
   onToggleTag,
+  controls,
 }: ReportFiltersProps) {
   // Local view-only state (tag list expanded or collapsed). The parent still
   // owns the domain filters — selected status and active tags — so this doesn't
@@ -41,35 +45,37 @@ export function ReportFilters({
   const visibleTags = tagsCollapsed ? tags.slice(0, TAG_LIMIT) : tags;
 
   return (
-    <div className="flex flex-col gap-2">
-      {statuses.length > 0 ? (
-        <div role="group" aria-label="Filter by status" className="flex flex-wrap gap-1">
-          {statuses.map((opt) => {
-            const active = status === opt.key;
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        {statuses.length > 0 ? (
+          <div role="group" aria-label="Filter by status" className="flex flex-wrap gap-1">
+            {statuses.map((opt) => {
+              const active = status === opt.key;
 
-            return (
-              <button
-                key={opt.key}
-                type="button"
-                aria-pressed={active}
-                onClick={() => onStatus(active && opt.key !== "all" ? "all" : opt.key)}
-                className={cn(
-                  "cursor-pointer rounded-md border px-2 py-1 text-xs outline-none transition-[color,background-color,border-color,scale] duration-150 ease-snappy focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-offset-1 focus-visible:ring-offset-background active:scale-[0.97] pointer-coarse:min-h-11 motion-reduce:transition-none",
-                  active
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-border text-muted-foreground hover:bg-muted hover:text-foreground",
-                )}
-              >
-                {opt.label}
-                {/* Full opacity on the active pill keeps the count at AA contrast. */}
-                <span className={cn("ml-1 font-mono tabular-nums", !active && "opacity-70")}>
-                  {formatCount(opt.count)}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      ) : null}
+              return (
+                <button
+                  key={opt.key}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => onStatus(active && opt.key !== "all" ? "all" : opt.key)}
+                  className={cn(
+                    "cursor-pointer rounded-md border px-2 py-1 text-xs outline-none transition-[color,background-color,border-color,scale] duration-150 ease-snappy focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-offset-1 focus-visible:ring-offset-background active:scale-[0.97] pointer-coarse:min-h-11 motion-reduce:transition-none",
+                    active
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-border text-muted-foreground hover:bg-muted hover:text-foreground",
+                  )}
+                >
+                  {opt.label}
+                  <span className="ml-1 font-mono tabular-nums">
+                    {formatCount(opt.count)}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
+        {controls}
+      </div>
       {tags.length > 0 ? (
         <ul aria-label="Filter by tag" className="flex flex-wrap items-center gap-1.5">
           {visibleTags.map((tag) => {
@@ -89,11 +95,8 @@ export function ReportFilters({
                       sans variant on select would change the pill's width and
                       reflow every sibling. */}
                   <Badge
-                    variant="tag"
-                    className={cn(
-                      "block truncate",
-                      active && "border-primary bg-primary text-primary-foreground",
-                    )}
+                    variant={active ? "tag-filter-active" : "tag-filter"}
+                    className="block"
                   >
                     {tag}
                   </Badge>

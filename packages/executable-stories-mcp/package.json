@@ -36,18 +36,18 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@modelcontextprotocol/server": "2.4.0",
+    "@modelcontextprotocol/server": "2.5.0",
     "executable-stories-core": "workspace:*",
     "executable-stories-formatters": "workspace:*",
     "yaml": "2.9.1",
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@modelcontextprotocol/client": "2.4.0",
-    "@types/node": "26.6.6",
+    "@modelcontextprotocol/client": "2.5.0",
+    "@types/node": "26.6.12",
     "tsup": "9.0.0",
     "typescript": "6.0.3",
-    "vitest": "5.0.5"
+    "vitest": "5.1.2"
   },
   "repository": {
     "type": "git",

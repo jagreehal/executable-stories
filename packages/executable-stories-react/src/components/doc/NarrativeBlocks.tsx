@@ -45,7 +45,7 @@ function AuthoredMarker({ authored }: { authored?: string }) {
   }
 
   return (
-    <Badge variant="outline" className="border-border text-[10px] text-muted-foreground">
+    <Badge variant="muted" size="sm">
       AI-authored, not verified by a run
     </Badge>
   );
@@ -80,7 +80,7 @@ function BlockFrame({
  */
 function ChangeBadge({ change }: { change: ChangeKind }) {
   return (
-    <Badge variant="tag" className="text-[10px]">
+    <Badge variant="tag" size="sm">
       {change}
     </Badge>
   );

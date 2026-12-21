@@ -9,6 +9,9 @@ import { test, expect } from "@playwright/test";
 import { story } from "../story-api";
 import type { StoryMeta } from "../types";
 
+/** The code under test in these checks. */
+const sum = (a: number, b: number): number => a + b;
+
 function getStoryMeta(testInfo: {
   annotations: Array<{ type: string; description?: string }>;
 }): StoryMeta | undefined {
@@ -30,7 +33,7 @@ test.describe("assertions observed per step", () => {
     story.init(testInfo);
     story.given("two numbers 5 and 3");
     await story.then("the result is 8", async () => {
-      expect(5 + 3).toBe(8);
+      expect(sum(5, 3)).toBe(8);
     });
 
     expect(getStoryMeta(testInfo)?.steps[1].assertions).toBe(1);
@@ -44,7 +47,7 @@ test.describe("assertions observed per step", () => {
     story.init(testInfo);
     story.given("two numbers 10 and 4");
     story.then("the result is 6");
-    expect(10 - 4).toBe(6);
+    expect(sum(10, -4)).toBe(6);
     marker = testInfo;
   });
 

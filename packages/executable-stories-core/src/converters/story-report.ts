@@ -163,14 +163,21 @@ function copyDocEntry(entry: DocEntry): ReportDocEntry {
         phase: entry.phase,
         ...children,
       };
-    case 'mermaid':
-      return {
-        kind: 'mermaid',
-        code: entry.code,
-        ...(entry.title ? { title: entry.title } : {}),
-        phase: entry.phase,
-        ...children,
-      };
+    case 'mermaid': {
+      const { kind, code, title, player, phase } = entry;
+      const doc: ReportDocEntry = { kind, code, phase, ...children };
+
+      if (title) {
+        doc.title = title;
+      }
+
+      if (player !== undefined) {
+        doc.player = player;
+      }
+
+      return doc;
+    }
+
     case 'screenshot':
       return {
         kind: 'screenshot',
@@ -208,6 +215,25 @@ function copyDocEntry(entry: DocEntry): ReportDocEntry {
         phase: entry.phase,
         ...children,
       };
+    case 'statechart': {
+      const { kind, machine, title, walkthrough, player, phase } = entry;
+      const doc: ReportDocEntry = { kind, machine, phase, ...children };
+
+      if (title !== undefined) {
+        doc.title = title;
+      }
+
+      if (walkthrough !== undefined) {
+        doc.walkthrough = walkthrough;
+      }
+
+      if (player !== undefined) {
+        doc.player = player;
+      }
+
+      return doc;
+    }
+
     case 'custom':
       return {
         kind: 'custom',

@@ -38,7 +38,8 @@ story.then("the user should see the dashboard")
 - `table(label, columns, rows, children: nil)`
 - `link(label, url, children: nil)`
 - `section(title, markdown, children: nil)`
-- `mermaid(code, title: nil, children: nil)`
+- `mermaid(code, title: nil, player: nil, children: nil)`
+- `statechart(machine, title: nil, walkthrough: nil, player: nil, children: nil)`
 - `screenshot(path, alt: nil, children: nil)`
 - `custom(type, data, children: nil)`
 

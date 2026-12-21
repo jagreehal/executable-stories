@@ -65,6 +65,7 @@ export * from "./report-assets.js";
 
 // Pure doc/render helpers
 export * from "./utils/scenario-markdown.js";
+export * from "./utils/statechart.js";
 export * from "./utils/doc-builders.js";
 export * from "./utils/source-file.js";
 export * from "./utils/duration.js";

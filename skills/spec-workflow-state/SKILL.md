@@ -220,12 +220,12 @@ Symptom: State transition logic tangled with business rule logic. Fix: Specify t
 
 ## Quick reference
 
-| Principle               | Rule                                                       |
-| ----------------------- | ---------------------------------------------------------- |
-| Happy path first        | Map the simplest success path before exploring branches    |
-| One branch per scenario | Each alternate path gets its own `it()`                    |
-| Allowed and forbidden   | Specify both what can happen and what must not             |
-| Every step has an owner | State transitions need an actor and a trigger              |
-| Timeouts are scenarios  | Every async step needs a timeout specification             |
-| Interruptions are real  | Ask "what if this fails/stalls/duplicates?" for every step |
-| Diagram the machine     | Use `story.mermaid()` to make the state model visible      |
+| Principle               | Rule                                                                                                          |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Happy path first        | Map the simplest success path before exploring branches                                                       |
+| One branch per scenario | Each alternate path gets its own `it()`                                                                       |
+| Allowed and forbidden   | Specify both what can happen and what must not                                                                |
+| Every step has an owner | State transitions need an actor and a trigger                                                                 |
+| Timeouts are scenarios  | Every async step needs a timeout specification                                                                |
+| Interruptions are real  | Ask "what if this fails/stalls/duplicates?" for every step                                                    |
+| Diagram the machine     | Use `story.statechart()` for an XState machine, else `story.mermaid()`; add `player: true` to step through it |

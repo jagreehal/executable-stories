@@ -126,6 +126,29 @@ class DocEntry {
                 if (!children.isNullOrEmpty()) set("children", children)
             }
 
+        /**
+         * An XState machine (its JSON definition) the report draws as a statechart
+         * the reader can step through.
+         */
+        @JvmStatic
+        @JvmOverloads
+        fun statechart(
+            machine: Any,
+            title: String? = null,
+            walkthrough: List<StatechartStep>? = null,
+            player: Any? = null,
+            children: List<DocEntry>? = null,
+        ): DocEntry =
+            DocEntry().apply {
+                set("kind", "statechart")
+                set("machine", machine)
+                if (title != null) set("title", title)
+                if (!walkthrough.isNullOrEmpty()) set("walkthrough", walkthrough.map { it.toJson() })
+                if (player != null) set("player", player)
+                set("phase", "runtime")
+                if (!children.isNullOrEmpty()) set("children", children)
+            }
+
         @JvmStatic
         @JvmOverloads
         fun table(
@@ -179,11 +202,13 @@ class DocEntry {
             code: String,
             title: String? = null,
             children: List<DocEntry>? = null,
+            player: Any? = null,
         ): DocEntry =
             DocEntry().apply {
                 set("kind", "mermaid")
                 set("code", code)
                 if (title != null) set("title", title)
+                if (player != null) set("player", player)
                 set("phase", "runtime")
                 if (!children.isNullOrEmpty()) set("children", children)
             }

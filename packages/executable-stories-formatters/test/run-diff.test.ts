@@ -292,6 +292,63 @@ describe("run diff", () => {
     expect(html).toContain("an updated step");
   });
 
+  it.each([
+    ["Markdown", RunDiffMarkdownFormatter],
+    ["HTML", RunDiffHtmlFormatter],
+  ] as const)(
+    "%s shows both versions of a changed statechart walkthrough",
+    (_format, Formatter) => {
+      const testCase = stubs.testCaseResult({ id: "statechart-walkthrough" });
+      const story = stubs.storyMeta({ scenario: "Submit an order" });
+      const baseline = stubs.testRunResult();
+
+      const run = (note: string) => ({
+        ...baseline,
+        testCases: [{
+          ...testCase,
+          story: {
+            ...story,
+            docs: [{
+              kind: "statechart" as const,
+              machine: { id: "checkout", initial: "cart", states: { cart: {} } },
+              walkthrough: [{ event: "SUBMIT", note }],
+              phase: "runtime" as const,
+            }],
+          },
+        }],
+      });
+
+      const diff = diffRuns(run("The order is submitted"), run("The order is queued"));
+      const output = new Formatter({ title: "Review Diff" }).format(diff);
+
+      expect(output).toContain("The order is submitted");
+      expect(output).toContain("The order is queued");
+    },
+  );
+
+  it("shows that only a diagram's player changed", () => {
+    const testCase = stubs.testCaseResult({ id: "mermaid-player" });
+    const baseline = stubs.testRunResult();
+
+    const run = (player: boolean) => ({
+      ...baseline,
+      testCases: [
+        {
+          ...testCase,
+          story: {
+            ...stubs.storyMeta({ scenario: "Flow" }),
+            docs: [{ kind: "mermaid" as const, code: "graph LR", player, phase: "runtime" as const }],
+          },
+        },
+      ],
+    });
+
+    const output = new RunDiffMarkdownFormatter({ title: "Review Diff" }).format(diffRuns(run(false), run(true)));
+
+    expect(output).toContain("(player: false)");
+    expect(output).toContain("(player: true)");
+  });
+
   it("includes step-level doc changes in compare reports", () => {
     const baseline = stubs.testRunResult({
       startedAtMs: 1000,

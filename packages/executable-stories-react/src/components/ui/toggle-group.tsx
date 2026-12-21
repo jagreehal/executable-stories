@@ -20,6 +20,7 @@ const toggleItemVariants = cva(
       size: {
         default: "h-9 px-3 text-sm",
         sm: "h-8 px-2.5 text-[0.82rem]",
+        icon: "h-8 px-2",
       },
     },
     defaultVariants: { size: "default" },

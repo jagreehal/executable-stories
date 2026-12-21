@@ -30,7 +30,7 @@ const ResponseSchema = z
     delay: z.union([z.number().nonnegative(), z.literal('infinite')]).optional(),
   })
   .refine((r) => r.body === undefined || r.text === undefined, {
-    message: 'Provide "body" (JSON) or "text", not both',
+    error: 'Provide "body" (JSON) or "text", not both',
   });
 
 const NetworkEntrySchema = z
@@ -47,7 +47,7 @@ const NetworkEntrySchema = z
     remove: z.literal(true).optional(),
   })
   .refine((e) => [e.response, e.sequence, e.remove].filter(Boolean).length === 1, {
-    message: 'Provide exactly one of "response", "sequence" or "remove"',
+    error: 'Provide exactly one of "response", "sequence" or "remove"',
   });
 
 export const ScenarioSchema = z.object({

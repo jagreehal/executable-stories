@@ -154,7 +154,7 @@ function ThemeSegment({
 }) {
   return (
     <ToggleGroup
-      size="sm"
+      size="icon"
       value={[pref]}
       onValueChange={(v) => {
         const next = v[0] as ThemePref | undefined;
@@ -171,7 +171,6 @@ function ThemeSegment({
           value={value}
           aria-label={label}
           title={label}
-          className="px-2"
         >
           <Icon />
         </ToggleGroupItem>
@@ -495,7 +494,8 @@ function ReportInteractiveView({
                   <div
                     data-es-navbar
                     className={cn(
-                      'flex flex-wrap items-center gap-4',
+                      // mb-1: room for the search count, which hangs below the search box.
+                      'mb-1 flex flex-wrap items-center gap-4',
                       hideHeader ? 'justify-end' : 'justify-between',
                     )}
                   >
@@ -520,15 +520,22 @@ function ReportInteractiveView({
                     </div>
                   </div>
                   {hideHeader ? null : (
-                    <>
-                      {/* Whole-run numbers, like the status chips and failure banner. */}
-                      <ReportSummaryView
-                        summary={report.summary}
-                        ariaLabel="Run summary"
-                      />
-                      <ReportMeta />
-                    </>
+                    // Whole-run numbers, like the status chips and failure banner.
+                    <ReportSummaryView
+                      summary={report.summary}
+                      ariaLabel="Run summary"
+                    />
                   )}
+                  {/* Which run this is, then how old it is. Opening the details
+                      takes the full row and moves the age below. */}
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-3 empty:hidden">
+                    {hideHeader ? null : <ReportMeta />}
+                    <ReportFreshness
+                      lastRunMs={reportLastRunMs(report)}
+                      ciUrl={report.ci?.url}
+                      staleAfterDays={staleAfterDays}
+                    />
+                  </div>
                   {/* Opt-in (`architecture`), and outside `hideHeader`
                       deliberately: that flag drops the duplicate title block
                       for a page that renders its own <h1> (the Astro/Starlight
@@ -537,11 +544,6 @@ function ReportInteractiveView({
                       a search narrows which scenarios you read, not which
                       components the run exercised. */}
                   {architecture ? <ReportSpanGraph /> : null}
-                  <ReportFreshness
-                    lastRunMs={reportLastRunMs(report)}
-                    ciUrl={report.ci?.url}
-                    staleAfterDays={staleAfterDays}
-                  />
                   <ReportLastRunDelta
                     history={scenarioHistory}
                     report={report}
@@ -551,7 +553,7 @@ function ReportInteractiveView({
                   {/* An empty run has nothing to filter, expand or document. */}
                   {totalScenarios > 0 ? (
                     <>
-                      {/* Filters first (what's shown: status, then tags)… */}
+                      {/* What's shown (status, tags) on the left, how it's shown on the right. */}
                       <ReportFilters
                         statuses={statusOptions}
                         status={statusFilter}
@@ -559,44 +561,44 @@ function ReportInteractiveView({
                         tags={tagOptions}
                         activeTags={activeTags}
                         onToggleTag={toggleTag}
+                        // Switches, not checkboxes: these are immediate on/off view
+                        // modes, which is what a switch signals. "Show only failures"
+                        // is the Failed status filter's job, not a view mode.
+                        controls={
+                          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+                            {/* Narrow-screen scenario nav (the sidebar is lg-only). */}
+                            {showToc ? <ReportTocDrawer /> : null}
+                            <div className="flex items-center gap-2">
+                              <Switch
+                                id={expandId}
+                                checked={expandedAll}
+                                onCheckedChange={setExpanded}
+                              />
+                              <label
+                                htmlFor={expandId}
+                                className="cursor-pointer text-sm text-muted-foreground select-none"
+                              >
+                                Expand all
+                              </label>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <Switch
+                                id={docsId}
+                                checked={detail === 'full'}
+                                onCheckedChange={(checked) =>
+                                  setDetail(checked ? 'full' : 'minimal')
+                                }
+                              />
+                              <label
+                                htmlFor={docsId}
+                                className="cursor-pointer text-sm text-muted-foreground select-none"
+                              >
+                                Show documentation
+                              </label>
+                            </div>
+                          </div>
+                        }
                       />
-                      {/* …then the view controls (how it's shown), separated by a hairline
-                so "filter the data" and "change the view" read as distinct.
-                Switches, not checkboxes: these are immediate on/off view modes,
-                which is what a switch signals. "Show only failures" is the
-                Failed status filter's job, not a view mode. */}
-                      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-border/60 pt-3">
-                        {/* Narrow-screen scenario nav (the sidebar is lg-only). */}
-                        {showToc ? <ReportTocDrawer /> : null}
-                        <div className="flex items-center gap-2">
-                          <Switch
-                            id={expandId}
-                            checked={expandedAll}
-                            onCheckedChange={setExpanded}
-                          />
-                          <label
-                            htmlFor={expandId}
-                            className="cursor-pointer text-sm text-muted-foreground select-none"
-                          >
-                            Expand all
-                          </label>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <Switch
-                            id={docsId}
-                            checked={detail === 'full'}
-                            onCheckedChange={(checked) =>
-                              setDetail(checked ? 'full' : 'minimal')
-                            }
-                          />
-                          <label
-                            htmlFor={docsId}
-                            className="cursor-pointer text-sm text-muted-foreground select-none"
-                          >
-                            Show documentation
-                          </label>
-                        </div>
-                      </div>
                     </>
                   ) : null}
                 </header>

@@ -573,6 +573,15 @@ export class CucumberJsonFormatter {
           },
         };
 
+      case "statechart":
+        return {
+          doc_string: {
+            content: JSON.stringify({ statechart: doc.title ?? "Statechart", machine: doc.machine, walkthrough: doc.walkthrough }, null, 2),
+            content_type: "application/json",
+            line: 0,
+          },
+        };
+
       case "html":
         // Inline html content is handled as a text/html embedding; url/path
         // degrade to a markdown link argument so the reference survives.

@@ -56,6 +56,11 @@ impl StepDoc {
     pub fn mermaid(code: &str, title: Option<&str>) -> Self {
         StepDoc(DocEntry::mermaid(code, title))
     }
+    /// A Mermaid diagram with a play bar. `player` is `true`, or an object of options.
+    #[must_use]
+    pub fn mermaid_with_player(code: &str, title: Option<&str>, player: serde_json::Value) -> Self {
+        StepDoc(DocEntry::mermaid_with_player(code, title, player))
+    }
     /// A screenshot reference, with optional alt text.
     #[must_use]
     pub fn screenshot(path: &str, alt: Option<&str>) -> Self {
@@ -78,6 +83,25 @@ impl StepDoc {
     #[must_use]
     pub fn state(label: Option<&str>, value: serde_json::Value) -> Self {
         StepDoc(DocEntry::state(label, value))
+    }
+    /// An `XState` machine drawn as a statechart, with walkthrough steps of (event, note).
+    #[must_use]
+    pub fn statechart(
+        machine: serde_json::Value,
+        title: Option<&str>,
+        walkthrough: &[(&str, &str)],
+    ) -> Self {
+        StepDoc(DocEntry::statechart(machine, title, walkthrough))
+    }
+    /// A live statechart. `player` is `true`, or an object of options.
+    #[must_use]
+    pub fn statechart_with_player(
+        machine: serde_json::Value,
+        title: Option<&str>,
+        walkthrough: &[(&str, &str)],
+        player: serde_json::Value,
+    ) -> Self {
+        StepDoc(DocEntry::statechart_with_player(machine, title, walkthrough, player))
     }
     /// A custom entry with its own type name and data.
     #[must_use]
@@ -553,6 +577,16 @@ impl Story {
         self.attach_doc(DocEntry::mermaid(code, title))
     }
 
+    /// Attach a mermaid diagram with a play bar. `player` is `true`, or an object of options.
+    pub fn mermaid_with_player(
+        &mut self,
+        code: &str,
+        title: Option<&str>,
+        player: serde_json::Value,
+    ) -> &mut Self {
+        self.attach_doc(DocEntry::mermaid_with_player(code, title, player))
+    }
+
     /// Attach a screenshot reference to the current step or story.
     pub fn screenshot(&mut self, path: &str, alt: Option<&str>) -> &mut Self {
         self.attach_doc(DocEntry::screenshot(path, alt))
@@ -572,6 +606,27 @@ impl Story {
     /// report renderer. Pass `None` for an anonymous state lane (label omitted).
     pub fn state(&mut self, label: Option<&str>, value: serde_json::Value) -> &mut Self {
         self.attach_doc(DocEntry::state(label, value))
+    }
+
+    /// Attach an `XState` machine, drawn as a statechart, to the current step or story.
+    pub fn statechart(
+        &mut self,
+        machine: serde_json::Value,
+        title: Option<&str>,
+        walkthrough: &[(&str, &str)],
+    ) -> &mut Self {
+        self.attach_doc(DocEntry::statechart(machine, title, walkthrough))
+    }
+
+    /// Attach a statechart that is live in the report. `player` is `true`, or an object of options.
+    pub fn statechart_with_player(
+        &mut self,
+        machine: serde_json::Value,
+        title: Option<&str>,
+        walkthrough: &[(&str, &str)],
+        player: serde_json::Value,
+    ) -> &mut Self {
+        self.attach_doc(DocEntry::statechart_with_player(machine, title, walkthrough, player))
     }
 
     /// Attach a custom doc entry to the current step or story.

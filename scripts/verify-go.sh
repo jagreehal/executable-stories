@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Verify executable-stories-go example app: run go test, assert raw-run.json.
-# Run from repo root when Go 1.22+ is available.
+# Run from repo root when Go 1.26+ is available.
 
 set -e
 

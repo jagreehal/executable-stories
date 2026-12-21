@@ -15,6 +15,7 @@
  * doc entry.
  */
 import { diffStateValues, summarizeStateChanges } from "../state-diff.js";
+import { statechartMarkdown } from "./statechart.js";
 import type { ReportDocEntry, ReportScenario, ReportStep } from "../types/story-report.js";
 
 export interface ScenarioMarkdownOptions {
@@ -123,6 +124,9 @@ export function docEntryToMarkdown(entry: ReportDocEntry, stateLanes?: Map<strin
       break;
     }
 
+    case "statechart":
+      lines.push(...statechartMarkdown(entry));
+      break;
     case "custom":
       lines.push(`**${entry.type}**`, "", "```json", stringify(entry.data), "```");
       break;

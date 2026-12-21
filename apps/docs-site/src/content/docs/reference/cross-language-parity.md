@@ -10,7 +10,7 @@ Go, Ruby, Rust, Python, JVM, and .NET adapters must reach parity with the JavaSc
 | Dimension | Required outcome | JS/TS baseline | Non-JS status |
 | --- | --- | --- | --- |
 | **Behavior semantics** | Given/When/Then/And/But keywords, auto-And for repeated keywords, explicit `but()` | Vitest/Jest/Playwright/Cypress adapters | Implemented; verified via RawRun fixtures and `pnpm run verify:*` |
-| **Doc model** | Same doc entry kinds and schema meaning (`json`, `state`, `table`, `code`, `section`, `link`, `mermaid`, `screenshot`, `html`, `custom`, `note`, `tag`, …) | Full surface in JS adapters | Implemented where host allows; gaps must be documented |
+| **Doc model** | Same doc entry kinds and schema meaning (`json`, `state`, `table`, `code`, `section`, `link`, `mermaid`, `statechart`, `screenshot`, `html`, `custom`, `note`, `tag`, …) | Full surface in JS adapters | Implemented where host allows; gaps must be documented |
 | **Feature declaration** | A file can declare what its scenarios are for: title, kind (`feature` / `ability` / `business-need`), narrative, glossary | `story.feature({ ... })` at module scope | Implemented in all six; the JVM and .NET key on the declaring class, since neither reports a source path |
 | **Planned scenarios** | A scenario that is specified but not built yet reaches the report as status `todo` | `it.todo` (Vitest, Jest), `test.fixme` (Playwright), bodyless `it` (Cypress) | Explicit call: `Planned` / `planned`, since `skip` / `@Disabled` / `#[ignore]` mean "do not run this now" |
 | **Artifact outputs** | RawRun JSON → StoryReport v1 via formatters CLI | Reporter `rawRunPath` + formatters | RawRun default `.executable-stories/raw-run.json`; format with `executable-stories format` |

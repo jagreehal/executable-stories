@@ -32,4 +32,4 @@ The HTML report renders rich content from CDN libraries, loaded only when a repo
 | Flag | Effect |
 |------|--------|
 | `--html-no-syntax-highlighting` | Disable highlight.js code highlighting |
-| `--html-no-mermaid` | Disable live Mermaid diagram rendering |
+| `--html-no-mermaid` | Show the source of Mermaid diagrams and statecharts |

@@ -24,6 +24,7 @@ export default defineConfig({
       name: 'stories',
       specifier: import.meta.resolve('./scripts/oxlint-plugin.mjs'),
     },
+    '@shadcn/lint',
   ],
   plugins: [...autoAntiSlop.plugins, 'react'],
   rules: {
@@ -71,7 +72,46 @@ export default defineConfig({
       rules: {
         'react/rules-of-hooks': 'error',
         'react/exhaustive-deps': 'warn',
+        // Restyling goes in a variant of the component, not on one use of it.
+        'shadcn/no-restyle': [
+          'error',
+          {
+            allow: ['layout'],
+            contracts: [
+              { pattern: '^Card(Header|Content)?$', allow: ['layout', 'spacing'] },
+              // Room for an icon inside the field.
+              { pattern: '^Input$', allow: ['layout', 'pl', 'pr'] },
+              // Unstyled on purpose, so each trigger brings its own look.
+              {
+                pattern: '^DropdownMenuTrigger$',
+                allow: ['layout', 'color', 'typography', 'spacing', 'shape', 'effects', 'motion'],
+              },
+            ],
+          },
+        ],
+        'shadcn/no-raw-colors': 'error',
+        'shadcn/require-static-classes': 'error',
+        'shadcn/no-unknown-classes': [
+          'error',
+          {
+            // Hooks for scripts, tests and other stylesheets; they carry no CSS of their own.
+            allow: [
+              'es-failure-banner-text',
+              'es-report-share',
+              'es-run-details',
+              'es-shortcuts-help',
+              'es-span-graph',
+              'language-json',
+              'toc-drawer-story',
+            ],
+          },
+        ],
       },
+    },
+    {
+      // The components themselves own their look.
+      files: ['packages/executable-stories-react/src/components/ui/**'],
+      rules: { 'shadcn/no-restyle': 'off' },
     },
   ],
 });

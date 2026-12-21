@@ -135,6 +135,11 @@ function docEntryToPickleDocString(doc: DocEntry): PickleDocString | undefined {
         mediaType: "application/json",
         content: JSON.stringify({ state: doc.label ?? "State", value: doc.value ?? null }, null, 2),
       };
+    case "statechart":
+      return {
+        mediaType: "application/json",
+        content: JSON.stringify({ statechart: doc.title ?? "Statechart", machine: doc.machine, walkthrough: doc.walkthrough }, null, 2),
+      };
     case "tag":
       return { mediaType: "text/plain", content: doc.names.map((n) => `@${n}`).join(" ") };
     // See build-gherkin-document.ts: these carry no textual body.

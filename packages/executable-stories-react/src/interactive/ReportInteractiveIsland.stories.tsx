@@ -63,11 +63,19 @@ export const Embedded: Story = {
     syntaxHighlighting: false,
     mermaid: false,
   },
-  play: async ({ canvasElement }) => {
+  play: async ({ canvasElement, userEvent }) => {
     const canvas = within(canvasElement);
     // Search stays (in-page filtering), but the TOC sidebar must be gone.
-    await expect(canvas.getByRole("searchbox", { name: "Search" })).toBeVisible();
+    const search = canvas.getByRole("searchbox", { name: "Search" });
+    await expect(search).toBeVisible();
     expect(canvas.queryByRole("navigation", { name: "Table of contents" })).toBeNull();
+
+    await userEvent.type(search, "loyalty");
+    const count = await canvas.findByText(/\d+ of \d+ scenarios/);
+    const freshness = canvas.getByLabelText("Report freshness");
+    await expect(count.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      freshness.getBoundingClientRect().top,
+    );
   },
 };
 

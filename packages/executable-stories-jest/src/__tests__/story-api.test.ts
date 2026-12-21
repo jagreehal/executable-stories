@@ -9,6 +9,9 @@ import { describe, it, expect, beforeAll, afterEach, jest } from "@jest/globals"
 import * as executableStories from "../index";
 import { story, _internal } from "../story-api";
 
+/** The code under test in these checks. */
+const sum = (a: number, b: number): number => a + b;
+
 const testOutputDir = path.join(
   tmpdir(),
   `jest-executable-stories-test-${Date.now()}`
@@ -270,6 +273,16 @@ describe("story API", () => {
       const s = getLastScenario();
       expect(s!.docs).toContainEqual(
         expect.objectContaining({ kind: "section", title: "Details", markdown: "Some **markdown**." })
+      );
+    });
+
+    it("statechart adds story-level doc", () => {
+      story.init();
+      story.statechart({ machine: { id: "order" }, title: "Order", walkthrough: [{ event: "SUBMIT" }], player: true });
+      _internal.flushStories();
+
+      expect(getLastScenario()!.docs).toContainEqual(
+        { kind: "statechart", machine: { id: "order" }, title: "Order", walkthrough: [{ event: "SUBMIT" }], player: true, phase: "runtime" }
       );
     });
 
@@ -600,7 +613,7 @@ describe("story API", () => {
   describe("story.expect() - Then wrapper", () => {
     it("wraps assertion as a Then step with wrapped: true", () => {
       story.init();
-      story.expect("result is correct", () => { expect(8).toBe(8); });
+      story.expect("result is correct", () => { expect(sum(5, 3)).toBe(8); });
       _internal.flushStories();
 
       const s = getLastScenario();
@@ -621,7 +634,7 @@ describe("story API", () => {
 
     it("records durationMs", () => {
       story.init();
-      story.expect("fast check", () => { expect(true).toBe(true); });
+      story.expect("fast check", () => { expect(sum(1, 1)).toBe(2); });
       _internal.flushStories();
 
       const s = getLastScenario();
@@ -664,7 +677,7 @@ describe("story API", () => {
       story.init();
 
       const result = story.then("check passes", () => {
-        expect(true).toBe(true);
+        expect(sum(1, 1)).toBe(2);
       });
 
       _internal.flushStories();

@@ -8,7 +8,8 @@ export type MermaidApi = typeof import("mermaid").default;
 
 export type MermaidLoader = () => Promise<MermaidApi>;
 
-function prefersDark(el: HTMLElement | null): boolean {
+/** Whether `el` sits in a dark report: the nearest `data-theme`, else the reader's system setting. */
+export function prefersDark(el: HTMLElement | null): boolean {
   const themed = el?.closest<HTMLElement>("[data-theme]");
 
   if (themed?.dataset.theme === "dark") {

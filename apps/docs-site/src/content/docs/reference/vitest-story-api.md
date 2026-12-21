@@ -87,7 +87,7 @@ story.then('the user is logged in', {
 });
 ```
 
-Supported keys: `note`, `tag`, `kv`, `code`, `json`, `state`, `table`, `link`, `section`, `mermaid`, `screenshot`, `video`, `html`, `custom`. Same shapes as the standalone doc methods below.
+Supported keys: `note`, `tag`, `kv`, `code`, `json`, `state`, `table`, `link`, `section`, `mermaid`, `statechart`, `screenshot`, `video`, `html`, `custom`. Same shapes as the standalone doc methods below.
 
 ## AAA and other aliases
 
@@ -101,24 +101,25 @@ Supported keys: `note`, `tag`, `kv`, `code`, `json`, `state`, `table`, `link`, `
 
 Attach rich documentation to the **current step** (or story-level if called before any step). All take an options object except `note` and `tag`.
 
-| Method                      | Description                                       | Example                                                                     |
-| --------------------------- | ------------------------------------------------- | --------------------------------------------------------------------------- |
-| `story.note(text)`          | Free-text note.                                   | `story.note("But guest checkout is enabled");`                              |
-| `story.tag(name \| names)`  | Tag(s).                                           | `story.tag(["wip"]);`                                                       |
-| `story.kv(options)`         | Key-value.                                        | `story.kv({ label: "Version", value: "1.0" });`                             |
-| `story.code(options)`       | Code block.                                       | `story.code({ label: "Invoice", content: "<xml>...</xml>", lang: "xml" });` |
-| `story.json(options)`       | JSON block.                                       | `story.json({ label: "Payload", value: { id: 1 } });`                       |
-| `story.state(options)`      | State snapshot (label optional). Same-label snapshots render as diffs; multiple labels as side-by-side lanes. | `story.state({ label: "Basket", value: { total: 45 } });`                   |
-| `story.table(options)`      | Markdown table.                                   | `story.table({ label: "Users", columns: ["email"], rows: [["a@x.com"]] });` |
-| `story.link(options)`       | Link.                                             | `story.link({ label: "Spec", url: "https://..." });`                        |
-| `story.section(options)`    | Section with markdown.                            | `story.section({ title: "Notes", markdown: "**Bold**" });`                  |
-| `story.mermaid(options)`    | Mermaid diagram.                                  | `story.mermaid({ code: "graph LR; A-->B" });`                               |
-| `story.screenshot(options)` | Screenshot reference.                             | `story.screenshot({ path: "screen.png" });`                                 |
-| `story.video(options)`      | Video reference.                                  | `story.video({ path: "run.webm", caption: "Full run" });`                   |
-| `story.html(options)`       | Embed self-contained HTML in a sandboxed iframe (one of `path` / `url` / `content`). | `story.html({ content: chartHtml, title: "Chart" });`           |
-| `story.custom(options)`     | Custom entry (use `customRenderers` in reporter). | `story.custom({ type: "myType", data });`                                   |
-| `story.attach(options)`     | File or inline attachment (`path` or `body`). The HTML report previews `text/plain`, `text/markdown` and `text/html` inline. | `story.attach({ name: "notes.md", mediaType: "text/markdown", body: "## Notes", encoding: "IDENTITY" });` |
-| `story.attachSpans(spans, ids?)` | OTel spans for the trace waterfall and `--format span-graph`. Collected for you when Vitest's OpenTelemetry support is on. See [Vitest config](/reference/vitest-config#opentelemetry-spans). | `story.attachSpans(finishedSpans);` |
+| Method                           | Description                                                                                                                                                                                   | Example                                                                                                   |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `story.note(text)`               | Free-text note.                                                                                                                                                                               | `story.note("But guest checkout is enabled");`                                                            |
+| `story.tag(name \| names)`       | Tag(s).                                                                                                                                                                                       | `story.tag(["wip"]);`                                                                                     |
+| `story.kv(options)`              | Key-value.                                                                                                                                                                                    | `story.kv({ label: "Version", value: "1.0" });`                                                           |
+| `story.code(options)`            | Code block.                                                                                                                                                                                   | `story.code({ label: "Invoice", content: "<xml>...</xml>", lang: "xml" });`                               |
+| `story.json(options)`            | JSON block.                                                                                                                                                                                   | `story.json({ label: "Payload", value: { id: 1 } });`                                                     |
+| `story.state(options)`           | State snapshot (label optional). Same-label snapshots render as diffs; multiple labels as side-by-side lanes.                                                                                 | `story.state({ label: "Basket", value: { total: 45 } });`                                                 |
+| `story.table(options)`           | Markdown table.                                                                                                                                                                               | `story.table({ label: "Users", columns: ["email"], rows: [["a@x.com"]] });`                               |
+| `story.link(options)`            | Link.                                                                                                                                                                                         | `story.link({ label: "Spec", url: "https://..." });`                                                      |
+| `story.section(options)`         | Section with markdown.                                                                                                                                                                        | `story.section({ title: "Notes", markdown: "**Bold**" });`                                                |
+| `story.mermaid(options)`         | Mermaid diagram. `player` adds a play bar.                                                                                                                                                    | `story.mermaid({ code: "graph LR; A-->B" });`                                                             |
+| `story.statechart(options)`      | XState machine, drawn as a statechart.                                                                                                                                                        | `story.statechart({ machine, title: "Order" });`                                                          |
+| `story.screenshot(options)`      | Screenshot reference.                                                                                                                                                                         | `story.screenshot({ path: "screen.png" });`                                                               |
+| `story.video(options)`           | Video reference.                                                                                                                                                                              | `story.video({ path: "run.webm", caption: "Full run" });`                                                 |
+| `story.html(options)`            | Embed self-contained HTML in a sandboxed iframe (one of `path` / `url` / `content`).                                                                                                          | `story.html({ content: chartHtml, title: "Chart" });`                                                     |
+| `story.custom(options)`          | Custom entry (use `customRenderers` in reporter).                                                                                                                                             | `story.custom({ type: "myType", data });`                                                                 |
+| `story.attach(options)`          | File or inline attachment (`path` or `body`). The HTML report previews `text/plain`, `text/markdown` and `text/html` inline.                                                                  | `story.attach({ name: "notes.md", mediaType: "text/markdown", body: "## Notes", encoding: "IDENTITY" });` |
+| `story.attachSpans(spans, ids?)` | OTel spans for the trace waterfall and `--format span-graph`. Collected for you when Vitest's OpenTelemetry support is on. See [Vitest config](/reference/vitest-config#opentelemetry-spans). | `story.attachSpans(finishedSpans);`                                                                       |
 
 **Example:**
 
@@ -132,6 +133,126 @@ it('login with credentials', ({ task }) => {
   story.then('the user is logged in');
 });
 ```
+
+## Diagrams and state machines
+
+| The reader needs to...                   | Use                                       |
+| ---------------------------------------- | ----------------------------------------- |
+| see a flow, sequence or other diagram    | `story.mermaid({ code, title? })`         |
+| follow that flow one step at a time      | the same, with `player`                   |
+| see a state machine your code defines    | `story.statechart({ machine, title? })`   |
+| watch events move it from state to state | the same, with a walkthrough and `player` |
+
+Without `player` the report shows the diagram alone, so start there. Add `player` when the order
+of events is the point.
+
+The machine, then the chart alone:
+
+<!-- snippet: statechart-machine -->
+<!-- prettier-ignore-start -->
+```ts
+const orderMachine = {
+  id: 'order',
+  initial: 'cart',
+  states: {
+    cart: { on: { SUBMIT: { target: 'paying' } } },
+    paying: {
+      on: { PAID: { target: 'confirmed' }, DECLINED: { target: 'cart' } },
+    },
+    confirmed: { type: 'final' },
+  },
+};
+```
+<!-- prettier-ignore-end -->
+<!-- endSnippet -->
+
+<!-- snippet: statechart -->
+<!-- prettier-ignore-start -->
+```ts
+story.statechart({ title: 'Order lifecycle', machine: orderMachine });
+```
+<!-- prettier-ignore-end -->
+<!-- endSnippet -->
+
+The same machine, stepped through. Each `note` explains its event:
+
+<!-- snippet: statechart-player -->
+<!-- prettier-ignore-start -->
+```ts
+const walkthrough = [
+  { event: 'SUBMIT', note: 'The shopper checks out.' },
+  { event: 'DECLINED', note: 'The bank refuses, so the cart comes back.' },
+  { event: 'SUBMIT', note: 'They try another card.' },
+  { event: 'PAID', note: 'The order is confirmed.' },
+];
+
+story.statechart({
+  title: 'A declined card, step by step',
+  machine: orderMachine,
+  walkthrough,
+  player: true,
+});
+```
+<!-- prettier-ignore-end -->
+<!-- endSnippet -->
+
+Already using XState? Pass the live machine's `config`:
+
+<!-- snippet: statechart-xstate -->
+<!-- prettier-ignore-start -->
+```ts
+const doorMachine = createMachine({
+  id: 'door',
+  initial: 'closed',
+  states: {
+    closed: { on: { OPEN: 'open', LOCK: 'locked' } },
+    open: { on: { CLOSE: 'closed' } },
+    locked: { on: { UNLOCK: 'closed' } },
+  },
+});
+
+story.statechart({ title: 'Door', machine: doorMachine.config });
+```
+<!-- prettier-ignore-end -->
+<!-- endSnippet -->
+
+A Mermaid diagram with narration:
+
+<!-- snippet: narrated-mermaid -->
+<!-- prettier-ignore-start -->
+```ts
+story.mermaid({
+  title: 'Loading an order',
+  code: `flowchart LR
+    Validate[Validate token] --> Load[Load order] --> Reply[Reply]
+    %% narrate Validate: First we check the caller's token.
+    %% narrate Load: Only then do we read the order.
+    %% narrate Reply: The caller gets the order back.`,
+  player: true,
+});
+```
+<!-- prettier-ignore-end -->
+<!-- endSnippet -->
+
+Change the player with an object: `player: { controls: 'previous next', autoplay: true }`.
+
+**Options for a Mermaid `player`:** `controls` (`playback`, `viewer`, `full`, `none`, or button names such as
+`"previous next"`), `mode` (`sequential` or `interactive`), `narration`, `progress`, `captions`, `chapters`,
+`karaoke`, `minimap`, `autoplay`, `autoCenter`, `speed`, `stepMs`, `step`, `size`, `speak`, `voice`.
+
+**Options for a statechart `player`:** `toolbar` (zoom, pan, reset and full screen), `autoplay`, `speak`,
+`voice`, `rate`.
+
+- The machine is an XState config as plain data: `{ id, initial, states }`, with transitions as
+  `'paying'` or `{ target: 'paying' }`. From a live XState machine pass `machine.config`, not
+  `machine.toJSON()`. A machine holding inline code (`@code`, `@expr`) shows as JSON.
+- `%% narrate <node>: <text>` lines in the Mermaid source caption each step of the player. Without
+  `player`, Mermaid ignores them.
+- The player steps through flowcharts, sequence, state, class, ER, Gantt and journey diagrams. Other
+  kinds show as the plain diagram.
+- A walkthrough sends each event by name. A transition whose guard reads the event's data
+  cannot be stepped through; show that case with `story.state` or a second machine.
+- The drawings load from a CDN. Offline, and in Markdown, readers get the source and the numbered steps.
 
 ## Effect tests
 
@@ -170,13 +291,13 @@ A wrapped step whose body throws gets the ✗. Otherwise the last step before th
 
 ## StoryOptions
 
-| Option   | Type                      | Default | Description                                                     |
-| -------- | ------------------------- | ------- | --------------------------------------------------------------- |
-| `tags`   | `string[]`                | —       | Tags for filtering and categorizing (e.g. `["smoke", "auth"]`). |
-| `ticket` | `string \| string[]`      | —       | Ticket/issue reference(s) for requirements traceability.        |
-| `covers` | `string[]`                | —       | Product-code paths/globs this scenario exercises (e.g. `["src/auth/**"]`). Powers `scenariosCoveringPaths`. |
-| `meta`   | `Record<string, unknown>` | —       | Arbitrary user-defined metadata.                                |
-| `traceUrlTemplate` | `string`         | —       | Trace URL template using `{traceId}`. Also supported via `OTEL_TRACE_URL_TEMPLATE`. |
+| Option             | Type                      | Default | Description                                                                                                 |
+| ------------------ | ------------------------- | ------- | ----------------------------------------------------------------------------------------------------------- |
+| `tags`             | `string[]`                | —       | Tags for filtering and categorizing (e.g. `["smoke", "auth"]`).                                             |
+| `ticket`           | `string \| string[]`      | —       | Ticket/issue reference(s) for requirements traceability.                                                    |
+| `covers`           | `string[]`                | —       | Product-code paths/globs this scenario exercises (e.g. `["src/auth/**"]`). Powers `scenariosCoveringPaths`. |
+| `meta`             | `Record<string, unknown>` | —       | Arbitrary user-defined metadata.                                                                            |
+| `traceUrlTemplate` | `string`                  | —       | Trace URL template using `{traceId}`. Also supported via `OTEL_TRACE_URL_TEMPLATE`.                         |
 
 ## Reporter
 

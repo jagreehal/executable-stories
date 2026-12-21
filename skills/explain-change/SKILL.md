@@ -173,6 +173,8 @@ markup for them:
 | Shape                  | Use                                               |
 | ---------------------- | ------------------------------------------------- |
 | Flow, sequence, state  | `story.mermaid({ code, title })`                   |
+| State machine          | `story.statechart({ machine, title })`             |
+| Either, step by step   | add `player: true`                                 |
 | Files touched          | `story.custom({ type: "file-tree", data })`        |
 | Record / schema shape  | `story.custom({ type: "data-model", data })`       |
 | Annotated code         | `story.code`, or Code Diff evidence for a patch    |

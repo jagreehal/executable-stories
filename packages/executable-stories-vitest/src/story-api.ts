@@ -353,8 +353,14 @@ function convertStoryDocsToEntries(docs: StoryDocs): Array<DocEntry> {
       kind: 'mermaid',
       code: docs.mermaid.code,
       title: docs.mermaid.title,
+      player: docs.mermaid.player,
       phase: 'runtime',
     });
+  }
+
+  // statechart(machine, title?, walkthrough?)
+  if (docs.statechart) {
+    entries.push({ kind: 'statechart', ...docs.statechart, phase: 'runtime' });
   }
 
   // screenshot(path, alt?)
@@ -889,7 +895,11 @@ interface SectionOptions {
 interface MermaidOptions {
   code: string;
   title?: string;
+  player?: NonNullable<StoryDocs['mermaid']>['player'];
 }
+
+/** Options for statechart() - an XState machine readers can step through */
+type StatechartOptions = NonNullable<StoryDocs['statechart']>;
 
 /** Options for screenshot() - screenshot reference */
 interface ScreenshotOptions {
@@ -1092,8 +1102,23 @@ function mermaid(options: MermaidOptions, children?: Array<DocEntry>): DocEntry 
     kind: 'mermaid',
     code: options.code,
     title: options.title,
+    player: options.player,
     phase: 'runtime',
   }, children);
+}
+
+/**
+ * Draw an XState machine as a statechart the reader can step through, in the
+ * current step or story-level.
+ * @example
+ * story.statechart({
+ *   title: 'Order lifecycle',
+ *   machine: { id: 'order', initial: 'cart', states: { cart: { on: { SUBMIT: { target: 'paid' } } }, paid: {} } },
+ *   walkthrough: [{ event: 'SUBMIT', note: 'The shopper checks out' }],
+ * })
+ */
+function statechart(options: StatechartOptions, children?: Array<DocEntry>): DocEntry {
+  return attachDoc({ kind: 'statechart', ...options, phase: 'runtime' }, children);
 }
 
 /**
@@ -1452,6 +1477,7 @@ export const story = {
   link,
   section,
   mermaid,
+  statechart,
   screenshot,
   video,
   html,

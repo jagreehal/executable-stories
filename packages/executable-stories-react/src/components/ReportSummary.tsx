@@ -25,11 +25,10 @@ export interface ReportSummaryViewProps {
 }
 
 /**
- * A single stat card. All cards share the neutral card surface; the status
- * *number* carries the colour (`--es-pass/fail/skip/pend`, mapped to Tailwind
- * in tailwind.css) and a matching leading dot. This drops the earlier pastel
- * fills for the flatter, dashboard-style KPI treatment — a mono micro-label
- * above an oversized tabular number.
+ * The status *number* carries the colour (`--es-pass/fail/skip/pend`, mapped to
+ * Tailwind in tailwind.css) with a matching leading dot. All counts share one
+ * panel: label and number sit side by side where a cell is wide enough, and
+ * stack where it is not.
  */
 const TONE = {
   total: { num: "text-foreground", dot: "bg-muted-foreground/50" },
@@ -54,9 +53,9 @@ export function ReportSummaryView({ summary, className, ariaLabel }: ReportSumma
   return (
     <dl
       className={cn(
-        "grid grid-cols-2 gap-3",
-        // Columns follow the card count so the row is always full — 5 statuses
-        // (pending present) never leave a lone orphan card below a row of four.
+        "@container grid grid-cols-2 overflow-hidden rounded-lg border bg-card",
+        // Columns follow the count so the row is always full: 5 statuses
+        // (pending present) never leave a lone orphan below a row of four.
         cards.length === 5 ? "sm:grid-cols-5" : "sm:grid-cols-4",
         className,
       )}
@@ -69,14 +68,14 @@ export function ReportSummaryView({ summary, className, ariaLabel }: ReportSumma
           <div
             key={c.status}
             data-status={c.status}
-            className="rounded-lg border bg-card px-4 py-3"
+            className="flex flex-col gap-x-3 gap-y-1 px-4 py-2.5 sm:not-first:border-l @4xl:flex-row @4xl:flex-wrap @4xl:items-center"
           >
             <dt className="flex items-center gap-1.5 font-mono text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
               <span className={cn("size-1.5 shrink-0 rounded-full", tone.dot)} aria-hidden="true" />
               {c.label}
             </dt>
             {/* Zero counts stay muted. */}
-            <dd className={cn("mt-2 text-3xl font-semibold leading-none tracking-tight tabular-nums", c.value === 0 ? "text-muted-foreground" : tone.num)}>
+            <dd className={cn("text-2xl font-semibold leading-none tracking-tight tabular-nums", c.value === 0 ? "text-muted-foreground" : tone.num)}>
               {formatCount(c.value)}
             </dd>
           </div>

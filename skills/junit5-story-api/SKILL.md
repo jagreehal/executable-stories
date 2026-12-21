@@ -7,9 +7,9 @@ description: >
 metadata:
   type: core
   library: executable-stories-junit5
-  library_version: "0.1.0"
+  library_version: '0.1.0'
   sources:
-    - "jagreehal/executable-stories:packages/executable-stories-junit5/src/main/kotlin/dev/executablestories/junit5/Story.kt"
+    - 'jagreehal/executable-stories:packages/executable-stories-junit5/src/main/kotlin/dev/executablestories/junit5/Story.kt'
 ---
 
 # executable-stories-junit5 — Story API
@@ -42,7 +42,7 @@ class CartCheckoutTest {
 }
 ```
 
-Note: `when` is a Kotlin keyword, so it must be escaped with backticks: `` Story.`when`("...") ``.
+Note: `when` is a Kotlin keyword, so it must be escaped with backticks: ``Story.`when`("...")``.
 
 Output is automatic via JUnit 5's `TestExecutionListener` SPI — `.executable-stories/raw-run.json` is written after all tests complete, relative to the working directory, which is the project directory under both Gradle and Maven. Override with the `EXECUTABLE_STORIES_OUTPUT` env var. The file is renamed into place, so a watch task reading it mid-run always sees a whole document. The run JSON's first key is a `$schema` pointer, so editors validate it as it is written; the listener also prints a `next:` hint to stderr (silence with `EXECUTABLE_STORIES_QUIET`). Render it with `executable-stories format` (path optional — defaults to `.executable-stories/raw-run.json`) or diagnose it with `executable-stories doctor`.
 
@@ -135,11 +135,55 @@ fun `processes payment`() {
 }
 ```
 
+### Diagrams and state machines (mermaid, statechart, player)
+
+| The reader needs to...                   | Use                                       |
+| ---------------------------------------- | ----------------------------------------- |
+| see a flow, sequence or other diagram    | `Story.mermaid(code, title)`              |
+| follow that flow one step at a time      | the same, with `player`                   |
+| see a state machine your code defines    | `Story.statechart(machine, title)`        |
+| watch events move it from state to state | the same, with a walkthrough and `player` |
+
+Without `player` the report shows the diagram alone, so start there. Add `player` when the order
+of events is the point, and ask the user which controls they want if it is not obvious.
+
+```kotlin
+Story.statechart(machine, "Order lifecycle")
+
+// Live, with a play bar:
+Story.statechart(
+    machine,
+    "A declined card",
+    listOf(StatechartStep("SUBMIT", "The shopper checks out.")),
+    player = true,
+)
+
+Story.mermaid("flowchart LR; A-->B", "Flow", mapOf("controls" to "previous next"))
+```
+
+**Options for a Mermaid `player`:** `controls` (`playback`, `viewer`, `full`, `none`, or button names such as
+`"previous next"`), `mode` (`sequential` or `interactive`), `narration`, `progress`, `captions`, `chapters`,
+`karaoke`, `minimap`, `autoplay`, `autoCenter`, `speed`, `stepMs`, `step`, `size`, `speak`, `voice`.
+
+**Options for a statechart `player`:** `toolbar` (zoom, pan, reset and full screen), `autoplay`, `speak`,
+`voice`, `rate`.
+
+- The machine is an XState config as plain data: `{ id, initial, states }`, with transitions as
+  `'paying'` or `{ target: 'paying' }`. From a live XState machine pass `machine.config`, not
+  `machine.toJSON()`. A machine holding inline code (`@code`, `@expr`) shows as JSON.
+- `%% narrate <node>: <text>` lines in the Mermaid source caption each step of the player. Without
+  `player`, Mermaid ignores them.
+- The player steps through flowcharts, sequence, state, class, ER, Gantt and journey diagrams. Other
+  kinds show as the plain diagram.
+- A walkthrough sends each event by name. A transition whose guard reads the event's data
+  cannot be stepped through; show that case with `story.state` or a second machine.
+- The drawings load from a CDN. Offline, and in Markdown, readers get the source and the numbered steps.
+
 ### State snapshots (state)
 
 `Story.state(value, label = null)` captures what the world looks like at the current step as a JSON-serializable snapshot. Steps carrying state docs (or screenshots) become storyboard frames: a label's first appearance shows the full snapshot, consecutive snapshots with the same label render as a diff (`total: 0 → 45`), and multiple labels appear as side-by-side lanes. Labels are scoped to the scenario: snapshots in different scenarios never diff against each other.
 
-Reach for it wherever you would otherwise *assert* a difference. Run the same operation for two actors or two inputs, snapshot under one label after each, and the report states the delta itself instead of leaving a reader to compare two blocks of JSON.
+Reach for it wherever you would otherwise _assert_ a difference. Run the same operation for two actors or two inputs, snapshot under one label after each, and the report states the delta itself instead of leaving a reader to compare two blocks of JSON.
 
 ```kotlin
 Story.given("an empty basket")

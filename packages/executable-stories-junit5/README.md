@@ -55,7 +55,7 @@ class CalculatorTest {
 - Aliases: `arrange`, `act`, `assertThat`, `setup`, `context`, `execute`, `action`, `verify`
 - Feature declarations: `Story.feature(title, kind, narrative, tags, glossary)` from a `@BeforeAll` says what a class's scenarios are for, ahead of the examples
 - Planned scenarios: `Story.planned("...")` reaches the report as planned, under its own class, without disabling the test
-- Rich docs via `Story.*` and `DocEntry.*`: `note`, `tag`, `kv`, `json`, `state`, `code`, `table`, `link`, `section`, `mermaid`, `screenshot`, `video`, `html`, `custom`
+- Rich docs via `Story.*` and `DocEntry.*`: `note`, `tag`, `kv`, `json`, `state`, `code`, `table`, `link`, `section`, `mermaid`, `statechart`, `screenshot`, `video`, `html`, `custom`
 - State snapshots: `Story.state(value, label?)` records a JSON snapshot of the world at the current step (e.g. `Story.state(mapOf("items" to 2), "Basket")`); consecutive snapshots with the same label are diffed at render time
 - Step timing: `Story.startTimer()` / `Story.endTimer(token)`
 - Trace links: `Story.withTraceUrlTemplate(...)` or `OTEL_TRACE_URL_TEMPLATE`

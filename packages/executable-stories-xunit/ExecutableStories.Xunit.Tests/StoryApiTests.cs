@@ -481,6 +481,30 @@ namespace ExecutableStories.Xunit.Tests
         }
 
         [Fact]
+        public void StatechartAttachesStatechartDocEntry()
+        {
+            Story.Init("Doc test");
+            Story.Given("a step");
+            DocEntry entry = Story.Statechart(new { id = "order" }, "Order", [new StatechartStep("SUBMIT", "check out"), new StatechartStep("PAID")]);
+
+            Assert.Same(entry, Assert.Single(Story.GetContext()!.CurrentStep!.Docs!));
+            Assert.Equal(
+                """{"kind":"statechart","machine":{"id":"order"},"title":"Order","walkthrough":[{"event":"SUBMIT","note":"check out"},{"event":"PAID"}],"phase":"runtime"}""",
+                System.Text.Json.JsonSerializer.Serialize(entry));
+        }
+
+        [Fact]
+        public void PlayerIsLeftOutUnlessAskedFor()
+        {
+            Story.Init("Doc test");
+            Story.Given("a step");
+
+            Assert.Null(Story.Mermaid("graph TD; A-->B;").Get("player"));
+            Assert.Equal(true, Story.Mermaid("graph TD; A-->B;", player: true).Get("player"));
+            Assert.Equal(true, Story.Statechart(new { id = "order" }, player: true).Get("player"));
+        }
+
+        [Fact]
         public void MermaidAttachesMermaidDocEntry()
         {
             Story.Init("Doc test");

@@ -45,13 +45,13 @@
   },
   "devDependencies": {
     "@types/eslint": "^9.6.1",
-    "@types/estree": "^1.0.9",
-    "@types/node": "^26.6.6",
-    "eslint": "^10.13.0",
+    "@types/estree": "^1.0.11",
+    "@types/node": "^26.6.12",
+    "eslint": "^10.17.0",
     "executable-stories-vitest": "workspace:*",
     "tsup": "^9.0.0",
     "typescript": "~6.0.3",
-    "vitest": "^5.0.5"
+    "vitest": "^5.1.2"
   },
   "engines": {
     "node": ">=22"

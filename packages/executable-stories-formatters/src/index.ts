@@ -169,6 +169,7 @@ export type {
   ReportDocSection,
   ReportDocMermaid,
   ReportDocScreenshot,
+  ReportDocStatechart,
   ReportDocCustom,
   ReportStep,
   ReportScenario,

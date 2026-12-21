@@ -73,6 +73,11 @@ const DOC_ENTRIES: Array<{ kind: DocEntry["kind"]; entry: DocEntry; marker: stri
     entry: { kind: "state", phase: "runtime", label: "cart", value: { id: "MARKER-state" } },
   },
   {
+    kind: "statechart",
+    marker: "MARKER-statechart",
+    entry: { kind: "statechart", phase: "runtime", title: "order", machine: { id: "MARKER-statechart" } },
+  },
+  {
     kind: "custom",
     marker: "MARKER-custom",
     entry: { kind: "custom", phase: "runtime", type: "trace", data: { id: "MARKER-custom" } },
@@ -154,6 +159,7 @@ describe("doc kind coverage", () => {
       "video",
       "html",
       "state",
+      "statechart",
       "custom",
     ];
 

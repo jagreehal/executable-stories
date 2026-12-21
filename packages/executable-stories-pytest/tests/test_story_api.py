@@ -195,6 +195,27 @@ class TestDocMethods:
         assert meta["docs"][0]["kind"] == "section"
         assert meta["docs"][0]["markdown"] == "Some **markdown**"
 
+    def test_statechart_doc(self, fresh_story: Story):
+        fresh_story.init("test")
+        fresh_story.given("x")
+        machine = {"id": "order", "initial": "cart", "states": {"cart": {}}}
+        steps = [{"event": "SUBMIT", "note": "check out"}]
+        entry = fresh_story.statechart(machine, title="Order", walkthrough=steps)
+        assert entry == {
+            "kind": "statechart",
+            "machine": machine,
+            "phase": "runtime",
+            "title": "Order",
+            "walkthrough": steps,
+        }
+        assert "walkthrough" not in fresh_story.statechart(machine)
+
+    def test_diagram_player(self, fresh_story: Story):
+        fresh_story.init("test")
+        assert "player" not in fresh_story.mermaid("graph TD; A-->B")
+        assert fresh_story.mermaid("graph TD; A-->B", player={"controls": "full"})["player"] == {"controls": "full"}
+        assert fresh_story.statechart({}, player=True)["player"] is True
+
     def test_mermaid_doc(self, fresh_story: Story):
         fresh_story.init("Test")
         fresh_story.mermaid("graph TD; A-->B", title="Flow")

@@ -60,6 +60,7 @@ import type {
   KvOptions,
   LinkOptions,
   MermaidOptions,
+  StatechartOptions,
   NormalizedTicket,
   ObservePageErrorsOptions,
   ScopedAttachment,
@@ -392,8 +393,13 @@ function convertStoryDocsToEntries(docs: StoryDocs): Array<DocEntry> {
       kind: 'mermaid',
       code: docs.mermaid.code,
       title: docs.mermaid.title,
+      player: docs.mermaid.player,
       phase: 'runtime',
     });
+  }
+
+  if (docs.statechart) {
+    entries.push({ kind: 'statechart', ...docs.statechart, phase: 'runtime' });
   }
 
   if (docs.screenshot) {
@@ -1769,10 +1775,25 @@ export const story = {
         kind: 'mermaid',
         code: options.code,
         title: options.title,
+        player: options.player,
         phase: 'runtime',
       },
       children,
     );
+  },
+
+  /**
+   * Draw an XState machine as a statechart the reader can step through.
+   *
+   * @example
+   * story.statechart({
+   *   title: 'Order lifecycle',
+   *   machine: { id: 'order', initial: 'cart', states: { cart: { on: { SUBMIT: { target: 'paid' } } }, paid: {} } },
+   *   walkthrough: [{ event: 'SUBMIT', note: 'The shopper checks out' }],
+   * })
+   */
+  statechart(options: StatechartOptions, children?: Array<DocEntry>): DocEntry {
+    return attachDoc({ kind: 'statechart', ...options, phase: 'runtime' }, children);
   },
 
   screenshot: screenshotImpl,

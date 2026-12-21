@@ -318,6 +318,39 @@ class StoryApiTest {
     }
 
     @Test
+    fun statechartDocEntry() {
+        Story.init("Statechart doc test")
+        Story.given("some step")
+        Story.statechart(
+            mapOf("id" to "order"),
+            "Order",
+            listOf(StatechartStep("SUBMIT", "check out"), StatechartStep("PAID")),
+        )
+
+        val entry = Story.getContext()!!.steps[0].docs!![0]
+        assertEquals("statechart", entry.kind)
+        assertEquals(mapOf("id" to "order"), entry["machine"])
+        assertEquals("Order", entry["title"])
+        assertEquals(
+            listOf(mapOf("event" to "SUBMIT", "note" to "check out"), mapOf("event" to "PAID")),
+            entry["walkthrough"],
+        )
+    }
+
+    @Test
+    fun diagramPlayer() {
+        Story.init("Diagram player test")
+        Story.given("some step")
+
+        assertNull(Story.mermaid("graph TD; A-->B;")["player"])
+        assertEquals(
+            mapOf("controls" to "full"),
+            Story.mermaid("graph TD; A-->B;", "Flow", mapOf("controls" to "full"))["player"],
+        )
+        assertEquals(true, Story.statechart(mapOf("id" to "order"), player = true)["player"])
+    }
+
+    @Test
     fun mermaidDocEntry() {
         Story.init("Mermaid doc test")
         Story.given("some step")

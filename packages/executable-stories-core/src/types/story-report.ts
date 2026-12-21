@@ -10,7 +10,7 @@
  */
 
 import type { OtelLog, OtelSpan } from './otel.js';
-import type { DocPhase } from './story.js';
+import type { DocPhase, MermaidPlayer, StatechartPlayer, StatechartStep } from './story.js';
 
 export type StoryReportSchemaVersion = `1.${number}`;
 
@@ -78,6 +78,7 @@ export type ReportDocEntry =
   | ReportDocVideo
   | ReportDocHtml
   | ReportDocState
+  | ReportDocStatechart
   | ReportDocCustom;
 
 export interface ReportDocNote {
@@ -140,6 +141,8 @@ export interface ReportDocMermaid {
   kind: 'mermaid';
   code: string;
   title?: string;
+  /** Left out, the diagram alone. `true` or options add a play bar. */
+  player?: boolean | MermaidPlayer;
   phase: DocPhase;
   children?: Array<ReportDocEntry>;
 }
@@ -184,6 +187,19 @@ export interface ReportDocState {
   label?: string;
   /** JSON-serializable snapshot of the state at this step. */
   value: unknown;
+  phase: DocPhase;
+  children?: Array<ReportDocEntry>;
+}
+
+export interface ReportDocStatechart {
+  kind: 'statechart';
+  /** The machine as an XState JSON definition: `{ id, initial, states }`. */
+  machine: unknown;
+  title?: string;
+  /** Events to step through, each with a note. */
+  walkthrough?: Array<StatechartStep>;
+  /** Left out, the chart alone. `true` or options make it live. */
+  player?: boolean | StatechartPlayer;
   phase: DocPhase;
   children?: Array<ReportDocEntry>;
 }

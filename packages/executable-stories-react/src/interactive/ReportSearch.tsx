@@ -73,8 +73,7 @@ export const ReportSearch = forwardRef<HTMLInputElement, ReportSearchProps>(
             autoComplete="off"
             spellCheck={false}
             aria-keyshortcuts="/"
-            // Ellipsis when the placeholder outgrows a phone screen.
-            className={cn("peer pl-8 text-ellipsis", value === "" && "pointer-fine:pr-8")}
+            className={cn("peer pl-8", value === "" && "pointer-fine:pr-8")}
           />
           {/* `/` shortcut hint on devices with a keyboard; hidden on focus. */}
           {value === "" ? (

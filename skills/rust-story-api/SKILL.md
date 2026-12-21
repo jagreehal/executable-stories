@@ -6,10 +6,10 @@ description: >
 metadata:
   type: core
   library: executable-stories-rust
-  library_version: "0.2.0"
+  library_version: '0.2.0'
   sources:
-    - "jagreehal/executable-stories:packages/executable-stories-rust/src/story.rs"
-    - "jagreehal/executable-stories:packages/executable-stories-rust/src/doc_entry.rs"
+    - 'jagreehal/executable-stories:packages/executable-stories-rust/src/story.rs'
+    - 'jagreehal/executable-stories:packages/executable-stories-rust/src/doc_entry.rs'
 ---
 
 # executable-stories-rust — Story API
@@ -126,11 +126,55 @@ fn processes_payment() {
 }
 ```
 
+### Diagrams and state machines (mermaid, statechart, player)
+
+| The reader needs to...                   | Use                                       |
+| ---------------------------------------- | ----------------------------------------- |
+| see a flow, sequence or other diagram    | `story.mermaid(code, title)`              |
+| follow that flow one step at a time      | the same, with `player`                   |
+| see a state machine your code defines    | `story.statechart(machine, title, &[])`   |
+| watch events move it from state to state | the same, with a walkthrough and `player` |
+
+Without `player` the report shows the diagram alone, so start there. Add `player` when the order
+of events is the point, and ask the user which controls they want if it is not obvious.
+
+```rust
+story.statechart(machine.clone(), Some("Order lifecycle"), &[]);
+
+// Live, with a play bar:
+story.statechart_with_player(
+    machine,
+    Some("A declined card"),
+    &[("SUBMIT", "The shopper checks out.")],
+    json!(true),
+);
+
+story.mermaid_with_player("flowchart LR; A-->B", Some("Flow"), json!({"controls": "previous next"}));
+```
+
+**Options for a Mermaid `player`:** `controls` (`playback`, `viewer`, `full`, `none`, or button names such as
+`"previous next"`), `mode` (`sequential` or `interactive`), `narration`, `progress`, `captions`, `chapters`,
+`karaoke`, `minimap`, `autoplay`, `autoCenter`, `speed`, `stepMs`, `step`, `size`, `speak`, `voice`.
+
+**Options for a statechart `player`:** `toolbar` (zoom, pan, reset and full screen), `autoplay`, `speak`,
+`voice`, `rate`.
+
+- The machine is an XState config as plain data: `{ id, initial, states }`, with transitions as
+  `'paying'` or `{ target: 'paying' }`. From a live XState machine pass `machine.config`, not
+  `machine.toJSON()`. A machine holding inline code (`@code`, `@expr`) shows as JSON.
+- `%% narrate <node>: <text>` lines in the Mermaid source caption each step of the player. Without
+  `player`, Mermaid ignores them.
+- The player steps through flowcharts, sequence, state, class, ER, Gantt and journey diagrams. Other
+  kinds show as the plain diagram.
+- A walkthrough sends each event by name. A transition whose guard reads the event's data
+  cannot be stepped through; show that case with `story.state` or a second machine.
+- The drawings load from a CDN. Offline, and in Markdown, readers get the source and the numbered steps.
+
 ### State snapshots (state)
 
 `s.state(label: Option<&str>, value: serde_json::Value)` captures what the world looks like at the current step. Steps carrying state docs (or screenshots) become storyboard frames: a label's first appearance shows the full snapshot, consecutive snapshots with the same label render as a diff (`total: 0 → 45`), and multiple labels appear as side-by-side lanes; `None` gives an anonymous lane. Labels are scoped to the scenario: snapshots in different scenarios never diff against each other.
 
-Reach for it wherever you would otherwise *assert* a difference. Run the same operation for two actors or two inputs, snapshot under one label after each, and the report states the delta itself instead of leaving a reader to compare two blocks of JSON.
+Reach for it wherever you would otherwise _assert_ a difference. Run the same operation for two actors or two inputs, snapshot under one label after each, and the report states the delta itself instead of leaving a reader to compare two blocks of JSON.
 
 ```rust
 s.given("an empty basket");

@@ -1,6 +1,8 @@
+import { assertNever } from "executable-stories-core/utils/assert-never";
 import type { RunDiffResult, ScenarioDiff } from "../types/compare";
 import type { DocEntry, StoryStep } from "executable-stories-core/types/story";
 import { isLocalFsPath, safeImageUrl } from "executable-stories-core";
+import { playerNote, statechartSteps } from "executable-stories-core/utils/statechart";
 import { REPORT_THEME_CSS } from "./report-theme-css";
 import { REPORT_FAVICON_LINK } from "executable-stories-core/utils/report-favicon";
 
@@ -83,7 +85,7 @@ function formatDocEntry(doc: DocEntry): string {
     case "section":
       return `${escapeHtml(doc.title)}: ${escapeHtml(doc.markdown)}`;
     case "mermaid":
-      return `${escapeHtml(doc.title ?? "mermaid diagram")}: <code>${escapeHtml(doc.code)}</code>`;
+      return `${escapeHtml(doc.title ?? "mermaid diagram")}: <code>${escapeHtml(doc.code)}</code>${escapeHtml(playerNote(doc.player))}`;
     case "screenshot":
       return `${doc.alt ? `${escapeHtml(doc.alt)}: ` : ""}${escapeHtml(doc.path)}`;
     case "video":
@@ -92,8 +94,15 @@ function formatDocEntry(doc: DocEntry): string {
       return `${doc.title ? `${escapeHtml(doc.title)}: ` : ""}${escapeHtml(doc.url ?? doc.path ?? "(inline html)")}`;
     case "custom":
       return `${escapeHtml(doc.type)}: ${escapeHtml(JSON.stringify(doc.data))}`;
+    case "statechart":
+      return [
+        `${escapeHtml(doc.title ?? "Statechart")}: <code>${escapeHtml(JSON.stringify(doc.machine))}</code>${escapeHtml(playerNote(doc.player))}`,
+        ...statechartSteps(doc.walkthrough).map((step, i) => `${i + 1}. ${escapeHtml(step)}`),
+      ].join("<br>");
     case "state":
       return `${escapeHtml(doc.label ?? "State")}: <code>${escapeHtml(JSON.stringify(doc.value) ?? "null")}</code>`;
+    default:
+      return assertNever(doc, "run-diff HTML: unhandled doc kind");
   }
 }
 

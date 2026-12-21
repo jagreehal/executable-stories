@@ -16,7 +16,9 @@ class RawRunWriter private constructor() {
             ObjectMapper().apply {
                 registerKotlinModule()
                 enable(SerializationFeature.INDENT_OUTPUT)
-                setSerializationInclusion(JsonInclude.Include.NON_NULL)
+                setDefaultPropertyInclusion(
+                    JsonInclude.Value.construct(JsonInclude.Include.NON_NULL, JsonInclude.Include.USE_DEFAULTS),
+                )
             }
 
         /**

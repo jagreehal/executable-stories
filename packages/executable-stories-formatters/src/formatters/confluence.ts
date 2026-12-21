@@ -8,6 +8,7 @@
  */
 
 import { assertNever } from "executable-stories-core/utils/assert-never";
+import { statechartSteps } from "executable-stories-core/utils/statechart";
 import type { StoryStep, DocEntry } from "executable-stories-core/types/story";
 import type { TestRunResult, TestCaseResult, TestStatus } from "executable-stories-core/types/test-result";
 import { bySourcePosition, earliestSourceLine } from "./source-order";
@@ -502,6 +503,14 @@ export class ConfluenceFormatter {
       case "state":
         content.push(paragraph([text(entry.label ?? "State", strong())]));
         content.push(codeBlock(JSON.stringify(entry.value ?? null, null, 2), "json"));
+        break;
+
+      case "statechart":
+        content.push(
+          paragraph([text(entry.title ?? "Statechart", strong())]),
+          codeBlock(JSON.stringify(entry.machine ?? null, null, 2), "json"),
+          ...statechartSteps(entry.walkthrough).map((step, i) => paragraph([text(`${i + 1}. ${step}`)])),
+        );
         break;
 
       case "custom":

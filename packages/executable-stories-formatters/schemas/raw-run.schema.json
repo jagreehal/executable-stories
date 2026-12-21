@@ -382,6 +382,20 @@
       ],
       "description": "Step execution mode for documentation rendering."
     },
+    "DiagramPlayer": {
+      "description": "Controls for a diagram in the HTML report: true for the defaults, or options by name.",
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "object",
+          "additionalProperties": {
+            "anyOf": [{ "type": "string" }, { "type": "number" }, { "type": "boolean" }]
+          }
+        }
+      ]
+    },
     "DocPhase": {
       "type": "string",
       "enum": [
@@ -639,6 +653,9 @@
             "title": {
               "type": "string"
             },
+            "player": {
+              "$ref": "#/$defs/DiagramPlayer"
+            },
             "phase": {
               "$ref": "#/$defs/DocPhase"
             },
@@ -821,6 +838,58 @@
           "required": [
             "kind",
             "value",
+            "phase"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "XState machine drawn as a statechart a reader can step through.",
+          "properties": {
+            "kind": {
+              "const": "statechart"
+            },
+            "machine": {
+              "type": "object",
+              "description": "The machine as an XState JSON definition: { id, initial, states }."
+            },
+            "title": {
+              "type": "string"
+            },
+            "walkthrough": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "event": {
+                    "type": "string"
+                  },
+                  "note": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "event"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "player": {
+              "$ref": "#/$defs/DiagramPlayer"
+            },
+            "phase": {
+              "$ref": "#/$defs/DocPhase"
+            },
+            "children": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/DocEntry"
+              }
+            }
+          },
+          "required": [
+            "kind",
+            "machine",
             "phase"
           ],
           "additionalProperties": false

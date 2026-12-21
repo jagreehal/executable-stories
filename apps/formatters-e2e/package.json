@@ -12,11 +12,14 @@
     "test:webmcp:native": "playwright test --config playwright-webmcp-native.config.ts"
   },
   "devDependencies": {
-    "@playwright/test": "^1.64.1",
-    "@types/node": "^26.6.6",
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^26.6.12",
+    "autovisualizer": "0.10.0",
     "executable-stories-formatters": "workspace:*",
     "executable-stories-playwright": "workspace:*",
     "executable-stories-react": "workspace:*",
+    "mermaid": "11.17.2",
+    "ondine-player": "0.1.1",
     "typescript": "~6.0.3"
   }
 }

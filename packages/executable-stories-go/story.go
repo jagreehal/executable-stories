@@ -774,21 +774,35 @@ func (s *S) Section(title, markdown string, children ...DocEntry) DocEntry {
 	return entry
 }
 
+// Statechart attaches an XState machine the report draws as a statechart, and returns it.
+// The machine is its JSON definition: id, initial and states.
+func (s *S) Statechart(machine any, opts StatechartOptions, children ...DocEntry) DocEntry {
+	entry := statechartEntry(machine, opts, children...)
+	s.addDoc(entry)
+	return entry
+}
+
 // Mermaid attaches a mermaid doc entry and returns it.
 // The title parameter is optional (first value used if provided).
-// Children can be passed after title.
+// A Player and children can be passed after title.
 func (s *S) Mermaid(code string, titleAndChildren ...any) DocEntry {
 	t := ""
+	var player Player
 	var children []DocEntry
 	for _, v := range titleAndChildren {
 		switch val := v.(type) {
 		case string:
 			t = val
+		case Player:
+			player = val
 		case DocEntry:
 			children = append(children, val)
 		}
 	}
 	entry := mermaidEntry(code, t, children...)
+	if player != nil {
+		entry["player"] = player
+	}
 	s.addDoc(entry)
 	return entry
 }

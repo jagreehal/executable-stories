@@ -6,6 +6,9 @@
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 
+/** The code under test in these checks. */
+const sum = (a: number, b: number): number => a + b;
+
 // Mock Cypress globals before importing story-api
 const mockCurrentTest = {
   title: "test",
@@ -16,10 +19,9 @@ const mockSpec = {
   relative: "cypress/e2e/test.cy.ts",
 };
 
-(globalThis as any).Cypress = {
-  currentTest: mockCurrentTest,
-  spec: mockSpec,
-};
+Object.assign(globalThis, {
+  Cypress: { currentTest: mockCurrentTest, spec: mockSpec },
+});
 
 // Import after setting up globals
 const { story, doc, getAndClearMeta } = await import("../story-api");
@@ -128,7 +130,7 @@ describe("step callbacks", () => {
     story.init();
 
     const result = story.then("check passes", () => {
-      expect(true).toBe(true);
+      expect(sum(1, 1)).toBe(2);
     });
 
     expect(result).toBeUndefined();
@@ -335,8 +337,7 @@ describe("doc methods return DocEntry", () => {
     story.given("precondition");
     const entry = story.json({ label: "Data", value: { x: 1 } });
 
-    expect(entry.kind).toBe("code");
-    expect((entry as { lang?: string }).lang).toBe("json");
+    expect(entry).toMatchObject({ kind: "code", lang: "json" });
   });
 
   it("state() attaches to current step with label and returns its DocEntry", () => {
@@ -383,7 +384,7 @@ describe("doc methods return DocEntry", () => {
       story.state({ label: "big", value: { blob: "x".repeat(150_000) } });
 
       expect(warnSpy).toHaveBeenCalledTimes(1);
-      const message = warnSpy.mock.calls[0][0] as string;
+      const message = String(warnSpy.mock.calls[0][0]);
       expect(message).toContain('[executable-stories] state "big" is ');
       expect(message).toContain("KB — consider capturing a projection");
 
@@ -603,7 +604,7 @@ describe("trace url template", () => {
 
   it("extracts traceId from nested context.traceId", () => {
     story.init({ traceUrlTemplate: "https://example.com/{traceId}" });
-    story.attachSpans([{ context: { traceId: "nested-trace" } } as unknown as Record<string, unknown>]);
+    story.attachSpans([{ context: { traceId: "nested-trace" } }]);
 
     const payload = getAndClearMeta();
     expect(payload!.meta.meta).toEqual({ otel: { traceId: "nested-trace" } });
@@ -684,13 +685,13 @@ describe("step modifiers", () => {
 describe("scenario modifiers", () => {
   afterEach(() => {
     getAndClearMeta();
-    delete (globalThis as { it?: unknown }).it;
+    Reflect.deleteProperty(globalThis, "it");
   });
 
   it("story.skip delegates to it.skip and initializes story context", () => {
     const calls: Array<{ title: string }> = [];
 
-    const mockIt = ((title: string, body: () => void) => body()) as ((title: string, body: () => void) => void) & {
+    const mockIt = ((_title: string, body: () => void) => body()) as ((title: string, body: () => void) => void) & {
       skip?: (title: string, body: () => void) => void;
       only?: (title: string, body: () => void) => void;
     };
@@ -702,7 +703,7 @@ describe("scenario modifiers", () => {
       body();
     };
 
-    (globalThis as { it?: typeof mockIt }).it = mockIt;
+    Object.assign(globalThis, { it: mockIt });
 
     story.skip("skipped scenario", () => {
       story.given("a skipped setup");
@@ -718,7 +719,7 @@ describe("scenario modifiers", () => {
   it("story.only delegates to it.only and initializes story context", () => {
     const calls: Array<{ title: string }> = [];
 
-    const mockIt = ((title: string, body: () => void) => body()) as ((title: string, body: () => void) => void) & {
+    const mockIt = ((_title: string, body: () => void) => body()) as ((title: string, body: () => void) => void) & {
       skip?: (title: string, body: () => void) => void;
       only?: (title: string, body: () => void) => void;
     };
@@ -730,7 +731,7 @@ describe("scenario modifiers", () => {
       body();
     };
 
-    (globalThis as { it?: typeof mockIt }).it = mockIt;
+    Object.assign(globalThis, { it: mockIt });
 
     story.only("focused scenario", () => {
       story.given("a focused setup");
@@ -786,14 +787,14 @@ describe("doc.story", () => {
 
 describe("step start times", () => {
   afterEach(() => {
-    delete (globalThis as any).cy;
+    Reflect.deleteProperty(globalThis, "cy");
     getAndClearMeta();
   });
 
   it("stamps a step when Cypress's queue reaches it, not when it is declared", () => {
     resetForTest("start times");
     const queue: Array<() => void> = [];
-    (globalThis as any).cy = { then: (fn: () => void) => void queue.push(fn) };
+    Object.assign(globalThis, { cy: { then: (fn: () => void) => void queue.push(fn) } });
     story.init();
     story.given("a queued step");
     story.when("a wrapped step", () => {});

@@ -127,6 +127,14 @@ impl DocEntry {
         DocEntry(map)
     }
 
+    /// A mermaid diagram with a play bar in the HTML report. `player` is `true`, or an object of options.
+    #[must_use]
+    pub fn mermaid_with_player(code: &str, title: Option<&str>, player: serde_json::Value) -> Self {
+        let mut entry = Self::mermaid(code, title);
+        entry.0.insert("player".to_string(), player);
+        entry
+    }
+
     /// A screenshot reference.
     #[must_use]
     pub fn screenshot(path: &str, alt: Option<&str>) -> Self {
@@ -199,6 +207,49 @@ impl DocEntry {
             map.insert("label".to_string(), serde_json::Value::String(l.to_string()));
         }
         map.insert("value".to_string(), value);
+        DocEntry(map)
+    }
+
+    /// A statechart that is live in the HTML report. `player` is `true`, or an object of options.
+    #[must_use]
+    pub fn statechart_with_player(
+        machine: serde_json::Value,
+        title: Option<&str>,
+        walkthrough: &[(&str, &str)],
+        player: serde_json::Value,
+    ) -> Self {
+        let mut entry = Self::statechart(machine, title, walkthrough);
+        entry.0.insert("player".to_string(), player);
+        entry
+    }
+
+    /// An `XState` machine (its JSON definition) the report draws as a statechart.
+    /// Each `walkthrough` step is an event and its note; an empty note is omitted.
+    #[must_use]
+    pub fn statechart(
+        machine: serde_json::Value,
+        title: Option<&str>,
+        walkthrough: &[(&str, &str)],
+    ) -> Self {
+        let mut map = Self::base();
+        map.insert("kind".to_string(), serde_json::Value::String("statechart".to_string()));
+        map.insert("machine".to_string(), machine);
+        if let Some(t) = title {
+            map.insert("title".to_string(), serde_json::Value::String(t.to_string()));
+        }
+        if !walkthrough.is_empty() {
+            let steps = walkthrough
+                .iter()
+                .map(|(event, note)| {
+                    if note.is_empty() {
+                        serde_json::json!({ "event": event })
+                    } else {
+                        serde_json::json!({ "event": event, "note": note })
+                    }
+                })
+                .collect();
+            map.insert("walkthrough".to_string(), serde_json::Value::Array(steps));
+        }
         DocEntry(map)
     }
 
@@ -437,6 +488,42 @@ mod tests {
         let entry = DocEntry::state(Some(""), serde_json::json!({"ok": true}));
         let json = serde_json::to_value(&entry).unwrap();
         assert!(json.get("label").is_none());
+    }
+
+    #[test]
+    fn statechart_serializes_correctly() {
+        let machine = serde_json::json!({"id": "order", "initial": "cart", "states": {"cart": {}}});
+        let entry = DocEntry::statechart(
+            machine.clone(),
+            Some("Order"),
+            &[("SUBMIT", "check out"), ("PAID", "")],
+        );
+        let json = serde_json::to_value(&entry).unwrap();
+        assert_eq!(json["kind"], "statechart");
+        assert_eq!(json["machine"], machine);
+        assert_eq!(json["title"], "Order");
+        assert_eq!(
+            json["walkthrough"],
+            serde_json::json!([{"event": "SUBMIT", "note": "check out"}, {"event": "PAID"}])
+        );
+    }
+
+    #[test]
+    fn player_is_left_out_unless_asked_for() {
+        let plain = serde_json::to_value(DocEntry::mermaid("graph TD; A-->B;", None)).unwrap();
+        assert!(plain.get("player").is_none());
+
+        let options = serde_json::json!({"controls": "full"});
+        let played = DocEntry::mermaid_with_player("graph TD; A-->B;", None, options.clone());
+        assert_eq!(serde_json::to_value(played).unwrap()["player"], options);
+
+        let chart = DocEntry::statechart_with_player(
+            serde_json::json!({}),
+            None,
+            &[],
+            serde_json::json!(true),
+        );
+        assert_eq!(serde_json::to_value(chart).unwrap()["player"], true);
     }
 
     #[test]

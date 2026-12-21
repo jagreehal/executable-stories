@@ -12,6 +12,7 @@
  */
 
 import { assertNever } from "executable-stories-core/utils/assert-never";
+import { statechartMarkdown } from "executable-stories-core/utils/statechart";
 import { behaviourFingerprint, behaviourSimilarity } from "executable-stories-core/converters/acl/ids";
 import type { TestCaseResult, TestRunResult, Attachment } from "executable-stories-core/types/test-result";
 import type { DocEntry } from "executable-stories-core/types/story";
@@ -228,6 +229,9 @@ export function renderDocs(docs: ReadonlyArray<DocEntry> | undefined, depth = 0)
         break;
       case "section":
         lines.push(`${"#".repeat(Math.min(6, depth + 3))} ${doc.title}`, "", doc.markdown);
+        break;
+      case "statechart":
+        lines.push(...statechartMarkdown(doc));
         break;
       case "mermaid":
         lines.push(...(doc.title ? [`**${doc.title}**`, ""] : []), "```mermaid", doc.code, "```");

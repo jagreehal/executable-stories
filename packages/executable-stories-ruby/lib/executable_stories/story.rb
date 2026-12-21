@@ -245,14 +245,20 @@ module ExecutableStories
       entry
     end
 
-    def mermaid(code, title: nil, children: nil)
-      entry = DocEntry.mermaid(code, title: title, children: children)
+    def mermaid(code, title: nil, player: nil, children: nil)
+      entry = DocEntry.mermaid(code, title: title, player: player, children: children)
       attach_doc(entry)
       entry
     end
 
     def screenshot(path, alt: nil, children: nil)
       entry = DocEntry.screenshot(path, alt: alt, children: children)
+      attach_doc(entry)
+      entry
+    end
+
+    def statechart(machine, title: nil, walkthrough: nil, player: nil, children: nil)
+      entry = DocEntry.statechart(machine, title: title, walkthrough: walkthrough, player: player, children: children)
       attach_doc(entry)
       entry
     end

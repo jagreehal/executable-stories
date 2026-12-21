@@ -75,7 +75,7 @@ export function ScenarioExplorer({ scenarios, summary }: ScenarioExplorerProps) 
       </div>
 
       <Command
-        className="rounded-lg border border-border bg-card"
+        framed
         filter={(value, search) => (value.toLowerCase().includes(search.toLowerCase()) ? 1 : 0)}
       >
         <CommandInput placeholder="Search scenarios…" />

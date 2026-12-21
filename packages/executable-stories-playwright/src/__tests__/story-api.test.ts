@@ -13,6 +13,9 @@ import * as executableStories from "../index";
 import { story } from "../story-api";
 import type { StoryMeta } from "../types";
 
+/** The code under test in these checks. */
+const sum = (a: number, b: number): number => a + b;
+
 /**
  * Helper to get story meta from testInfo annotations.
  */
@@ -814,7 +817,7 @@ test.describe("standalone doc methods", () => {
     expect(entry.content).toBe("port: 3000\nhost: localhost");
   });
 
-  test("story.mermaid() attaches to current step", async ({}, testInfo) => {
+  test("story.mermaid() and story.statechart() attach to current step", async ({}, testInfo) => {
     story.init(testInfo);
     story.when("workflow executes");
     story.mermaid({ code: "graph LR\n  A-->B-->C", title: "Workflow" });
@@ -822,6 +825,9 @@ test.describe("standalone doc methods", () => {
     const meta = getStoryMeta(testInfo);
     expect(meta!.steps[0].docs).toHaveLength(1);
     expect(meta!.steps[0].docs![0].kind).toBe("mermaid");
+
+    const chart = { machine: { id: "order" }, title: "Order", walkthrough: [{ event: "SUBMIT" }], player: true };
+    expect(story.statechart(chart)).toEqual({ kind: "statechart", ...chart, phase: "runtime" });
   });
 
   test("story.screenshot() attaches to current step", async ({}, testInfo) => {
@@ -1304,7 +1310,7 @@ test.describe("story.fn() - step wrapper", () => {
 test.describe("story.expect() - Then wrapper", () => {
   test("wraps assertion as a Then step with wrapped: true", async ({}, testInfo) => {
     story.init(testInfo);
-    story.expect("result is correct", () => { expect(8).toBe(8); });
+    story.expect("result is correct", () => { expect(sum(5, 3)).toBe(8); });
 
     const meta = getStoryMeta(testInfo);
     expect(meta!.steps).toHaveLength(1);
@@ -1323,7 +1329,7 @@ test.describe("story.expect() - Then wrapper", () => {
 
   test("records durationMs", async ({}, testInfo) => {
     story.init(testInfo);
-    story.expect("fast check", () => { expect(true).toBe(true); });
+    story.expect("fast check", () => { expect(sum(1, 1)).toBe(2); });
 
     const meta = getStoryMeta(testInfo);
     const step = meta!.steps[0] as { durationMs?: number };
@@ -1438,7 +1444,7 @@ test.describe("step callbacks", () => {
     story.init(testInfo);
 
     const result = story.then("check passes", () => {
-      expect(true).toBe(true);
+      expect(sum(1, 1)).toBe(2);
     });
 
     expect(result).toBeUndefined();

@@ -223,6 +223,13 @@ function docEntryToDocString(doc: DocEntry, line: number): DocString | undefined
         content: JSON.stringify({ state: doc.label ?? "State", value: doc.value ?? null }, null, 2),
         delimiter: '"""',
       };
+    case "statechart":
+      return {
+        location: { line },
+        mediaType: "application/json",
+        content: JSON.stringify({ statechart: doc.title ?? "Statechart", machine: doc.machine, walkthrough: doc.walkthrough }, null, 2),
+        delimiter: '"""',
+      };
     case "tag":
       return {
         location: { line },

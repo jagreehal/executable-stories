@@ -83,6 +83,8 @@ prose for the shapes prose handles badly:
 | Shape | Use |
 | --- | --- |
 | Flow, sequence, state machine | `story.mermaid({ code, title })` |
+| A state machine in code | `story.statechart({ machine, title })` |
+| Either, step by step | add `player: true` |
 | Where things live | `story.custom({ type: 'file-tree', data })` |
 | The records and their fields | `story.custom({ type: 'data-model', data })` |
 | Example values | `story.state`, `story.table` |

@@ -675,7 +675,7 @@
   },
   "packages/executable-stories-core/src/converters/story-report.ts": {
     "anti-slop/no-conditional-empty-object-spread": {
-      "count": 19
+      "count": 18
     },
     "anti-slop/no-known-value-widening": {
       "count": 1
@@ -889,9 +889,6 @@
     }
   },
   "packages/executable-stories-core/src/state-diff.ts": {
-    "anti-slop/no-runtime-typeof": {
-      "count": 1
-    },
     "anti-slop/no-unknown-parameters": {
       "count": 7
     },
@@ -980,9 +977,6 @@
   },
   "packages/executable-stories-core/src/utils/accumulation.ts": {
     "anti-slop/no-array-filter-map": {
-      "count": 1
-    },
-    "anti-slop/no-runtime-typeof": {
       "count": 1
     },
     "typescript/no-non-null-assertion": {
@@ -1303,26 +1297,11 @@
     }
   },
   "packages/executable-stories-cypress/src/__tests__/story-api.test.ts": {
-    "anti-slop/no-chained-type-assertions": {
-      "count": 1
-    },
-    "anti-slop/no-known-value-widening": {
-      "count": 1
-    },
     "anti-slop/no-runtime-typeof": {
       "count": 4
     },
-    "anti-slop/no-unsafe-dictionary-type": {
-      "count": 1
-    },
     "anti-slop/require-safety-comment-for-type-assertion": {
-      "count": 12
-    },
-    "typescript/no-unnecessary-type-assertion": {
-      "count": 1
-    },
-    "typescript/no-unsafe-type-assertion": {
-      "count": 6
+      "count": 2
     },
     "unicorn/no-thenable": {
       "count": 1
@@ -1604,26 +1583,14 @@
     "anti-slop/require-safety-comment-for-type-assertion": {
       "count": 7
     },
-    "import/consistent-type-specifier-style": {
-      "count": 1
-    },
     "max-params": {
       "count": 2
-    },
-    "typescript/no-unnecessary-type-assertion": {
-      "count": 24
     },
     "typescript/no-unsafe-type-assertion": {
       "count": 6
     },
     "unicorn/consistent-function-scoping": {
       "count": 2
-    },
-    "unicorn/numeric-separators-style": {
-      "count": 1
-    },
-    "unicorn/prefer-import-meta-properties": {
-      "count": 1
     }
   },
   "packages/executable-stories-formatters/.storybook/main.ts": {
@@ -1894,7 +1861,7 @@
       "count": 5
     },
     "anti-slop/no-runtime-typeof": {
-      "count": 7
+      "count": 6
     },
     "anti-slop/no-shape-in-symbol-names": {
       "count": 3
@@ -3499,9 +3466,6 @@
       "count": 2
     },
     "anti-slop/no-known-value-widening": {
-      "count": 1
-    },
-    "anti-slop/no-runtime-typeof": {
       "count": 1
     },
     "anti-slop/require-safety-comment-for-type-assertion": {
@@ -5799,7 +5763,7 @@
       "count": 1
     },
     "anti-slop/no-runtime-typeof": {
-      "count": 2
+      "count": 1
     },
     "anti-slop/no-unknown-parameters": {
       "count": 1
@@ -6026,7 +5990,7 @@
       "count": 1
     },
     "anti-slop/no-runtime-typeof": {
-      "count": 7
+      "count": 6
     },
     "anti-slop/no-unknown-parameters": {
       "count": 1
@@ -6374,7 +6338,7 @@
   },
   "packages/executable-stories-playwright/src/__tests__/hold.test.ts": {
     "unicorn/numeric-separators-style": {
-      "count": 2
+      "count": 1
     }
   },
   "packages/executable-stories-playwright/src/__tests__/otel-bridge.test.ts": {
@@ -6672,7 +6636,7 @@
       "count": 3
     },
     "anti-slop/no-runtime-typeof": {
-      "count": 10
+      "count": 9
     },
     "anti-slop/no-unknown-parameters": {
       "count": 3
@@ -7255,7 +7219,7 @@
   },
   "packages/executable-stories-react/src/components/doc/NarrativeBlocks.tsx": {
     "anti-slop/no-runtime-typeof": {
-      "count": 3
+      "count": 2
     },
     "anti-slop/no-unknown-parameters": {
       "count": 4
@@ -7605,20 +7569,11 @@
     "anti-slop/no-unknown-returns": {
       "count": 1
     },
-    "anti-slop/require-safety-comment-for-type-assertion": {
-      "count": 1
-    },
     "import/consistent-type-specifier-style": {
       "count": 1
     },
     "typescript/no-unnecessary-condition": {
       "count": 2
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 1
-    },
-    "typescript/no-unsafe-type-assertion": {
-      "count": 1
     },
     "typescript/strict-boolean-expressions": {
       "count": 5
@@ -8998,7 +8953,7 @@
       "count": 1
     },
     "anti-slop/no-runtime-typeof": {
-      "count": 3
+      "count": 2
     },
     "anti-slop/no-unsafe-dictionary-type": {
       "count": 1
@@ -9274,9 +9229,6 @@
     "typescript/prefer-for-of": {
       "count": 1
     },
-    "unicorn/consistent-function-scoping": {
-      "count": 1
-    },
     "unicorn/prefer-at": {
       "count": 1
     },
@@ -9324,7 +9276,7 @@
       "count": 2
     },
     "anti-slop/no-runtime-typeof": {
-      "count": 6
+      "count": 3
     },
     "anti-slop/no-unknown-parameters": {
       "count": 6

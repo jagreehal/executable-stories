@@ -1,5 +1,7 @@
+import { assertNever } from "executable-stories-core/utils/assert-never";
 import type { RunDiffResult, ScenarioDiff, ScenarioSnapshot } from "../types/compare";
 import type { DocEntry, StoryStep } from "executable-stories-core/types/story";
+import { playerNote, statechartSteps } from "executable-stories-core/utils/statechart";
 
 export interface RunDiffMarkdownOptions {
   title?: string;
@@ -169,7 +171,7 @@ function formatDocEntry(doc: DocEntry): string {
     case "section":
       return `${doc.title}: ${doc.markdown}`;
     case "mermaid":
-      return `${doc.title ?? "mermaid diagram"}: \`${doc.code}\``;
+      return `${doc.title ?? "mermaid diagram"}: \`${doc.code}\`${playerNote(doc.player)}`;
     case "screenshot":
       return `${doc.alt ? `${doc.alt}: ` : ""}${doc.path}`;
     case "video":
@@ -178,8 +180,15 @@ function formatDocEntry(doc: DocEntry): string {
       return `${doc.title ? `${doc.title}: ` : ""}${doc.url ?? doc.path ?? "(inline html)"}`;
     case "custom":
       return `${doc.type}: ${JSON.stringify(doc.data)}`;
+    case "statechart":
+      return [
+        `${doc.title ?? "Statechart"}: ${JSON.stringify(doc.machine)}${playerNote(doc.player)}`,
+        ...statechartSteps(doc.walkthrough).map((step, i) => `${i + 1}. ${step}`),
+      ].join("; ");
     case "state":
       return `${doc.label ?? "State"}: ${JSON.stringify(doc.value) ?? "null"}`;
+    default:
+      return assertNever(doc, "run-diff Markdown: unhandled doc kind");
   }
 }
 

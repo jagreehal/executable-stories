@@ -1,4 +1,6 @@
+import { assertNever } from "executable-stories-core/utils/assert-never";
 import { toStoryReport } from "executable-stories-core/converters/story-report";
+import { statechartSteps } from "executable-stories-core/utils/statechart";
 import type { ReportDocEntry, ReportScenario, StoryReport } from "executable-stories-core/types/story-report";
 import type { TestRunResult } from "executable-stories-core/types/test-result";
 import { diffAria, summarizeAriaChanges } from "executable-stories-core/aria-diff";
@@ -161,9 +163,20 @@ function ownDocLines(entry: ReportDocEntry, pad: string): Array<string> {
       return [`${pad}html ${entry.title ?? entry.path ?? entry.url ?? "(inline)"}`];
     case "state":
       return [`${pad}state${entry.label ? ` ${entry.label}` : ""}: ${compact(entry.value)}`];
+    case "statechart":
+      return [
+        `${pad}statechart${titled(entry.title)}: ${compact(entry.machine)}`,
+        ...statechartSteps(entry.walkthrough).map((step, i) => `${pad}  ${i + 1}. ${step}`),
+      ];
     case "custom":
       return [`${pad}custom ${entry.type}: ${compact(entry.data)}`];
+    default:
+      return assertNever(entry, "agent-text: unhandled doc kind");
   }
+}
+
+function titled(title: string | undefined): string {
+  return title === undefined ? "" : ` ${title}`;
 }
 
 function compact(value: unknown): string {

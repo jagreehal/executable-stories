@@ -1,3 +1,5 @@
+// Also in setup.ts; repeated so the matcher types resolve when this file is linted alone.
+import "@testing-library/jest-dom/vitest";
 import { describe, it, expect, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { ReportInteractive } from "../src/interactive/ReportInteractive";
@@ -11,6 +13,16 @@ beforeEach(() => {
 });
 
 describe("<ReportInteractive>", () => {
+  it("tabs through status filters, then view switches, then tags, as laid out", () => {
+    render(<ReportInteractive report={mixedReport} />);
+    const status = screen.getByRole("group", { name: "Filter by status" });
+    const expandAll = screen.getByRole("switch", { name: "Expand all" });
+    const tags = screen.getByLabelText("Filter by tag");
+
+    expect(status.compareDocumentPosition(expandAll)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(expandAll.compareDocumentPosition(tags)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
   it("renders the search input; the resting count is hidden (dedup with the All tab)", () => {
     render(<ReportInteractive report={mixedReport} />);
     expect(screen.getByRole("searchbox")).toBeInTheDocument();
