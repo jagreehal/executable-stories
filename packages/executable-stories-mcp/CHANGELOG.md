@@ -1,5 +1,13 @@
 # executable-stories-mcp
 
+## 0.6.3
+
+### Patch Changes
+
+- Updated dependencies [2d457fd]
+  - executable-stories-core@0.36.0
+  - executable-stories-formatters@2.5.0
+
 ## 0.6.2
 
 ### Patch Changes
