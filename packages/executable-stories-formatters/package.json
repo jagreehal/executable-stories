@@ -84,7 +84,7 @@
     "@storybook/html-vite": "10.6.10",
     "@types/node": "^26.6.12",
     "executable-stories-backdrops": "workspace:*",
-    "storybook": "10.6.10",
+    "storybook": "11.0.5",
     "tsup": "^9.0.0",
     "tsx": "^4.23.16",
     "typescript": "~6.0.3",
