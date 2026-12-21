@@ -80,7 +80,7 @@
   "devDependencies": {
     "@faker-js/faker": "^10.6.0",
     "@ffmpeg-installer/ffmpeg": "^1.1.0",
-    "@storybook/html": "10.6.10",
+    "@storybook/html": "11.0.5",
     "@storybook/html-vite": "10.6.10",
     "@types/node": "^26.6.12",
     "executable-stories-backdrops": "workspace:*",
