@@ -36,7 +36,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@modelcontextprotocol/server": "2.5.0",
+    "@modelcontextprotocol/server": "2.6.0",
     "executable-stories-core": "workspace:*",
     "executable-stories-formatters": "workspace:*",
     "yaml": "2.9.1",
