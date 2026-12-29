@@ -1,5 +1,16 @@
 # executable-stories-remotion
 
+## 0.8.3
+
+### Patch Changes
+
+- 7fff8bb: New experimental package: `executable-stories-bloodshot` turns a recorded test into a [bloodshot](https://github.com/anomalyco/bloodshot) film, with a camera that moves to each click, step captions and a title card. Set its look with `--options`, change any clip with `--edits`, or build on the plain object `recordingFilm()` returns.
+
+  The camera, pointer and caption timing behind the Remotion videos moved to `executable-stories-core/recording/*`. `executable-stories-remotion` still exports them.
+
+- Updated dependencies [7fff8bb]
+  - executable-stories-core@0.37.0
+
 ## 0.8.2
 
 ### Patch Changes

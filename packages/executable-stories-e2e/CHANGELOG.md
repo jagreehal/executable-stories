@@ -1,5 +1,12 @@
 # executable-stories-e2e
 
+## 0.3.6
+
+### Patch Changes
+
+- Updated dependencies [7fff8bb]
+  - executable-stories-core@0.37.0
+
 ## 0.3.5
 
 ### Patch Changes

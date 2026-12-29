@@ -1,6 +1,6 @@
 {
   "name": "executable-stories-bloodshot",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Turn a recorded test into a bloodshot film you can customise: click zooms, pointer, step captions and a title card.",
   "license": "Apache-2.0",
   "repository": {
