@@ -1,0 +1,8 @@
+[
+  {
+    "op": "patch",
+    "media": "step1",
+    "props": { "text": "Every country starts on one page" }
+  },
+  { "op": "patch", "id": "screen", "props": { "effects[0].radius": 32 } }
+]

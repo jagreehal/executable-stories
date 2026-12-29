@@ -1,4 +1,4 @@
-import { type Click, zoomAt } from './zoom.js';
+import { type Click, zoomAt } from 'executable-stories-core/recording/zoom';
 
 /** The lens, as a share of the picture's width and height. */
 const LENS = 0.34;

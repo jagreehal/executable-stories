@@ -1,0 +1,5 @@
+{
+  "title": { "text": "Find a country", "subtitle": "Search as you type" },
+  "background": { "from": "#1e1b4b", "to": "#7c3aed", "angle": 35 },
+  "accent": "#fbbf24"
+}

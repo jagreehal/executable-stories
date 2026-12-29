@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cursorAt, touchAt } from '../src/cursor.js';
+import { cursorAt, touchAt } from './cursor.js';
 
 const size = { width: 1280, height: 720 };
 

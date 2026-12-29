@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { magnifyAt } from '../src/magnify.js';
-import { zoomAt } from '../src/zoom.js';
+import { zoomAt } from 'executable-stories-core/recording/zoom';
 
 const size = { width: 1000, height: 600 };
 

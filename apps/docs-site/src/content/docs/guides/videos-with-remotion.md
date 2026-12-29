@@ -151,3 +151,6 @@ pnpm --filter remotion-example video
 Remotion has its own [license](https://www.remotion.dev/license): companies
 above a small size need a company license. Remotion stays a dependency of your
 project; executable-stories packages declare it as a peer.
+
+For a renderer with an MIT licence and no React, see
+[Videos with bloodshot](/guides/videos-with-bloodshot/).

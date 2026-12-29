@@ -1,8 +1,9 @@
 import type { ReportStep, StoryReport } from 'executable-stories-core';
 import { describe, expect, it } from 'vitest';
 import { storyVideoFrames, storyVideoProps } from '../src/props.js';
-import { captionAt, captionGroups, recordingFrames, stepAt } from '../src/RecordingVideo.js';
-import { clipFrames, zoomAt } from '../src/zoom.js';
+import { captionAt, recordingFrames, stepAt } from '../src/RecordingVideo.js';
+import { captionGroups } from 'executable-stories-core/recording/captions';
+import { clipFrames, zoomAt } from 'executable-stories-core/recording/zoom';
 
 const step = (
   index: number,
