@@ -1,9 +1,1 @@
-<svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
-  <rect x="3" y="2" width="26" height="28" rx="3" fill="#18181b" stroke="#40916c" stroke-width="1.5"/>
-  <circle cx="9" cy="10" r="2" fill="#40916c"/>
-  <line x1="14" y1="10" x2="25" y2="10" stroke="#a1a1aa" stroke-width="1.5" stroke-linecap="round"/>
-  <circle cx="9" cy="17" r="2" fill="#40916c"/>
-  <line x1="14" y1="17" x2="22" y2="17" stroke="#a1a1aa" stroke-width="1.5" stroke-linecap="round"/>
-  <circle cx="9" cy="24" r="2" fill="#40916c"/>
-  <line x1="14" y1="24" x2="20" y2="24" stroke="#a1a1aa" stroke-width="1.5" stroke-linecap="round"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-3 -3 70 70"><filter id="s" x="-15%" y="-15%" width="130%" height="130%"><feMorphology in="SourceAlpha" operator="dilate" radius="2" result="m"/><feFlood flood-color="#fff"/><feComposite in2="m" operator="in"/><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter><g filter="url(#s)"><rect x="8" y="13" width="48" height="48" rx="3" fill="#fffdf5" stroke="#14241f" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M19 5 v13" stroke="#14241f" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M32 5 v13" stroke="#14241f" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M45 5 v13" stroke="#14241f" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M36 23 L20 42 H29 L25 56 L44 35 H35 L40 23 Z" fill="#fbbf24" stroke="#14241f" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/></g></svg>
