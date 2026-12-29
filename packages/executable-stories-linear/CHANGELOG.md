@@ -1,5 +1,13 @@
 # executable-stories-linear
 
+## 0.3.5
+
+### Patch Changes
+
+- Updated dependencies [7fff8bb]
+  - executable-stories-core@0.37.0
+  - executable-stories-trackers@0.2.6
+
 ## 0.3.4
 
 ### Patch Changes
