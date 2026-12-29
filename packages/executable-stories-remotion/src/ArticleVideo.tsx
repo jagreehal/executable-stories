@@ -11,7 +11,7 @@ import {
   type RecordingClip,
 } from './RecordingVideo.js';
 import { useEnter } from './theme.js';
-import { clipFrames, type ManifestStep } from './zoom.js';
+import { clipFrames, type ManifestStep } from 'executable-stories-core/recording/zoom';
 
 /** The help-centre article a walkthrough illustrates. */
 export type Article = {

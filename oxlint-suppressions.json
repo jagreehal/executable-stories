@@ -795,6 +795,40 @@
       "count": 1
     }
   },
+  "packages/executable-stories-core/src/recording/cursor.ts": {
+    "max-params": {
+      "count": 1
+    },
+    "typescript/explicit-module-boundary-types": {
+      "count": 2
+    },
+    "typescript/no-non-null-assertion": {
+      "count": 3
+    },
+    "typescript/no-unnecessary-type-assertion": {
+      "count": 2
+    },
+    "typescript/strict-boolean-expressions": {
+      "count": 2
+    }
+  },
+  "packages/executable-stories-core/src/recording/zoom.ts": {
+    "typescript/explicit-module-boundary-types": {
+      "count": 2
+    },
+    "typescript/no-non-null-assertion": {
+      "count": 1
+    },
+    "typescript/no-unnecessary-condition": {
+      "count": 2
+    },
+    "typescript/no-unnecessary-type-assertion": {
+      "count": 1
+    },
+    "typescript/strict-boolean-expressions": {
+      "count": 3
+    }
+  },
   "packages/executable-stories-core/src/report-assets.test.ts": {
     "anti-slop/no-chained-type-assertions": {
       "count": 10
@@ -8132,23 +8166,6 @@
       "count": 2
     }
   },
-  "packages/executable-stories-remotion/src/cursor.ts": {
-    "max-params": {
-      "count": 1
-    },
-    "typescript/explicit-module-boundary-types": {
-      "count": 2
-    },
-    "typescript/no-non-null-assertion": {
-      "count": 3
-    },
-    "typescript/no-unnecessary-type-assertion": {
-      "count": 2
-    },
-    "typescript/strict-boolean-expressions": {
-      "count": 2
-    }
-  },
   "packages/executable-stories-remotion/src/magnify.ts": {
     "import/consistent-type-specifier-style": {
       "count": 1
@@ -8177,23 +8194,6 @@
     },
     "typescript/strict-boolean-expressions": {
       "count": 1
-    }
-  },
-  "packages/executable-stories-remotion/src/zoom.ts": {
-    "typescript/explicit-module-boundary-types": {
-      "count": 2
-    },
-    "typescript/no-non-null-assertion": {
-      "count": 1
-    },
-    "typescript/no-unnecessary-condition": {
-      "count": 2
-    },
-    "typescript/no-unnecessary-type-assertion": {
-      "count": 1
-    },
-    "typescript/strict-boolean-expressions": {
-      "count": 3
     }
   },
   "packages/executable-stories-remotion/tests/article.test.ts": {

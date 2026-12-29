@@ -1,7 +1,6 @@
 export {
   captionAt,
   type Highlight,
-  captionGroups,
   loadClips,
   type RecordingClip,
   RecordingScene,
@@ -32,6 +31,7 @@ export {
 } from './ArticleVideo.js';
 
 export { StoryVideo } from './StoryVideo.js';
-export { cursorAt, touchAt } from './cursor.js';
+export { cursorAt, touchAt } from 'executable-stories-core/recording/cursor';
 export { magnifyAt } from './magnify.js';
-export { type Click, clipFrames, type ManifestStep, pageAt, type VideoManifest, zoomAt } from './zoom.js';
+export { type Click, clipFrames, type ManifestStep, pageAt, type VideoManifest, zoomAt } from 'executable-stories-core/recording/zoom';
+export { captionGroups } from 'executable-stories-core/recording/captions';

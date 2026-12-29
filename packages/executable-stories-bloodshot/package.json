@@ -1,0 +1,53 @@
+{
+  "name": "executable-stories-bloodshot",
+  "version": "0.0.0",
+  "description": "Turn a recorded test into a bloodshot film you can customise: click zooms, pointer, step captions and a title card.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jagreehal/executable-stories.git",
+    "directory": "packages/executable-stories-bloodshot"
+  },
+  "keywords": [
+    "bloodshot",
+    "video",
+    "demo",
+    "executable-stories",
+    "living-documentation"
+  ],
+  "type": "module",
+  "files": [
+    "dist",
+    "LICENSE"
+  ],
+  "bin": {
+    "executable-stories-bloodshot": "./dist/bin.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "type-check": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "executable-stories-core": "workspace:^"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsup": "^9.0.0",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}

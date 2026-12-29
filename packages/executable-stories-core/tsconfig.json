@@ -2,6 +2,7 @@
   "compilerOptions": {
     "ignoreDeprecations": "6.0",
     "target": "ES2022",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "module": "ESNext",
     "moduleResolution": "bundler",
     "esModuleInterop": true,

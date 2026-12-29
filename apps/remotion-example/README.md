@@ -23,3 +23,7 @@ The steps behind `video`:
 5. `pnpm render` writes the four MP4s to `out/`.
 
 Change a story, run `video` again, and the videos follow. `zod` is pinned to the version `@remotion/media` uses, which keeps Remotion's version check quiet.
+
+## The same recording in bloodshot
+
+`pnpm bloodshot` turns the recording from step 4 into `out/bloodshot/film/film.mp4` with [executable-stories-bloodshot](../../packages/executable-stories-bloodshot). `bloodshot/look.json` sets its title and colours, and `bloodshot/edits.json` rewords a caption. It needs a [bloodshot](https://github.com/anomalyco/bloodshot) newer than 0.1.1; set `BLOODSHOT_BIN` if it is not on your PATH.

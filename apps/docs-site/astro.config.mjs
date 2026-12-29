@@ -100,7 +100,7 @@ export default defineConfig({
       ],
       favicon: '/favicon.svg',
       logo: {
-        src: './public/logo.svg',
+        src: './public/favicon.svg',
         alt: 'Executable Stories',
       },
       expressiveCode: {
@@ -170,6 +170,7 @@ export default defineConfig({
                 { label: 'Sharing reports', slug: 'guides/sharing-reports' },
                 { label: 'Send your run anywhere', slug: 'guides/send-your-run-anywhere' },
                 { label: 'Videos with Remotion', slug: 'guides/videos-with-remotion' },
+                { label: 'Videos with bloodshot', slug: 'guides/videos-with-bloodshot' },
                 { label: 'CI and source links', slug: 'guides/ci-and-source-links' },
               ],
             },

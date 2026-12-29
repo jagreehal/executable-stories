@@ -10,6 +10,7 @@
     "report": "executable-stories format reports/raw-run.json --format story-report-json --output-dir public --output-name index",
     "record": "node scripts/record-demo.mjs",
     "studio": "remotion studio",
+    "bloodshot": "executable-stories-bloodshot public/video/find-a-country-by-the-start-of-its-name.video.json --options bloodshot/look.json --edits bloodshot/edits.json --out-dir out/bloodshot/film --render",
     "render": "remotion render CheckoutStates out/checkout-states.mp4 && remotion render CatalogueSearch out/catalogue-search.mp4 && remotion render DemoRecording out/demo-recording.mp4 && remotion render Walkthrough out/walkthrough.mp4 && remotion render ArticleWalkthrough out/article-walkthrough.mp4",
     "video": "pnpm test && pnpm report && pnpm record && pnpm walkthrough && pnpm render",
     "lint": "eslint .",
@@ -18,6 +19,7 @@
   },
   "dependencies": {
     "@remotion/media": "4.0.549",
+    "executable-stories-bloodshot": "workspace:^",
     "executable-stories-core": "workspace:*",
     "executable-stories-remotion": "workspace:*",
     "react": "19.3.1",

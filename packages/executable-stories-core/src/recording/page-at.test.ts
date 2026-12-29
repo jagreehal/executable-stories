@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pageAt } from '../src/zoom.js';
+import { pageAt } from './zoom.js';
 
 describe('pageAt', () => {
   const pages = [
