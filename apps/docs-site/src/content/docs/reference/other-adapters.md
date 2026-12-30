@@ -1,6 +1,6 @@
 ---
 title: Non-JavaScript Adapters
-description: API reference for Go, Python, Rust, Kotlin, and C# adapters
+description: API reference for Go, Python, Rust, Kotlin, C#, and Blood adapters
 ---
 
 All non-JS adapters produce the same raw JSON schema (`RawRun`) and feed the shared formatter pipeline. Once a test run writes its JSON output, `executable-stories-formatters` generates HTML, Markdown, JUnit, Cucumber JSON/HTML/Messages, and other formats identically regardless of which language produced the data.
@@ -705,6 +705,48 @@ public class CheckoutTests
 
 }
 ```
+
+---
+
+## Blood
+
+Experimental, for Blood 0.0.28. The library adds steps and docs to Blood's `test` blocks, and the reporter runs `blood test` and writes the raw run.
+
+### Install and run
+
+```bash
+blood pkg add github:jagreehal/executable-stories@TAG \
+  --path packages/executable-stories-blood/story --name story --test --caps .Stdio
+
+# in packages/executable-stories-blood, from a checkout
+blood build report.main -o executable-stories-blood
+```
+
+Run `executable-stories-blood` where you would run `blood test`. It takes the same arguments and exits with the same code.
+
+### Write a story
+
+```rust
+test "adds two numbers" {
+    provide { story.Live } {
+        story.feature("Calculator", "Lets a shopper work out a total.")
+        story.given("two numbers 5 and 3")
+        story.when("the numbers are added")
+        let result = example.add(5, 3)
+        story.kv("result", result)
+        story.expect("the result is 8") { assert result == 8 }
+    }
+}
+```
+
+| | |
+|---|---|
+| Steps | `given`, `when`, `then`, `and`, `but`, and `expect(claim) { .. }`, which counts an assertion |
+| Docs | `note`, `tag`, `kv`, `json`, `code`, `table`, `link`, `section`, `mermaid`, `screenshot`, `video`, `html`, `html_file`, `html_url`, `state`, `statechart`, `custom` |
+| Metadata | `feature`, `tags`, `ticket`, `covers`, `attach` |
+| Planned scenario | `story.planned()` |
+
+A seeded test is one scenario: the case that failed, or the last one, with a count of the cases run. The [package README](https://github.com/jagreehal/executable-stories/tree/main/packages/executable-stories-blood) has the details.
 
 ---
 

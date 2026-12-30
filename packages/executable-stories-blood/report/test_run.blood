@@ -1,0 +1,42 @@
+namespace report
+
+// The parts of `blood test --show-output --json` the reporter reads.
+
+@derive(std.Json)
+pub struct TestRun {
+    choices: Vec<Choice>,
+    /// Tests Blood left out, such as those marked `@skip`.
+    exclusions: Vec<Reason>,
+    refusals: Vec<Reason>,
+    exit_code: u64,
+}
+
+@derive(std.Json)
+pub struct Choice {
+    name: str,
+    path: str,
+    /// The compiler's reason for not running the test, or "".
+    refusal: str,
+    observation: Option<Observation>,
+}
+
+@derive(std.Json)
+pub struct Observation {
+    stop: str,
+    ran: u64,
+    /// The failure, with the test's output around it.
+    detail: str,
+    stdout: str,
+    rerun: str,
+}
+
+@derive(std.Json)
+pub struct Reason { name: str, why: str }
+
+/// What went wrong, or "" for a test that passed.
+pub fn Choice.failure(choice: Choice) -> str {
+    let .Some(seen) = choice.observation else { return choice.refusal.clone() }
+    if seen.stop == "Complete" { return "" }
+    let kept = [line.clone() for line in seen.detail.split("\n") if !line.starts_with(story.MARKER) && !line.trim().is_empty()]
+    "${seen.stop}: ${std.text.join(kept, "\n")}\n\nRerun: ${seen.rerun}"
+}

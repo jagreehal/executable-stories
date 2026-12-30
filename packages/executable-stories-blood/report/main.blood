@@ -1,0 +1,84 @@
+namespace report
+
+/// Runs `blood test` with the arguments it is given, writes the stories as a RawRun, and exits as
+/// `blood test` did.
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        try { run()? } catch {
+            std.sys.IoError { path, kind } => { say("$path: $kind"); 2 }
+            std.json.Bad { .. } => { say("could not read the JSON from `blood test`. This version is for Blood 0.0.28."); 2 }
+        }
+    }
+}
+
+priv fn run() -> u8 needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio } fails { std.sys.IoError, std.json.Bad } {
+    let root = find_root(std.path.resolve(".")?)?
+    let args = std.os.args()
+    let command = std.sys.command("blood")
+    command.args = ["test", "--show-output", "--json"]
+    for arg in args { command.args.push(arg.clone()) }
+
+    let started_ms = std.time.wall_ns() / 1000000
+    let output = std.sys.Process.run_status(command)?
+    let finished_ms = std.time.wall_ns() / 1000000
+    if !output.stdout.trim().starts_with("{") {
+        std.sys.Stdio.eprintln("${output.stdout}${output.stderr}")
+        return 2
+    }
+    let run = std.json.decode<TestRun>(output.stdout)?
+    for refused in run.refusals { std.sys.Stdio.eprintln(refused.why) }
+    for choice in run.choices {
+        let failure = choice.failure()
+        if !failure.is_empty() { std.sys.Stdio.eprintln("✖ ${choice.name}\n$failure\n") }
+    }
+    if run.choices.is_empty() && run.exclusions.is_empty() {
+        say("no tests ran, so the last raw run stays as it was")
+        return if run.exit_code == 0 { 2 } else { run.exit_code.to_u8() }
+    }
+
+    let tests: Map<str, Declared> = Map.new()
+    read_tests(root, "", mut tests)?
+    let raw = convert(run, Context { root: root.clone(), started_ms, finished_ms, git_sha: git_sha(root), full: args.is_empty(), tests })
+    let path = std.path.join(root, std.sys.Env.var_non_empty("EXECUTABLE_STORIES_OUTPUT") ?? ".executable-stories/raw-run.json")
+    std.sys.Fs.make_dir_all(std.path.parent(path) ?? root)?
+    std.sys.Fs.write_atomic(path, std.json.encode(raw))?
+    if std.sys.Env.var_non_empty("EXECUTABLE_STORIES_QUIET") is .None {
+        std.sys.Stdio.eprintln("  next: executable-stories format $path --format html")
+    }
+    run.exit_code.to_u8()
+}
+
+priv fn say(message: str) needs { std.sys.Stdio } {
+    std.sys.Stdio.eprintln("executable-stories-blood: $message")
+}
+
+// Blood gives paths from the outermost folder of the project, wherever in it you run the tests.
+priv fn find_root(from: str) -> str needs { std.sys.Fs } fails { std.sys.IoError } {
+    let package = from.clone()
+    let dir = from.clone()
+    while !dir.is_empty() {
+        if std.sys.Fs.exists(std.path.join(dir, "workspace.blood"))? { return dir }
+        if std.sys.Fs.exists(std.path.join(dir, "package.blood"))? { package = dir.clone() }
+        dir = std.path.parent(dir) ?? ""
+    }
+    package
+}
+
+priv fn read_tests(root: str, folder: str, mut tests: Map<str, Declared>) needs { std.sys.Fs } fails { std.sys.IoError } {
+    for entry in std.sys.Fs.list(std.path.join(root, folder))? {
+        if entry.name.starts_with(".") || entry.name == "node_modules" { continue }
+        let path = std.path.join(folder, entry.name)
+        if entry.kind is .Dir { read_tests(root, path, mut tests)? }
+        else if path.ends_with(".blood") {
+            find_tests(path, std.sys.Fs.read_text(std.path.join(root, path)) ?? "", mut tests)
+        }
+    }
+}
+
+priv fn git_sha(root: str) -> str needs { std.sys.Process } {
+    let git = std.sys.command("git")
+    git.args = ["rev-parse", "HEAD"]
+    git.cwd = root.clone()
+    let output = std.sys.Process.run(git) ?? return ""
+    output.stdout.trim()
+}

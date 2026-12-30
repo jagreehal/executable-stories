@@ -76,6 +76,7 @@ Non-JS adapters must produce RawRun compatible with the shared formatter pipelin
 pnpm run verify:go
 pnpm run verify:pytest
 pnpm run verify:ruby
+pnpm run verify:blood
 # … etc.
 ./scripts/verify-all.sh
 ```
