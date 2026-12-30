@@ -1,0 +1,82 @@
+namespace report
+
+// The parts of raw-run.schema.json the reporter writes.
+
+@derive(std.Json)
+@std.Json(rename_all: "camelCase")
+pub struct RawRun {
+    @std.Json(rename: "$$schema") schema: str = "https://executable-stories.dev/schemas/raw-run.schema.json",
+    schema_version: u64 = 1,
+    project_root: str,
+    started_at_ms: i64,
+    finished_at_ms: i64,
+    @std.Json(omit_empty) git_sha: str,
+    run_scope: str,
+    covered_source_files: Vec<str>,
+    incomplete_source_files: Vec<str>,
+    features: Vec<RawFeature>,
+    test_cases: Vec<TestCase>,
+}
+
+@derive(std.Json)
+@std.Json(rename_all: "camelCase")
+pub struct RawFeature { source_file: str, title: str, @std.Json(omit_empty) narrative: str }
+
+@derive(std.Json)
+@std.Json(rename_all: "camelCase")
+pub struct TestCase {
+    external_id: str,
+    title: str,
+    title_path: Vec<str>,
+    source_file: str,
+    @std.Json(omit_empty) source_line: Option<u64>,
+    status: str,
+    @std.Json(omit_empty) duration_ms: Option<f64>,
+    @std.Json(omit_empty) error: Option<Failure>,
+    step_events: Vec<StepEvent>,
+    attachments: Vec<Attachment>,
+    story: StoryMeta,
+}
+
+@derive(std.Json)
+pub struct Failure { message: str }
+
+@derive(std.Json)
+@std.Json(rename_all: "camelCase")
+pub struct StepEvent { index: u64, status: str, @std.Json(omit_empty) error_message: str }
+
+@derive(std.Json)
+@std.Json(rename_all: "camelCase")
+pub struct Attachment {
+    name: str,
+    media_type: str,
+    body: str,
+    encoding: str = "IDENTITY",
+    @std.Json(omit_empty) step_index: Option<u64>,
+}
+
+@derive(std.Json)
+@std.Json(rename_all: "camelCase")
+pub struct StoryMeta {
+    scenario: str,
+    suite_path: Vec<str>,
+    tags: Vec<str>,
+    tickets: Vec<str>,
+    covers: Vec<str>,
+    docs: Vec<Doc>,
+    steps: Vec<Step>,
+}
+
+@derive(std.Json)
+pub struct Step {
+    keyword: str,
+    text: str,
+    @std.Json(omit_empty) wrapped: Option<bool>,
+    @std.Json(omit_empty) assertions: Option<u64>,
+    docs: Vec<Doc>,
+}
+
+/// A doc entry, kept as the JSON the story wrote.
+@derive(std.Json)
+@std.Json(transparent)
+pub struct Doc { @std.Json(raw) json: str }

@@ -1,0 +1,132 @@
+namespace story
+
+/// Where story events go.
+pub service Sink {
+    fn emit(event: Event) -> ()
+}
+
+/// What a story test provides: `provide { story.Live } { .. }`.
+pub bundle Live = { std.sys.SystemStdio, Markers }
+
+/// Prints each event to stdout, which `blood test` captures and returns with the verdict.
+pub layer Markers: Sink needs { std.sys.Stdio } {
+    let begun: () = write_begin()
+    defer write_end()
+    fn emit(event: Event) -> () { write_event(event) }
+}
+
+priv fn write_begin() -> () needs { std.sys.Stdio } { write_event(.Begin { at_ns: std.perf.now_ns() }) }
+priv fn write_end() -> () needs { std.sys.Stdio } { write_event(.End { at_ns: std.perf.now_ns() }) }
+
+// Starts with a newline because the code under test may have left a line unfinished.
+priv fn write_event(event: Event) -> () needs { std.sys.Stdio } {
+    std.sys.Stdio.write_out("\n$MARKER${std.json.encode(event)}\n") ?? ()
+}
+
+// Steps. A repeated given, when or then reads as "And" in the report.
+
+pub fn given(text: str) needs { Sink } { step("Given", text) }
+pub fn when(text: str) needs { Sink } { step("When", text) }
+pub fn then(text: str) needs { Sink } { step("Then", text) }
+pub fn and(text: str) needs { Sink } { step("And", text) }
+pub fn but(text: str) needs { Sink } { step("But", text) }
+
+priv fn step(keyword: str, text: str) needs { Sink } {
+    Sink.emit(.Step { keyword: keyword.clone(), text: text.clone(), asserted: false })
+}
+
+/// A Then step that `check` proves. It counts as one assertion.
+pub fn expect(claim: str, check: () -> () fails E) needs { Sink } fails { E } {
+    Sink.emit(.Step { keyword: "Then", text: claim.clone(), asserted: true })
+    check()?
+}
+
+/// Records a scenario you have specified and not built. Make it the test's only statement.
+pub fn planned() needs { Sink } { Sink.emit(.Planned) }
+
+// Metadata. `feature` describes the whole file, so one test in it is enough.
+
+pub fn feature(title: str, narrative: str) needs { Sink } {
+    Sink.emit(.Feature { title: title.clone(), narrative: narrative.clone() })
+}
+
+pub fn tags(names: Vec<str>) needs { Sink } { Sink.emit(.Tags { names: names.clone() }) }
+pub fn ticket(id: str) needs { Sink } { Sink.emit(.Ticket { id: id.clone() }) }
+pub fn covers(paths: Vec<str>) needs { Sink } { Sink.emit(.Covers { paths: paths.clone() }) }
+
+/// Attaches text content, such as a log or a Markdown file, to the current step.
+pub fn attach(name: str, media_type: str, body: str) needs { Sink } {
+    Sink.emit(.Attach { name: name.clone(), media_type: media_type.clone(), body: body.clone() })
+}
+
+// Docs. Each attaches to the current step, or to the scenario before the first step.
+// An empty title, alt text, caption, label or language is left out.
+
+pub fn note(text: str) needs { Sink } { doc(.Note { text: text.clone() }) }
+pub fn tag(names: Vec<str>) needs { Sink } { doc(.Tag { names: names.clone() }) }
+
+pub fn kv<T: std.Json>(label: str, value: T) needs { Sink } {
+    doc(.Kv { label: label.clone(), value: std.json.encode(value) })
+}
+
+pub fn json<T: std.Json>(label: str, value: T) needs { Sink } {
+    let compact = std.json.encode(value)
+    code(label, std.json.format_pretty(compact) ?? compact, "json")
+}
+
+pub fn code(label: str, content: str, lang: str) needs { Sink } {
+    doc(.Code { label: label.clone(), content: content.clone(), lang: lang.clone() })
+}
+
+pub fn table(label: str, columns: Vec<str>, rows: Vec<Vec<str>>) needs { Sink } {
+    doc(.Table { label: label.clone(), columns: columns.clone(), rows: rows.clone() })
+}
+
+pub fn link(label: str, url: str) needs { Sink } {
+    doc(.Link { label: label.clone(), url: url.clone() })
+}
+
+pub fn section(title: str, markdown: str) needs { Sink } {
+    doc(.Section { title: title.clone(), markdown: markdown.clone() })
+}
+
+pub fn mermaid(code: str, title: str) needs { Sink } {
+    doc(.Mermaid { code: code.clone(), title: title.clone() })
+}
+
+pub fn screenshot(path: str, alt: str) needs { Sink } {
+    doc(.Screenshot { path: path.clone(), alt: alt.clone() })
+}
+
+pub fn video(path: str, caption: str) needs { Sink } {
+    doc(.Video { path: path.clone(), caption: caption.clone() })
+}
+
+/// HTML shown in a sandboxed iframe.
+pub fn html(content: str, title: str) needs { Sink } {
+    doc(.Html { content: content.clone(), title: title.clone() })
+}
+
+pub fn html_file(path: str, title: str) needs { Sink } {
+    doc(.Html { path: path.clone(), title: title.clone() })
+}
+
+pub fn html_url(url: str, title: str) needs { Sink } {
+    doc(.Html { url: url.clone(), title: title.clone() })
+}
+
+/// A snapshot at this step. The report diffs snapshots that share a label.
+pub fn state<T: std.Json>(label: str, value: T) needs { Sink } {
+    doc(.State { label: label.clone(), value: std.json.encode(value) })
+}
+
+/// An XState machine definition, drawn as a statechart.
+pub fn statechart<T: std.Json>(machine: T, title: str) needs { Sink } {
+    doc(.Statechart { machine: std.json.encode(machine), title: title.clone() })
+}
+
+pub fn custom<T: std.Json>(type_name: str, data: T) needs { Sink } {
+    doc(.Custom { type_name: type_name.clone(), data: std.json.encode(data) })
+}
+
+priv fn doc(entry: Entry) needs { Sink } { Sink.emit(.Doc { entry: std.json.encode(entry) }) }

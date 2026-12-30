@@ -5,6 +5,8 @@ description: Required parity between JS/TS and Go, Ruby, Rust, Python, JVM, and 
 
 Go, Ruby, Rust, Python, JVM, and .NET adapters must reach parity with the JavaScript/TypeScript adapters for core story semantics, the doc model, artifact outputs, and agent-consumable workflows.
 
+The experimental [Blood adapter](/reference/other-adapters/#blood) writes the same RawRun, with each doc kind in the schema, and has its own `verify:blood` script. The table below covers the six released adapters.
+
 ## Parity dimensions
 
 | Dimension | Required outcome | JS/TS baseline | Non-JS status |
@@ -54,6 +56,7 @@ pnpm run verify:rust
 pnpm run verify:junit5
 pnpm run verify:xunit
 pnpm run verify:ruby
+pnpm run verify:blood
 ./scripts/verify-all.sh
 ```
 

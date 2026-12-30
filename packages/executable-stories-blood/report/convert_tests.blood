@@ -1,0 +1,124 @@
+namespace report.convert_tests
+
+const SOURCE: str = "namespace shop.cart\n\n// test \"in a comment\"\ntest \"adds. an \\\"item\\\"\" {\n    provide { story.Live } { story.given(\"x\") }\n}\n@skip(\"later\")\ntest \"removes an item\" { provide { story.Live } { story.given(\"y\") } }\n@skip(\"later\")\ntest \"plain\" { history.push(1) }\n"
+
+const ADDS: str = "shop.cart.adds. an \"item\""
+
+fn context(full: bool) -> report.Context {
+    let tests: Map<str, report.Declared> = Map.new()
+    report.find_tests("cart_tests.blood", SOURCE, mut tests)
+    report.Context { root: "/repo", started_ms: 1, finished_ms: 2, git_sha: "abc", full, tests }
+}
+
+fn marked(events: Vec<story.Event>) -> str {
+    std.text.join(["${story.MARKER}${std.json.encode(event)}" for event in events], "\n")
+}
+
+fn step(keyword: str, text: str) -> story.Event {
+    .Step { keyword: keyword.clone(), text: text.clone(), asserted: false }
+}
+
+fn ran(stop: str, events: Vec<story.Event>, message: str) -> report.TestRun {
+    printed(stop, marked(events), message)
+}
+
+fn printed(stop: str, stdout: str, message: str) -> report.TestRun {
+    report.TestRun {
+        choices: [report.Choice {
+            name: ADDS, path: "cart_tests.blood", refusal: "",
+            observation: .Some(report.Observation { stop: stop.clone(), ran: 1, detail: "$stdout\n$message", stdout: stdout.clone(), rerun: "blood test x" }),
+        }],
+        exclusions: [], refusals: [], exit_code: 0,
+    }
+}
+
+fn only_case(run: report.TestRun) -> report.TestCase fails { std.NotFound } {
+    let raw = report.convert(run, context(true))
+    assert raw.test_cases.len() == 1
+    raw.test_cases.pop()?
+}
+
+test "a passing story keeps its title, line and steps" {
+    provide { story.Live } {
+        story.feature("Reporting a Blood run", "Turns what `blood test` reports into a run the other tools read.")
+        story.given("a test with a dot and quotes in its title")
+        story.when("it passes after two givens and 2.5 ms")
+        let case = only_case(ran("Complete", [.Begin { at_ns: 1000000 }, step("Given", "one"), step("Given", "two"), .End { at_ns: 3500000 }], ""))?
+        story.expect("the title is separated from the namespace") {
+            assert case.title == "adds. an \"item\""
+            assert case.story.suite_path[0] == "shop.cart"
+        }
+        story.expect("the line is the one the test starts on") { assert case.source_line == .Some(4) }
+        story.expect("a repeated Given reads as And") { assert case.story.steps[1].keyword == "And" }
+        story.expect("the duration is measured") { assert case.duration_ms == .Some(2.5) }
+    }
+}
+
+test "a seeded story reports the case that failed" {
+    provide { story.Live } {
+        story.given("a test that passed on its first seed and failed on its second")
+        let case = only_case(ran("Failed", [
+            .Begin { at_ns: 1 }, step("Given", "seed 0"), .End { at_ns: 2 },
+            .Begin { at_ns: 3 }, step("Given", "seed 1"), step("Then", "it holds"),
+        ], "4 != 5"))?
+        story.expect("it keeps the failing seed's steps") {
+            assert case.story.steps.len() == 2
+            assert case.story.steps[0].text == "seed 1"
+        }
+        story.expect("the last step to start carries the failure") {
+            assert case.step_events[0].status == "pass"
+            assert case.step_events[1].status == "fail"
+            assert case.step_events[1].error_message == "Failed: 4 != 5\n\nRerun: blood test x"
+        }
+    }
+}
+
+test "a story the compiler refuses is a failure" {
+    provide { story.Live } {
+        story.given("a story with a type error")
+        let run = ran("Complete", [], "")
+        run.choices[0].observation = .None
+        run.choices[0].refusal = "type_mismatch"
+        let raw = report.convert(run, context(true))
+        story.expect("it fails with the compiler's reason") {
+            assert raw.test_cases[0].status == "fail"
+            assert raw.test_cases[0].step_events.len() == 0
+            assert raw.incomplete_source_files[0] == "cart_tests.blood"
+        }
+    }
+}
+
+test "a story without events is reported when it fails" {
+    assert report.convert(ran("Complete", [], ""), context(true)).test_cases.is_empty()
+    assert only_case(ran("Failed", [], "trap"))?.status == "fail"
+}
+
+test "planned and timed out stories keep their status" {
+    assert only_case(ran("Complete", [.Begin { at_ns: 1 }, .Planned], ""))?.status == "todo"
+    assert only_case(ran("Timeout", [.Begin { at_ns: 1 }], ""))?.status == "timeout"
+}
+
+test "a skipped story is reported and a skipped plain test is not" {
+    let run = ran("Complete", [], "")
+    run.exclusions = [
+        report.Reason { name: "shop.cart.removes an item", why: "later" },
+        report.Reason { name: "shop.cart.plain", why: "later" },
+    ]
+    let case = only_case(run)?
+    assert case.status == "skip"
+    assert case.source_file == "cart_tests.blood"
+    assert case.story.docs[0].json.contains("Skipped: later")
+}
+
+test "a partial event is passed over" {
+    let stdout = marked([.Begin { at_ns: 1 }, step("Given", "whole")])
+    stdout.push("\n${story.MARKER}{\"event\":\"St")
+    let run = printed("Timeout", stdout, "")
+    assert only_case(run)?.story.steps.len() == 1
+}
+
+test "a run says whether it was filtered" {
+    let run = ran("Complete", [], "")
+    assert report.convert(run, context(true)).run_scope == "full"
+    assert report.convert(run, context(false)).run_scope == "filtered"
+}

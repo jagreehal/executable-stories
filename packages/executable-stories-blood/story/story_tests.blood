@@ -1,0 +1,60 @@
+namespace story.story_tests
+
+@derive(std.Json)
+struct Basket { sku: str, qty: i64 }
+
+@derive(std.Json)
+struct Idle { on: Map<str, str> }
+
+@derive(std.Json)
+struct Machine { id: str, initial: str, states: Map<str, Idle> }
+
+// scripts/verify-blood.sh compares the kinds this writes with the ones in raw-run.schema.json.
+test "every kind of documentation reaches the report" {
+    provide { story.Live } {
+        story.tags(["docs"])
+        story.ticket("ES-1")
+        story.covers(["story/story.blood"])
+        story.given("a story with \"quotes\",\na second line and $$5")
+        story.note("a note")
+        story.tag(["one", "two"])
+        story.kv("count", 3u64)
+        story.json("basket", Basket { sku: "A1", qty: 2 })
+        story.code("snippet", "let x = 1", "rust")
+        story.table("prices", ["sku", "price"], [["A1", "5"], ["B2", "7"]])
+        story.link("Blood", "https://blood-lang.org")
+        story.section("Why", "**Because**")
+        story.mermaid("graph TD; A-->B", "Flow")
+        story.screenshot("missing.png", "a missing picture")
+        story.video("missing.mp4", "a missing clip")
+        story.html("<b>hi</b>", "Greeting")
+        story.html_url("https://blood-lang.org", "Blood")
+        story.state("Basket", Basket { sku: "A1", qty: 2 })
+        let states: Map<str, Idle> = Map.new()
+        states.insert("idle", Idle { on: Map.new() })
+        story.statechart(Machine { id: "m", initial: "idle", states }, "Machine")
+        story.custom("weather", Basket { sku: "rain", qty: 1 })
+        story.expect("all of it is written down") { assert true }
+    }
+}
+
+test "each event is one marked line, even after unfinished output" {
+    provide { std.sys.Stdio.Capture } {
+        std.sys.Stdio.write_out("unfinished")?
+        provide { story.Markers } { story.given("a step\nin two lines") }
+        let printed = std.sys.Stdio.Capture.stdout_text()?
+        let events = [
+            std.json.decode<story.Event>(line[story.MARKER.len()..].clone())?
+            for line in printed.split("\n") if line.starts_with(story.MARKER)
+        ]
+        assert events.len() == 3
+        assert events[0] is .Begin { .. }
+        assert events[1] is .Step { .. }
+        assert events[2] is .End { .. }
+    }
+}
+
+test "an empty optional field is left out" {
+    let bare = std.json.encode(story.Entry.Screenshot { path: "a.png", alt: "" })
+    assert bare == "{\"kind\":\"screenshot\",\"path\":\"a.png\",\"phase\":\"runtime\"}"
+}

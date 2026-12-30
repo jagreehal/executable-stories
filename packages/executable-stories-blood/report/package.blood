@@ -1,0 +1,7 @@
+Package {
+    name: "report"
+    version: "0.1.0"
+    entry: "report.main"
+    caps: [.Clock, .Env, .Fs, .Process, .Stdio]
+    deps: [Dep { name: "story", caps: [.Stdio] }]
+}

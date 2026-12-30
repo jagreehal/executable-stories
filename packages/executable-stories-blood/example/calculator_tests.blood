@@ -1,0 +1,56 @@
+namespace example.calculator_tests
+
+@derive(Copy, std.Json)
+struct Sum { left: i64, right: i64 }
+
+test "adds two numbers" {
+    provide { story.Live } {
+        story.feature("Calculator", "Lets a shopper work out a total without leaving the page.")
+        story.tags(["smoke"])
+        story.note("The simplest thing a calculator does.")
+        story.given("two numbers 5 and 3")
+        story.json("inputs", Sum { left: 5, right: 3 })
+        story.when("the numbers are added")
+        let result = example.add(5, 3)
+        story.kv("result", result)
+        story.expect("the result is 8") { assert result == 8 }
+    }
+}
+
+test "divides two numbers" {
+    provide { story.Live } {
+        story.given("a number 10")
+        story.given("a divisor 2")
+        story.when("the first is divided by the second")
+        let result = example.divide(10, 2)?
+        story.expect("the result is 5") { assert result == 5 }
+        story.attach("division-rules.md", "text/markdown", "## Division rules\n\nDividing by zero fails instead of returning infinity.")
+    }
+}
+
+test "refuses to divide by zero" {
+    provide { story.Live } {
+        story.given("a number 10 and zero")
+        story.when("the number is divided by zero")
+        let refused = try { let _ = example.divide(10, 0)?; false } catch { example.DivideByZero { .. } => true }
+        story.expect("the division is refused") { assert refused }
+        story.but("the dividend is still named in the error")
+    }
+}
+
+test "adding zero changes nothing" (seed: u64) {
+    provide { story.Live } {
+        let n = seed.to_i64()
+        story.given("the number $n")
+        story.expect("adding zero gives $n") { assert example.add(n, 0) == n }
+    }
+}
+
+test "rejects non-numeric input" { provide { story.Live } { story.planned() } }
+
+@skip("needs a display")
+test "shows the result" {
+    provide { story.Live } { story.given("a calculator window") }
+}
+
+test "a plain test stays out of the report" { assert example.add(1, 1) == 2 }

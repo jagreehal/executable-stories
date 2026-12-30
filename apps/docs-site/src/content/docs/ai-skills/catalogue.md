@@ -22,6 +22,7 @@ The story API for each language. Load the one matching the suite you are writing
 | `rust-story-api`        | The `Story::new()` builder and raw-run output                                       |
 | `xunit-story-api`       | The static `Story.Init` API in C#                                                   |
 | `pytest-story-api`      | The module-singleton `story` API, including `and_` and `assert_`                    |
+| `blood-story-api`       | `provide { story.Live }`, steps and `expect` blocks in Blood `test` blocks          |
 
 ## Reporter setup
 

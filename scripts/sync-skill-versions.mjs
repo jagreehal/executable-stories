@@ -18,6 +18,7 @@ const VERSION_SOURCES = [
   ['Cargo.toml', /^version\s*=\s*"([^"]+)"/m],
   ['executable_stories.gemspec', /spec\.version\s*=\s*"([^"]+)"/],
   ['build.gradle.kts', /^version\s*=\s*"([^"]+)"/m],
+  ['story/package.blood', /^\s*version:\s*"([^"]+)"/m],
 ];
 
 async function publishedVersion(library) {

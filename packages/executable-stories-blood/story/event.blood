@@ -1,0 +1,48 @@
+namespace story
+
+/// Starts each line of a test's stdout that carries an `Event`.
+pub const MARKER: str = "::executable-stories:: "
+
+/// What a story test tells the reporter.
+@derive(std.Json)
+@std.Json(tag: "event")
+pub enum Event {
+    /// A case started. A seeded test has one per seed.
+    Begin { at_ns: u64 },
+    /// The case ran to its end. A failed assert exits before this.
+    End { at_ns: u64 },
+    Planned,
+    Step { keyword: str, text: str, asserted: bool },
+    Doc { @std.Json(raw) entry: str },
+    Attach { name: str, media_type: str, body: str },
+    Tags { names: Vec<str> },
+    Ticket { id: str },
+    Covers { paths: Vec<str> },
+    Feature { title: str, narrative: str },
+}
+
+/// A `DocEntry` of raw-run.schema.json.
+@derive(std.Json)
+@std.Json(tag: "kind", rename_all: "lowercase")
+pub enum Entry {
+    Note { text: str, phase: str = "runtime" },
+    Tag { names: Vec<str>, phase: str = "runtime" },
+    Kv { label: str, @std.Json(raw) value: str, phase: str = "runtime" },
+    Code { label: str, content: str, @std.Json(omit_empty) lang: str, phase: str = "runtime" },
+    Table { label: str, columns: Vec<str>, rows: Vec<Vec<str>>, phase: str = "runtime" },
+    Link { label: str, url: str, phase: str = "runtime" },
+    Section { title: str, markdown: str, phase: str = "runtime" },
+    Mermaid { code: str, @std.Json(omit_empty) title: str, phase: str = "runtime" },
+    Screenshot { path: str, @std.Json(omit_empty) alt: str, phase: str = "runtime" },
+    Video { path: str, @std.Json(omit_empty) caption: str, phase: str = "runtime" },
+    Html {
+        @std.Json(omit_empty) path: str = "",
+        @std.Json(omit_empty) url: str = "",
+        @std.Json(omit_empty) content: str = "",
+        @std.Json(omit_empty) title: str,
+        phase: str = "runtime",
+    },
+    State { @std.Json(omit_empty) label: str, @std.Json(raw) value: str, phase: str = "runtime" },
+    Statechart { @std.Json(raw) machine: str, @std.Json(omit_empty) title: str, phase: str = "runtime" },
+    Custom { @std.Json(rename: "type") type_name: str, @std.Json(raw) data: str, phase: str = "runtime" },
+}

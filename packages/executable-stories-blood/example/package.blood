@@ -1,0 +1,6 @@
+Package {
+    name: "example"
+    version: "0.1.0"
+    test_deps: [Dep { name: "story", caps: [.Stdio] }]
+    test_caps: [.Stdio]
+}

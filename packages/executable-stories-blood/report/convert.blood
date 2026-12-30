@@ -1,0 +1,172 @@
+namespace report
+
+/// What the reporter knows about a run beyond Blood's own report.
+pub struct Context {
+    root: str,
+    started_ms: i64,
+    finished_ms: i64,
+    git_sha: str,
+    /// Every test ran, so a scenario this run does not mention is gone.
+    full: bool,
+    /// The project's tests by the name Blood gives them.
+    tests: Map<str, Declared>,
+}
+
+/// The stories in `run`. Other tests are left out.
+pub fn convert(run: TestRun, context: Context) -> RawRun {
+    let raw = RawRun {
+        project_root: context.root.clone(),
+        started_at_ms: context.started_ms,
+        finished_at_ms: context.finished_ms,
+        git_sha: context.git_sha.clone(),
+        run_scope: if context.full { "full" } else { "filtered" },
+        covered_source_files: [], incomplete_source_files: [], features: [], test_cases: [],
+    }
+    for choice in run.choices {
+        add_once(mut raw.covered_source_files, choice.path)
+        if !choice.refusal.is_empty() { add_once(mut raw.incomplete_source_files, choice.path) }
+        let heard = listen(choice)
+        for feature in heard.features {
+            raw.features.push(RawFeature { source_file: choice.path.clone(), title: feature.title.clone(), narrative: feature.narrative.clone() })
+        }
+        let declared = declared_as(context.tests, choice.name, choice.path)
+        let failure = choice.failure()
+        // A story that failed before its first event is still a story.
+        if heard.began || (declared.is_story && !failure.is_empty()) {
+            raw.test_cases.push(test_case(choice.name, declared, status_of(choice, heard.planned), failure, move heard))
+        }
+    }
+    for skipped in run.exclusions {
+        let declared = declared_as(context.tests, skipped.name, "")
+        if !declared.is_story { continue }
+        let heard = Heard.new()
+        heard.docs.push(Doc { json: std.json.encode(story.Entry.Note { text: "Skipped: ${skipped.why}" }) })
+        raw.test_cases.push(test_case(skipped.name, declared, "skip", "", move heard))
+    }
+    move raw
+}
+
+struct Feature { title: str, narrative: str }
+
+struct Heard {
+    began: bool = false,
+    planned: bool = false,
+    began_ns: u64 = 0,
+    duration_ms: Option<f64>,
+    features: Vec<Feature>,
+    tags: Vec<str>,
+    tickets: Vec<str>,
+    covers: Vec<str>,
+    docs: Vec<Doc>,
+    steps: Vec<Step>,
+    attachments: Vec<Attachment>,
+}
+
+priv fn Heard.new() -> Heard {
+    Heard { duration_ms: .None, features: [], tags: [], tickets: [], covers: [], docs: [], steps: [], attachments: [] }
+}
+
+// Each seed of a seeded test begins again, so what is left is the last case: the one that
+// failed, when one did.
+priv fn listen(choice: Choice) -> Heard {
+    let heard = Heard.new()
+    let .Some(seen) = choice.observation else { return move heard }
+    for line in seen.stdout.split("\n") {
+        if !line.starts_with(story.MARKER) { continue }
+        let json = line[story.MARKER.len()..].clone()
+        // A test stopped mid-write leaves part of a line.
+        let event = std.json.decode<story.Event>(json) ?? continue
+        hear(mut heard, move event)
+    }
+    if seen.ran > 1 {
+        heard.docs.push(Doc { json: std.json.encode(story.Entry.Kv { label: "Cases run", value: "${seen.ran}" }) })
+    }
+    move heard
+}
+
+priv fn hear(mut heard: Heard, move event: story.Event) {
+    let count = heard.steps.len()
+    match move event {
+        .Begin { at_ns } => { heard = Heard.new(); heard.began = true; heard.began_ns = at_ns }
+        .End { at_ns } => { heard.duration_ms = .Some((at_ns - heard.began_ns).to_f64() / 1000000.0) }
+        .Planned => { heard.planned = true }
+        .Step { keyword, text, asserted } => {
+            let shown = if repeats(heard.steps, keyword) { "And" } else { move keyword }
+            heard.steps.push(Step {
+                keyword: shown, text, docs: [],
+                wrapped: if asserted { .Some(true) } else { .None },
+                assertions: if asserted { .Some(1) } else { .None },
+            })
+        }
+        .Doc { entry } => {
+            if count == 0 { heard.docs.push(Doc { json: entry }) } else { heard.steps[count - 1].docs.push(Doc { json: entry }) }
+        }
+        .Attach { name, media_type, body } => {
+            heard.attachments.push(Attachment { name, media_type, body, step_index: if count == 0 { .None } else { .Some(count - 1) } })
+        }
+        .Tags { names } => { heard.tags = move names }
+        .Ticket { id } => { heard.tickets.push(move id) }
+        .Covers { paths } => { heard.covers = move paths }
+        .Feature { title, narrative } => { heard.features.push(Feature { title, narrative }) }
+    }
+}
+
+priv fn repeats(steps: Vec<Step>, keyword: str) -> bool {
+    if keyword == "And" || keyword == "But" { return false }
+    for step in steps {
+        if step.keyword == keyword { return true }
+    }
+    false
+}
+
+priv fn test_case(name: str, declared: Declared, status: str, failure: str, move heard: Heard) -> TestCase {
+    let events: Vec<StepEvent> = []
+    if !failure.is_empty() {
+        // Steps run in order, so the last to start is the one that failed.
+        for i in 0..heard.steps.len() {
+            let failed = i + 1 == heard.steps.len()
+            events.push(StepEvent {
+                index: i,
+                status: if failed { status.clone() } else { "pass" },
+                error_message: if failed { failure.clone() } else { "" },
+            })
+        }
+    }
+    let suite_path: Vec<str> = []
+    if !declared.suite.is_empty() { suite_path.push(declared.suite.clone()) }
+    let title_path = suite_path.clone()
+    title_path.push(declared.title.clone())
+    TestCase {
+        external_id: name.clone(),
+        title: declared.title.clone(),
+        title_path,
+        source_file: declared.path.clone(),
+        source_line: if declared.line == 0 { .None } else { .Some(declared.line) },
+        status: status.clone(),
+        duration_ms: heard.duration_ms,
+        error: if failure.is_empty() { .None } else { .Some(Failure { message: failure.clone() }) },
+        step_events: events,
+        attachments: move heard.attachments,
+        story: StoryMeta {
+            scenario: declared.title.clone(), suite_path,
+            tags: move heard.tags, tickets: move heard.tickets, covers: move heard.covers,
+            docs: move heard.docs, steps: move heard.steps,
+        },
+    }
+}
+
+// The test called `name`, or a stand-in titled by its full name.
+priv fn declared_as(tests: Map<str, Declared>, name: str, path: str) -> Declared {
+    tests.get(name) ?? Declared { title: name.clone(), suite: "", path: path.clone(), line: 0, is_story: false }
+}
+
+priv fn status_of(choice: Choice, planned: bool) -> str {
+    let .Some(seen) = choice.observation else { return "fail" }
+    if seen.stop == "Complete" { if planned { "todo" } else { "pass" } }
+    else if seen.stop == "Timeout" { "timeout" }
+    else { "fail" }
+}
+
+priv fn add_once(mut paths: Vec<str>, path: str) {
+    if !paths.contains(path) { paths.push(path.clone()) }
+}

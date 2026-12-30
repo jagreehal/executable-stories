@@ -1,0 +1,43 @@
+namespace report
+
+/// A `test "..."` in a source file. Blood reports a test as `namespace.title`, and a skipped one
+/// without its file, so this is where the title, the file and the line come from.
+pub struct Declared { title: str, suite: str, path: str, line: u64, is_story: bool }
+
+/// Adds the tests `source` declares to `found`, by the name Blood gives them.
+pub fn find_tests(path: str, source: str, mut found: Map<str, Declared>) {
+    let suite = ""
+    let latest = ""
+    let line: u64 = 0
+    for raw in source.lines() {
+        line = line + 1
+        let text = raw.trim()
+        if text.starts_with("//") { continue }
+        if text.starts_with("namespace ") {
+            let rest = text["namespace ".len()..].clone()
+            suite = rest.trim()
+        }
+        if text.starts_with("test \"") {
+            let literal = text["test ".len()..].clone()
+            let title = leading_string(literal)
+            latest = "$suite.$title"
+            found.insert(latest.clone(), Declared { title, suite: suite.clone(), path: path.clone(), line, is_story: false })
+        }
+        if text.contains("story.Live") {
+            let declared = found.get(latest) ?? continue
+            declared.is_story = true
+            found.insert(latest.clone(), move declared)
+        }
+    }
+}
+
+// The value of the string literal that `text` starts with.
+priv fn leading_string(text: str) -> str {
+    let end: u64 = 1
+    while end < text.len() && text.byte(end) != '"' {
+        end = if text.byte(end) == '\\' { end + 2 } else { end + 1 }
+    }
+    if end >= text.len() { return text.clone() }
+    let literal = text[0..end + 1].clone()
+    std.json.decode<str>(literal) ?? literal
+}

@@ -1,0 +1,11 @@
+namespace example
+
+@derive(Copy, Eq, Show)
+pub struct DivideByZero { dividend: i64 }
+
+pub fn add(a: i64, b: i64) -> i64 { a + b }
+
+pub fn divide(a: i64, b: i64) -> i64 fails { DivideByZero } {
+    if b == 0 { fail DivideByZero { dividend: a } }
+    a / b
+}
