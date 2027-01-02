@@ -77,6 +77,7 @@ pnpm run verify:go
 pnpm run verify:pytest
 pnpm run verify:ruby
 pnpm run verify:blood
+pnpm run verify:rattle
 # … etc.
 ./scripts/verify-all.sh
 ```

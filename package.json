@@ -24,7 +24,8 @@
     "verify:rust": "./scripts/verify-rust.sh",
     "verify:xunit": "./scripts/verify-xunit.sh",
     "verify:ruby": "./scripts/verify-ruby.sh",
-    "verify:blood": "./scripts/verify-blood.sh"
+    "verify:blood": "./scripts/verify-blood.sh",
+    "verify:rattle": "./scripts/verify-rattle.sh"
   },
   "devDependencies": {
     "@changesets/cli": "^3.2.0",

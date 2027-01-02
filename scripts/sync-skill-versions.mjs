@@ -19,6 +19,7 @@ const VERSION_SOURCES = [
   ['executable_stories.gemspec', /spec\.version\s*=\s*"([^"]+)"/],
   ['build.gradle.kts', /^version\s*=\s*"([^"]+)"/m],
   ['story/package.blood', /^\s*version:\s*"([^"]+)"/m],
+  ['MODULE.bazel', /^\s*version\s*=\s*"([^"]+)"/m],
 ];
 
 async function publishedVersion(library) {

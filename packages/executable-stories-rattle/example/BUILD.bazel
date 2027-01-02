@@ -1,0 +1,13 @@
+load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
+
+rattle_library(
+    name = "calculator",
+    test_deps = ["//story"],
+    deps = ["@rattle//library/std"],
+)
+
+rattle_test(
+    name = "calculator_test",
+    size = "small",
+    crate = ":calculator",
+)

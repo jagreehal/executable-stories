@@ -18,7 +18,8 @@
         "rust-story-api",
         "xunit-story-api",
         "pytest-story-api",
-        "blood-story-api"
+        "blood-story-api",
+        "rattle-story-api"
       ]
     },
     {

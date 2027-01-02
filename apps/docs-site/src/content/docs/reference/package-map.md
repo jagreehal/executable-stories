@@ -53,6 +53,7 @@ A scenario opens a story's starting state; `openScenario(page, name)` in a Playw
 | [executable-stories-junit5](https://github.com/jagreehal/executable-stories/tree/main/packages/executable-stories-junit5) | Kotlin / JUnit 5 | `.executable-stories/raw-run.json` |
 | [executable-stories-xunit](https://github.com/jagreehal/executable-stories/tree/main/packages/executable-stories-xunit) | C# / xUnit | `.executable-stories/raw-run.json` |
 | [executable-stories-blood](https://github.com/jagreehal/executable-stories/tree/main/packages/executable-stories-blood) | Blood (experimental) | `.executable-stories/raw-run.json` |
+| [executable-stories-rattle](https://github.com/jagreehal/executable-stories/tree/main/packages/executable-stories-rattle) | Rattle (experimental) | `.executable-stories/raw-run.json` |
 
 Non-JS adapters do not bundle the Node formatter. Install `executable-stories-formatters` (or use the prebuilt binary) to generate HTML, StoryReport JSON, and other outputs.
 
