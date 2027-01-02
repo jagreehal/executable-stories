@@ -23,6 +23,7 @@ The story API for each language. Load the one matching the suite you are writing
 | `xunit-story-api`       | The static `Story.Init` API in C#                                                   |
 | `pytest-story-api`      | The module-singleton `story` API, including `and_` and `assert_`                    |
 | `blood-story-api`       | `provide { story.Live }`, steps and `expect` blocks in Blood `test` blocks          |
+| `rattle-story-api`      | `story::init`, steps and `expect` closures in Rattle `#[test]` functions            |
 
 ## Reporter setup
 

@@ -1,0 +1,196 @@
+//! Steps and docs for Rattle's `#[test]` functions.
+//!
+//! Each call prints one line of JSON, which the reporter reads from the test's log.
+
+#![dialect(Rust)]
+
+use std::fmt::Display;
+use std::panic::Location;
+
+/// Names the scenario and puts the test in the report. Call it first.
+#[track_caller]
+pub fn init(scenario: &str) {
+    let here = Location::caller();
+    emit("init", &[
+        ("scenario", text(scenario)),
+        ("file", text(here.file())),
+        ("line", here.line().to_string()),
+    ]);
+}
+
+/// Records a scenario to build later. Call it in place of `init`, as the whole test.
+#[track_caller]
+pub fn planned(scenario: &str) {
+    init(scenario);
+    emit("planned", &[]);
+}
+
+// Steps. A repeated given, when or then reads as "And" in the report.
+
+pub fn given(step: &str) { emit_step("Given", step, ""); }
+pub fn when(step: &str) { emit_step("When", step, ""); }
+pub fn then(step: &str) { emit_step("Then", step, ""); }
+pub fn and(step: &str) { emit_step("And", step, ""); }
+pub fn but(step: &str) { emit_step("But", step, ""); }
+
+/// A Then step that `check` proves. It counts as one assertion.
+pub fn expect<F: FnOnce()>(claim: &str, check: F) {
+    emit_step("Then", claim, "1");
+    check();
+}
+
+fn emit_step(keyword: &str, step: &str, assertions: &str) {
+    emit("step", &[
+        ("keyword", text(keyword)),
+        ("text", text(step)),
+        ("assertions", assertions.to_string()),
+    ]);
+}
+
+// Metadata. `feature` describes the whole file, so one test in it is enough.
+
+pub fn feature(title: &str, narrative: &str) {
+    emit("feature", &[("title", text(title)), ("narrative", optional(narrative))]);
+}
+
+pub fn tags(names: &[&str]) { emit("tags", &[("names", texts(names))]); }
+pub fn ticket(id: &str) { emit("ticket", &[("id", text(id))]); }
+pub fn covers(paths: &[&str]) { emit("covers", &[("paths", texts(paths))]); }
+
+/// Attaches text, such as a log or a Markdown file, to the current step.
+pub fn attach(name: &str, media_type: &str, body: &str) {
+    emit("attach", &[("name", text(name)), ("mediaType", text(media_type)), ("body", text(body))]);
+}
+
+// Docs. Each goes on the current step, or on the scenario before the first step.
+// An empty title, alt text, caption, label or language is left out.
+// `json`, `state`, `statechart` and `custom` take a value that is already JSON text.
+
+pub fn note(note: &str) { doc("note", &[("text", text(note))]); }
+pub fn tag(names: &[&str]) { doc("tag", &[("names", texts(names))]); }
+
+pub fn kv<T: Display>(label: &str, value: T) {
+    doc("kv", &[("label", text(label)), ("value", text(&value.to_string()))]);
+}
+
+pub fn json(label: &str, value: &str) { code(label, value, "json"); }
+
+pub fn code(label: &str, content: &str, lang: &str) {
+    doc("code", &[("label", text(label)), ("content", text(content)), ("lang", optional(lang))]);
+}
+
+pub fn table(label: &str, columns: &[&str], rows: &[&[&str]]) {
+    let rows: Vec<String> = rows.iter().map(|row| texts(row)).collect();
+    doc("table", &[("label", text(label)), ("columns", texts(columns)), ("rows", array(&rows))]);
+}
+
+pub fn link(label: &str, url: &str) { doc("link", &[("label", text(label)), ("url", text(url))]); }
+
+pub fn section(title: &str, markdown: &str) {
+    doc("section", &[("title", text(title)), ("markdown", text(markdown))]);
+}
+
+pub fn mermaid(code: &str, title: &str) {
+    doc("mermaid", &[("code", text(code)), ("title", optional(title))]);
+}
+
+pub fn screenshot(path: &str, alt: &str) {
+    doc("screenshot", &[("path", text(path)), ("alt", optional(alt))]);
+}
+
+pub fn video(path: &str, caption: &str) {
+    doc("video", &[("path", text(path)), ("caption", optional(caption))]);
+}
+
+/// HTML shown in a sandboxed iframe.
+pub fn html(content: &str, title: &str) {
+    doc("html", &[("content", text(content)), ("title", optional(title))]);
+}
+
+pub fn html_file(path: &str, title: &str) {
+    doc("html", &[("path", text(path)), ("title", optional(title))]);
+}
+
+pub fn html_url(url: &str, title: &str) {
+    doc("html", &[("url", text(url)), ("title", optional(title))]);
+}
+
+/// A snapshot at this step. The report diffs snapshots that share a label.
+pub fn state(label: &str, value: &str) {
+    doc("state", &[("label", optional(label)), ("value", text(value))]);
+}
+
+/// An XState machine definition, drawn as a statechart.
+pub fn statechart(machine: &str, title: &str) {
+    doc("statechart", &[("machine", text(machine)), ("title", optional(title))]);
+}
+
+pub fn custom(type_name: &str, data: &str) {
+    doc("custom", &[("type", text(type_name)), ("data", text(data))]);
+}
+
+fn doc(kind: &str, fields: &[(&str, String)]) {
+    emit("doc", &[("entry", object("kind", kind, fields))]);
+}
+
+/// Prints one event. It starts a line of its own, as the code under test may have left one unfinished.
+fn emit(event: &str, fields: &[(&str, String)]) {
+    println!("\n::executable-stories:: {}", object("event", event, fields));
+}
+
+// JSON. An empty value leaves its field out.
+
+fn object(tag: &str, name: &str, fields: &[(&str, String)]) -> String {
+    let mut json = format!("{{{}:{}", text(tag), text(name));
+    for (key, value) in fields {
+        if !value.is_empty() {
+            json.push(',');
+            json.push_str(&text(key));
+            json.push(':');
+            json.push_str(value);
+        }
+    }
+    json.push('}');
+    json
+}
+
+fn array(items: &[String]) -> String { format!("[{}]", items.join(",")) }
+
+fn texts(items: &[&str]) -> String {
+    let items: Vec<String> = items.iter().map(|item| text(item)).collect();
+    array(&items)
+}
+
+fn optional(value: &str) -> String {
+    if value.is_empty() { String::new() } else { text(value) }
+}
+
+fn text(value: &str) -> String {
+    let mut json = String::from("\"");
+    for c in value.chars() {
+        match c {
+            '"' => json.push_str("\\\""),
+            '\\' => json.push_str("\\\\"),
+            c if (c as u32) < 0x20 => json.push_str(&format!("\\u{:04x}", c as u32)),
+            c => json.push(c),
+        }
+    }
+    json.push('"');
+    json
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn escapes_what_json_requires() {
+        assert_eq!(text("a\"b\\c\n\u{1}é"), "\"a\\\"b\\\\c\\u000a\\u0001é\"");
+    }
+
+    #[test]
+    fn leaves_out_empty_fields() {
+        let fields = [("label", text("")), ("lang", optional(""))];
+        assert_eq!(object("kind", "code", &fields), "{\"kind\":\"code\",\"label\":\"\"}");
+    }
+}

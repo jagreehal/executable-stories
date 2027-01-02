@@ -1,0 +1,8 @@
+"""Story tests for Rattle. The root module says where `rattle` is, with an override."""
+
+module(
+    name = "executable_stories_rattle",
+    version = "0.1.0",
+)
+
+bazel_dep(name = "rattle")

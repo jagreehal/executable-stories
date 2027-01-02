@@ -86,6 +86,7 @@ const VERSION_SOURCES: Array<{ file: string; pattern: RegExp }> = [
   { file: 'executable_stories.gemspec', pattern: /spec\.version\s*=\s*"([^"]+)"/ },
   { file: 'build.gradle.kts', pattern: /^version\s*=\s*"([^"]+)"/m },
   { file: 'story/package.blood', pattern: /^\s*version:\s*"([^"]+)"/m },
+  { file: 'MODULE.bazel', pattern: /^\s*version\s*=\s*"([^"]+)"/m },
 ];
 
 async function publishedVersion(library: string): Promise<string | undefined> {
@@ -185,6 +186,7 @@ describe('SKILL.md ↔ package version parity', () => {
         'junit5-story-api',
         'xunit-story-api',
         'blood-story-api',
+        'rattle-story-api',
       ].filter((skill) => !checked.has(skill)),
     ).toEqual([]);
 

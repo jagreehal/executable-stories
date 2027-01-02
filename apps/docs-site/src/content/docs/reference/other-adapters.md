@@ -1,6 +1,6 @@
 ---
 title: Non-JavaScript Adapters
-description: API reference for Go, Python, Rust, Kotlin, C#, and Blood adapters
+description: API reference for Go, Python, Rust, Kotlin, C#, Blood, and Rattle adapters
 ---
 
 All non-JS adapters produce the same raw JSON schema (`RawRun`) and feed the shared formatter pipeline. Once a test run writes its JSON output, `executable-stories-formatters` generates HTML, Markdown, JUnit, Cucumber JSON/HTML/Messages, and other formats identically regardless of which language produced the data.
@@ -747,6 +747,56 @@ test "adds two numbers" {
 | Planned scenario | `story.planned()` |
 
 A seeded test is one scenario: the case that failed, or the last one, with a count of the cases run. The [package README](https://github.com/jagreehal/executable-stories/tree/main/packages/executable-stories-blood) has the details.
+
+---
+
+## Rattle
+
+Experimental, for [Rattle](https://github.com/anthropics/rattle) at commit `3237c14` on x86-64 Linux. The library adds steps and docs to Rattle's `#[test]` functions, and the reporter runs `bazel test` and writes the raw run.
+
+### Install and run
+
+```starlark
+# MODULE.bazel, next to your override for rattle
+bazel_dep(name = "executable_stories_rattle")
+git_override(
+    module_name = "executable_stories_rattle",
+    remote = "https://github.com/jagreehal/executable-stories.git",
+    commit = "COMMIT",
+    strip_prefix = "packages/executable-stories-rattle",
+)
+```
+
+Add `@executable_stories_rattle//story` to your crate's `test_deps`. Then download the reporter and run it where you would run `bazel test`, with the same arguments. It exits with the same code.
+
+```bash
+curl -O https://raw.githubusercontent.com/jagreehal/executable-stories/COMMIT/packages/executable-stories-rattle/report.mjs
+node report.mjs //...
+```
+
+### Write a story
+
+```rust
+#[test]
+fn adds_two_numbers() {
+    story::init("adds two numbers");
+    story::feature("Calculator", "Lets a shopper work out a total.");
+    story::given("two numbers 5 and 3");
+    story::when("the numbers are added");
+    let result = add(5, 3);
+    story::kv("result", result);
+    story::expect("the result is 8", || assert_eq!(result, 8));
+}
+```
+
+| | |
+|---|---|
+| Steps | `given`, `when`, `then`, `and`, `but`, and `expect(claim, \|\| ..)`, which counts an assertion |
+| Docs | `note`, `tag`, `kv`, `json`, `code`, `table`, `link`, `section`, `mermaid`, `screenshot`, `video`, `html`, `html_file`, `html_url`, `state`, `statechart`, `custom` |
+| Metadata | `feature`, `tags`, `ticket`, `covers`, `attach` |
+| Planned scenario | `story::planned(scenario)` |
+
+The report shows the tests that ran, and Bazel's build checks the contracts and proofs. The [package README](https://github.com/jagreehal/executable-stories/tree/main/packages/executable-stories-rattle) covers plain Rattle crates, which need `#[unconfined]` on a story's test.
 
 ---
 

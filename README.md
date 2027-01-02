@@ -40,6 +40,7 @@ If a test is skipped, failed, or todo, the docs reflect that.
 | [executable-stories-junit5](./packages/executable-stories-junit5)         | Kotlin / JUnit 5             | JVM module in repo                       |
 | [executable-stories-xunit](./packages/executable-stories-xunit)           | C# / xUnit                   | .NET package in repo                     |
 | [executable-stories-blood](./packages/executable-stories-blood)           | Blood 0.0.28 (experimental)  | Blood package in repo                    |
+| [executable-stories-rattle](./packages/executable-stories-rattle)         | Rattle (experimental)        | Bazel module in repo                     |
 | [executable-stories-formatters](./packages/executable-stories-formatters) | Cross-runner formatter CLI   | `npm i -D executable-stories-formatters` |
 | [executable-stories-react](./packages/executable-stories-react)           | React StoryReport renderer   | `npm i executable-stories-react`         |
 | [executable-stories-mcp](./packages/executable-stories-mcp)               | MCP server: run and query scenarios, every skill | `npx executable-stories-mcp`  |

@@ -41,6 +41,7 @@ packages/
   executable-stories-junit5/     # JUnit 5 (Kotlin) adapter
   executable-stories-xunit/      # xUnit (C#) adapter
   executable-stories-blood/      # Blood adapter: story library, reporter and example (experimental)
+  executable-stories-rattle/     # Rattle adapter: story library, Node reporter and example (experimental)
   executable-stories-showcase/   # Open any app state from a URL (scenarios, dev panel, Playwright helpers, store adapters)
   executable-stories-showcase-cli/   # Showcase CLI: shoot, affected, coverage, publish, record, validate, doctor, MCP; ships its own skills
   executable-stories-showcase-react/ # useScenarioState for React/Preact
@@ -128,7 +129,7 @@ All framework adapters expose the same API surface:
 - **Docs** (object params): `story.json({ label, value })`, `story.kv({ label, value })`, `story.code({ label, content, lang? })`, `story.table({ label, columns, rows })`, `story.link({ label, url })`, `story.section({ title, markdown })`, `story.mermaid({ code, title? })`, `story.custom({ type, data })`, `story.screenshot({ path, alt? })`
 - **Simple docs**: `story.note(text)`, `story.tag(names)`
 
-**Assertions per step:** steps carry an `assertions` count so a claim nothing checked stops reading as proof. Vitest, Jest, Playwright and Ruby/Minitest observe it from the framework's own assertion counter, so tests are written unchanged. Cypress `story.expect`, Go `s.Expect`, Rust `expect_step`, pytest `story.expect`, JUnit 5 `Story.expect`, xUnit `Story.Expect` and Blood `story.expect` declare one, because those hosts expose no counter. Where nothing can be observed the field is omitted: absent means "cannot observe" and is deliberately not `0`. A scenario whose observable claim steps asserted nothing grades `none` in Evidence Review and is counted in the CLI summary and `--json-summary` (`unasserted`).
+**Assertions per step:** steps carry an `assertions` count so a claim nothing checked stops reading as proof. Vitest, Jest, Playwright and Ruby/Minitest observe it from the framework's own assertion counter, so tests are written unchanged. Cypress `story.expect`, Go `s.Expect`, Rust `expect_step`, pytest `story.expect`, JUnit 5 `Story.expect`, xUnit `Story.Expect`, Blood `story.expect` and Rattle `story::expect` declare one, because those hosts expose no counter. Where nothing can be observed the field is omitted: absent means "cannot observe" and is deliberately not `0`. A scenario whose observable claim steps asserted nothing grades `none` in Evidence Review and is counted in the CLI summary and `--json-summary` (`unasserted`).
 
 </important>
 
@@ -397,6 +398,7 @@ When working in these areas, load the linked skill file into context for accurat
 | Writing xUnit (C#) story tests                              | `skills/xunit-story-api/SKILL.md`                                                              |
 | Writing pytest story tests                                  | `skills/pytest-story-api/SKILL.md`                                                             |
 | Writing Blood story tests                                   | `skills/blood-story-api/SKILL.md`                                                              |
+| Writing Rattle story tests                                  | `skills/rattle-story-api/SKILL.md`                                                             |
 | Using the CLI or formatters API                             | `skills/formatters-cli/SKILL.md`                                                               |
 | Setting up Vitest ESLint rules                              | `skills/eslint-vitest-rules/SKILL.md`                                                          |
 | Setting up Jest ESLint rules                                | `skills/eslint-jest-rules/SKILL.md`                                                            |

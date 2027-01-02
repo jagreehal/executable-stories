@@ -1,0 +1,15 @@
+//! A calculator, with stories for its tests.
+
+#![dialect(Rust)]
+
+pub fn add(a: i64, b: i64) -> i64 {
+    a.wrapping_add(b)
+}
+
+/// `None` if `b` is zero.
+pub fn divide(a: i64, b: i64) -> Option<i64> {
+    a.checked_div(b)
+}
+
+#[cfg(test)]
+mod tests;

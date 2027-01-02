@@ -24,7 +24,7 @@ A **flow** is a path through the skills. Most work travels one **main flow**. Se
 - Writing the first story in a given framework → `vitest-story-api`, `jest-story-api`,
   `playwright-story-api`, `cypress-story-api`, `e2e-story-api`, `bun-story-api`, `go-story-api`,
   `ruby-story-api`, `rust-story-api`, `pytest-story-api`, `junit5-story-api`,
-  `xunit-story-api`, `blood-story-api`.
+  `xunit-story-api`, `blood-story-api`, `rattle-story-api`.
 - Lint rules that catch a missing `story.init` → `eslint-vitest-rules`,
   `eslint-jest-rules`, `eslint-playwright-rules`.
 - Anything the CLI does (formats, `list`, `check`, `goal`, `compare`) →

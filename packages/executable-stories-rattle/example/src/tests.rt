@@ -1,0 +1,79 @@
+use super::*;
+
+#[test]
+fn adds_two_numbers() {
+    story::init("adds two numbers");
+    story::feature("Calculator", "Lets a shopper work out a total without leaving the page.");
+    story::tags(&["smoke"]);
+    story::note("The simplest thing a calculator does.");
+    story::given("two numbers 5 and 3");
+    story::json("inputs", "{\"left\": 5, \"right\": 3}");
+    story::when("the numbers are added");
+    let result = add(5, 3);
+    story::kv("result", result);
+    story::expect("the result is 8", || assert_eq!(result, 8));
+}
+
+#[test]
+fn divides_two_numbers() {
+    story::init("divides two numbers");
+    story::given("a number 10");
+    story::given("a divisor 2");
+    story::when("the first is divided by the second");
+    let result = divide(10, 2);
+    story::expect("the result is 5", || assert_eq!(result, Some(5)));
+    story::attach("division-rules.md", "text/markdown", "## Division rules\n\nDividing by zero gives no answer.");
+}
+
+#[test]
+fn refuses_to_divide_by_zero() {
+    story::init("refuses to divide by zero");
+    story::given("a number 10 and zero");
+    story::when("the number is divided by zero");
+    let result = divide(10, 0);
+    story::expect("there is no answer", || assert!(result.is_none()));
+}
+
+#[test]
+fn documents_a_scenario() {
+    story::init("documents a scenario with every kind of entry");
+    story::ticket("CALC-7");
+    story::covers(&["example/src/lib.rt"]);
+    story::section("Scope", "A tour of the **docs** a story can carry.");
+    story::tag(&["docs"]);
+    story::given("a calculator at zero");
+    story::state("display", "{\"value\": 0}");
+    story::table("Keys", &["Key", "Does"], &[&["+", "adds"], &["÷", "divides"]]);
+    story::mermaid("graph LR; Key-->Display", "Flow");
+    story::statechart("{\"id\": \"calc\", \"initial\": \"idle\", \"states\": {\"idle\": {}}}", "Calculator");
+    story::when("the shopper presses 8");
+    let display = add(0, 8);
+    story::state("display", &format!("{{\"value\": {display}}}"));
+    story::screenshot("shots/eight.png", "The display shows 8");
+    story::video("clips/eight.mp4", "Pressing 8");
+    story::html("<b>8</b>", "Display");
+    story::html_file("report/display.html", "Display");
+    story::html_url("https://example.com/display", "Display");
+    story::code("Key handler", "display = add(display, 8);", "rust");
+    story::link("Calculator guide", "https://example.com/calculator");
+    story::custom("metrics", "{\"presses\": 1}");
+    story::expect("the display shows 8", || assert_eq!(display, 8));
+    story::but("nothing is printed");
+}
+
+#[test]
+fn rejects_non_numeric_input() {
+    story::planned("rejects non-numeric input");
+}
+
+#[test]
+#[ignore = "needs a display"]
+fn shows_the_result() {
+    story::init("shows the result");
+    story::given("a calculator window");
+}
+
+#[test]
+fn a_plain_test_stays_out_of_the_report() {
+    assert_eq!(add(1, 1), 2);
+}

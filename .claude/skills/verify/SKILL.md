@@ -38,7 +38,7 @@ one:
 | ------------------------------------------------------ | ----------------------------------------------- |
 | Formatters, core, the React report, the Vitest adapter | `apps/vitest-example`, as above                 |
 | Jest, Playwright or Cypress adapter                    | `apps/<name>-example`, one story file           |
-| Go, Rust, pytest, JUnit 5, xUnit, Ruby, Blood adapter  | `./scripts/verify-<name>.sh`                    |
+| Go, Rust, pytest, JUnit 5, xUnit, Ruby, Blood, Rattle  | `./scripts/verify-<name>.sh`                    |
 | Showcase                                               | `apps/showcase`, with the steps in its README   |
 | Another CLI command                                    | That command on the raw run, reading its output |
 
